@@ -4,6 +4,9 @@ config.json
 
 # Personal data & runtime state — regenerated/uploaded per household.
 data/life_*.json
+data/sightings_*.json
+data/loc_regions.json
+data/notes.json
 data/settings.json
 data/cache_nearby.json
 data/atlas.json
@@ -22,5 +25,3 @@ data/*.bak
 # Code-named uploads (e.g. norgos_perched.png) are not matched and stay tracked.
 images/*-*_perched.png
 images/*-*_flight.png
-
-data/loc_regions.json
