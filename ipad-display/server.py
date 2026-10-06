@@ -2,8 +2,9 @@
 """
 Needs Nearby — local server.
 
-Runs on your Mac. Serves the app to a tablet or any second screen over your
-home Wi-Fi, and is the
+Runs on your Mac. Serves the app to a tablet or any second screen through
+Tailscale (it listens on this Mac's loopback only; set "host" to "0.0.0.0" in
+config.json to serve the home Wi-Fi again), and is the
 ONLY thing that talks to the network: it proxies eBird (so the browser never
 hits a cross-origin API and your key stays on this machine) and serves the
 local images + body-length table the app reads. Nothing calls Wikipedia or any
@@ -11,8 +12,8 @@ image service at display time.
 
     python3 server.py
 
-Then on the display device open   http://<your-mac-name>.local:8080   (the URL is
-printed on startup). Configuration lives in config.json.
+Then on the display device open it through Tailscale (port 8446 on your Mac's
+Tailscale address, via tailscale serve; the startup text says how). Configuration lives in config.json.
 
 Stdlib only — no pip install needed.
 """
@@ -43,6 +44,9 @@ DEFAULT_CONFIG = {
     "dist_km": 48,
     "back_days": 30,
     "port": 8080,
+    # Loopback only; reach it through Tailscale. Set "0.0.0.0" in config.json to
+    # serve the home Wi-Fi again.
+    "host": "127.0.0.1",
     "place_label": "home",
     "owner_name": "Owner",  # author credited on images you upload
     # The household: id -> display name. Ids become file names
@@ -972,14 +976,20 @@ def main():
         host_local = host.split(".")[0] + ".local"
     else:
         host_local = host
-    httpd = ThreadingHTTPServer(("0.0.0.0", port), Handler)
+    bind_host = CONFIG.get("host", "127.0.0.1")
+    httpd = ThreadingHTTPServer((bind_host, port), Handler)
     print("\n  Needs Nearby is running.")
     print("  Center: %s (%.4f, %.4f) — change in config.json." % (
         CONFIG.get("place_label", CONFIG.get("location_label", "home")),
         CONFIG["lat"], CONFIG["lng"]))
-    print("  On the display device (same Wi-Fi), open one of:")
-    print(f"      http://{host_local}:{port}")
-    print(f"      http://{lan_ip()}:{port}")
+    if bind_host in ("127.0.0.1", "localhost", "::1"):
+        print("  Listening on this Mac only (%s:%d)." % (bind_host, port))
+        print("  Open it through Tailscale: the landing page, or port 8446 on")
+        print("  your Mac's Tailscale address.")
+    else:
+        print("  On the display device (same Wi-Fi), open one of:")
+        print(f"      http://{host_local}:{port}")
+        print(f"      http://{lan_ip()}:{port}")
     if not CONFIG.get("ebird_api_key"):
         print("\n  ! No eBird API key yet — set ebird_api_key in config.json.")
         print("    Get a free key at https://ebird.org/api/keygen")
