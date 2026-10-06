@@ -48,13 +48,48 @@ function fmtDate(iso) {
   return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
 
+// A bird on the collage opens its page in the atlas notebook, landing on the
+// Where tab — the collage question is "it's here, where do I go see it".
 function speciesLinkParams(obs) {
   const p = new URLSearchParams({
     code: obs.speciesCode || "",
-    common: obs.comName || "",
-    sci: obs.sciName || "",
+    tab: "where",
   });
-  return `species.html?${p.toString()}`;
+  return `atlas.html?${p.toString()}`;
+}
+
+// The two faces of the app — the collage (what's here now) and the atlas
+// notebook (everything ever recorded). Every page mounts this fixed footer
+// toggle so either is one tap away. opts.bottom lifts it above a page's own
+// fixed furniture; opts.noPad skips the body padding for fixed-layout pages.
+function mountViewToggle(current, opts) {
+  opts = opts || {};
+  const st = document.createElement("style");
+  st.textContent = `
+    .view-toggle { position: fixed; left: 50%; bottom: ${opts.bottom || 10}px;
+      transform: translateX(-50%); z-index: 30; display: inline-flex;
+      border: 1px solid var(--paper-edge); border-radius: 999px;
+      background: var(--paper); overflow: hidden; font-size: 12.5px;
+      box-shadow: 0 2px 6px rgba(60,45,20,0.12); }
+    html.dark .view-toggle { box-shadow: none; }
+    .view-toggle a { display: inline-flex; align-items: center; min-height: 34px;
+      padding: 0 16px; color: var(--ink-soft); text-decoration: none; border: 0; }
+    .view-toggle a.on { background: var(--ink); color: var(--paper); }
+    ${opts.noPad ? "" : "body { padding-bottom: 72px; }"}`;
+  document.head.appendChild(st);
+  const bar = document.createElement("nav");
+  bar.className = "view-toggle";
+  bar.setAttribute("aria-label", "View");
+  [["collage", "Collage", "index.html"], ["atlas", "Atlas", "atlas.html"],
+   ["checklists", "Checklists", "checklists.html"]].forEach(([id, label, href]) => {
+    const a = document.createElement("a");
+    a.textContent = label;
+    if (id === current) { a.className = "on"; a.setAttribute("aria-current", "page"); }
+    else a.href = href;
+    bar.appendChild(a);
+  });
+  document.body.appendChild(bar);
+  return bar;
 }
 
 function escapeHTML(s) {

@@ -258,6 +258,8 @@ def parse_sightings_csv(text):
             "time": col(row, "time", "obs time"),
             "count": col(row, "count"),
             "loc": col(row, "location"),
+            "state": col(row, "state/province", "state"),
+            "county": col(row, "county"),
             "locId": col(row, "location id"),
             "subId": col(row, "submission id"),
             "details": col(row, "observation details", "species comments"),
@@ -597,6 +599,199 @@ def load_taxonomy():
     return _taxonomy_cache
 
 
+# The atlas notebook groups species by real taxonomy. eBird's taxonomy file
+# already carries order + family for every speciesCode, so this is a join at
+# the source rather than new data entry. taxonOrder keeps the notebook's
+# chapters and rows in taxonomic sequence.
+_tax_by_code = None
+
+
+def taxonomy_by_code():
+    global _tax_by_code
+    if _tax_by_code is None:
+        path = os.path.join(DATA_DIR, "taxonomy.json")
+        tax = read_json(path, None)
+        if not tax:
+            tax = ebird_get("/ref/taxonomy/ebird?fmt=json&locale=en")
+            write_json_atomic(path, tax)
+        _tax_by_code = {t["speciesCode"]: t for t in tax if t.get("speciesCode")}
+    return _tax_by_code
+
+
+_tax_by_sci = None
+
+
+def taxonomy_code_for(sci):
+    global _tax_by_sci
+    if _tax_by_sci is None:
+        _tax_by_sci = {
+            (t.get("sciName") or "").lower(): t["speciesCode"]
+            for t in taxonomy_by_code().values()
+            if t.get("category") == "species"
+        }
+    return _tax_by_sci.get(binomial((sci or "").lower()))
+
+
+# The polling registry only holds species that have shown up near home since
+# the app started running. Each person's uploaded eBird export carries their
+# whole history, so the notebook merges those in at read time — every bird
+# either person has ever recorded gets a page. The registry itself (which
+# drives arrival/flight tracking) is never mutated; where both know a species,
+# the registry's fresher local record wins.
+_seed_cache = {"key": None, "data": {}}
+
+# Where each export location actually is (built by build_loc_regions.py) —
+# the export says "Red Pond" without saying which country that pond is in.
+LOC_REGIONS_PATH = os.path.join(DATA_DIR, "loc_regions.json")
+_loc_regions_cache = {"mtime": None, "data": {}}
+
+
+def load_loc_regions():
+    try:
+        mt = os.path.getmtime(LOC_REGIONS_PATH)
+    except OSError:
+        mt = None
+    if _loc_regions_cache["mtime"] != mt:
+        _loc_regions_cache["data"] = read_json(LOC_REGIONS_PATH, {})
+        _loc_regions_cache["mtime"] = mt
+    return _loc_regions_cache["data"]
+
+
+def _clock24(t):
+    """'12:31 AM' -> '00:31' so checklist times sort correctly."""
+    m = re.match(r"(\d{1,2}):(\d{2})\s*(AM|PM)?", (t or "").strip(), re.I)
+    if not m:
+        return ""
+    h = int(m.group(1)) % 12
+    if (m.group(3) or "").upper() == "PM":
+        h += 12
+    return "%02d:%s" % (h, m.group(2))
+
+
+def _qualified_loc(row):
+    """'Red Pond' -> 'Red Pond · Virgin Islands (British)'. Prefers the
+    resolved region for the locId; falls back to the export's own
+    State/Province column (newer uploads carry it)."""
+    loc = row.get("loc") or ""
+    info = load_loc_regions().get(row.get("locId") or "") or {}
+    region = info.get("region") or ""
+    if not region and row.get("state"):
+        st = row["state"]
+        region = st[3:] + ", US" if st.startswith("US-") else st
+    if region and region.lower() not in loc.lower():
+        loc = (loc + " · " + region) if loc else region
+    return loc, info.get("lat"), info.get("lng")
+
+
+def seeded_atlas_entries():
+    key = []
+    paths = [LOC_REGIONS_PATH]
+    for p in PEOPLE:
+        paths += [sightings_path(p), life_path(p)]
+    for path in paths:
+        try:
+            key.append(os.path.getmtime(path))
+        except OSError:
+            key.append(0)
+    key = tuple(key)
+    if _seed_cache["key"] == key:
+        return _seed_cache["data"]
+    out = {}
+    for p in PEOPLE:
+        for sci, rows in read_json(sightings_path(p), {}).items():
+            code = taxonomy_code_for(sci)
+            if not code or not rows:
+                continue
+            dated = [r for r in rows if r.get("date")]
+            if not dated:
+                continue
+            newest, oldest = dated[0], dated[-1]  # rows are newest-first
+            loc, lat, lng = _qualified_loc(newest)
+            cur = out.get(code)
+            if cur is None:
+                out[code] = {
+                    "speciesCode": code,
+                    "comName": newest.get("common") or "",
+                    "sciName": binomial(sci).capitalize(),
+                    "firstSeen": oldest["date"], "lastSeen": newest["date"],
+                    "lastLoc": loc, "lastLat": lat, "lastLng": lng,
+                    "firstFetchedAt": 0, "seeded": True,
+                }
+            else:
+                if not cur["firstSeen"] or oldest["date"] < cur["firstSeen"]:
+                    cur["firstSeen"] = oldest["date"]
+                if newest["date"] > (cur["lastSeen"] or ""):
+                    cur["lastSeen"] = newest["date"]
+                    cur["lastLoc"] = loc or cur["lastLoc"]
+                    cur["lastLat"], cur["lastLng"] = lat, lng
+        # The life list catches species the sightings export doesn't cover —
+        # a life list carries no dates or places, so those pages seed blank.
+        for e in read_json(life_path(p), []):
+            code = taxonomy_code_for(e.get("sci"))
+            if not code or code in out:
+                continue
+            out[code] = {
+                "speciesCode": code,
+                "comName": e.get("common") or "",
+                "sciName": binomial((e.get("sci") or "").lower()).capitalize(),
+                "firstSeen": "", "lastSeen": "", "lastLoc": "",
+                "firstFetchedAt": 0, "seeded": True,
+            }
+    _seed_cache["key"] = key
+    _seed_cache["data"] = out
+    return out
+
+
+def taxonomy_fields(code):
+    t = taxonomy_by_code().get(code) or {}
+    return {
+        "orderSciName": t.get("order", ""),
+        "familyComName": t.get("familyComName", ""),
+        "familySciName": t.get("familySciName", ""),
+        "taxonOrder": t.get("taxonOrder", 0),
+    }
+
+
+# ---- atlas notebook notes + photos ----------------------------------------
+# Field notes and ID notes are user-authored content, persisted per species so
+# they survive reloads and sync between devices. The client queues writes in
+# localStorage when offline and replays them here, passing the authored date.
+BIRD_NOTES_PATH = os.path.join(DATA_DIR, "bird_notes.json")
+PHOTOS_DIR = os.path.join(DATA_DIR, "photos")
+
+# Species descriptions for the About tab, built by build_descriptions.py from
+# Wikipedia lead extracts (CC BY-SA; each entry carries its article URL for
+# attribution). Keyed by lowercase scientific binomial.
+DESCRIPTIONS_PATH = os.path.join(DATA_DIR, "descriptions.json")
+_desc_cache = {"mtime": None, "data": {}}
+
+
+def load_descriptions():
+    # mtime-checked so a build_descriptions.py run shows up without a restart.
+    try:
+        mt = os.path.getmtime(DESCRIPTIONS_PATH)
+    except OSError:
+        mt = None
+    if _desc_cache["mtime"] != mt:
+        _desc_cache["data"] = read_json(DESCRIPTIONS_PATH, {})
+        _desc_cache["mtime"] = mt
+    return _desc_cache["data"]
+
+
+def description_fields(sci):
+    d = load_descriptions().get(binomial((sci or "").lower()))
+    if not d:
+        return {}
+    return {"description": d.get("text", ""),
+            "descriptionSource": d.get("source", ""),
+            "descriptionUrl": d.get("url", "")}
+
+
+# Plates flagged as needing a re-render — a working list for the artist, kept
+# server-side so it's the same list on every device. {speciesCode: true}
+PLATE_FLAGS_PATH = os.path.join(DATA_DIR, "plate_flags.json")
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "NeedsNearby/1.0"
 
@@ -719,15 +914,33 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"obs": out, "fetched_at": fetched_at})
 
             if path == "/api/atlas":
-                atlas = read_json(ATLAS_PATH, {})
+                life = seeded_atlas_entries()      # from the personal exports
+                local = read_json(ATLAS_PATH, {})  # recorded near home by polling
+                atlas = dict(life)
+                atlas.update(local)
                 life_sets = load_life_sets()
                 active = {p: s for p, s in life_sets.items() if s}
                 table = load_species_table()
                 out = []
-                for e in atlas.values():
+                flags = read_json(PLATE_FLAGS_PATH, {})
+                for code, e in atlas.items():
                     row = dict(e)
+                    # Two distinct records: seen HERE (the polling registry)
+                    # vs seen ANYWHERE (the life-list exports).
+                    lo, li = local.get(code), life.get(code)
+                    if lo:
+                        row["local"] = {"first": lo.get("firstSeen") or "",
+                                        "last": lo.get("lastSeen") or "",
+                                        "loc": lo.get("lastLoc") or ""}
+                    if li and li.get("lastSeen"):
+                        row["life"] = {"first": li.get("firstSeen") or "",
+                                       "last": li.get("lastSeen") or "",
+                                       "loc": li.get("lastLoc") or ""}
                     row["needs"] = need_status(e.get("sciName"), active)
                     row.update(enrich(e, table))
+                    row.update(taxonomy_fields(e.get("speciesCode")))
+                    row.update(description_fields(e.get("sciName")))
+                    row["plateFlag"] = bool(flags.get(e.get("speciesCode")))
                     out.append(row)
                 out.sort(key=lambda x: x.get("lastSeen") or "", reverse=True)
                 return self.send_json(out)
@@ -769,6 +982,114 @@ class Handler(BaseHTTPRequestHandler):
                 info = enrich({"speciesCode": code, "sciName": sci}, load_species_table())
                 return self.send_json({"img": info["img"], "imgFlight": info["imgFlight"],
                                        "hasArt": info["hasArt"]})
+
+            if path == "/api/bird-notes":
+                code = qs.get("code", [""])[0].strip().lower()
+                if not re.fullmatch(r"[a-z0-9]+", code or ""):
+                    return self.send_json({"error": "valid species code required"}, 400)
+                entry = read_json(BIRD_NOTES_PATH, {}).get(code, {})
+                return self.send_json({"field": entry.get("field", []),
+                                       "id": entry.get("id", []),
+                                       "topics": entry.get("topics", {}),
+                                       "sightings": entry.get("sightings", []),
+                                       "attach": entry.get("attach", {})})
+
+            if path == "/api/bird-photos":
+                code = qs.get("code", [""])[0].strip().lower()
+                if not re.fullmatch(r"[a-z0-9]+", code or ""):
+                    return self.send_json({"error": "valid species code required"}, 400)
+                out = []
+                if os.path.isdir(PHOTOS_DIR):
+                    for name in sorted(os.listdir(PHOTOS_DIR), reverse=True):
+                        if not name.startswith(code + "-"):
+                            continue
+                        # code-<ref>-<ts>.ext ties a photo to a timeline entry
+                        # (an eBird subId or a manual-sighting id); legacy
+                        # code-<ts>.ext photos have no ref.
+                        rest = name[len(code) + 1:].rsplit(".", 1)[0]
+                        parts = rest.split("-")
+                        ref = parts[0] if len(parts) == 2 else ""
+                        out.append({"url": "/data/photos/" + name, "ref": ref})
+                return self.send_json(out)
+
+            if path == "/api/plate-flags":
+                return self.send_json(read_json(PLATE_FLAGS_PATH, {}))
+
+            # One species' rows from the uploaded eBird exports — the dated
+            # record behind the atlas's field notes, per person.
+            if path == "/api/my-sightings":
+                code = qs.get("code", [""])[0].strip().lower()
+                if not re.fullmatch(r"[a-z0-9]+", code or ""):
+                    return self.send_json({"error": "valid species code required"}, 400)
+                out = {}
+                for p in PEOPLE:
+                    for sci, rows in read_json(sightings_path(p), {}).items():
+                        if taxonomy_code_for(sci) != code:
+                            continue
+                        mine = []
+                        for r in rows:
+                            loc, _, _ = _qualified_loc(r)
+                            mine.append({"date": r.get("date") or "",
+                                         "loc": loc, "count": r.get("count") or "",
+                                         "details": r.get("details") or "",
+                                         "subId": r.get("subId") or ""})
+                        if mine:
+                            out[p] = mine
+                return self.send_json({"people": [{"id": p, "label": PEOPLE_LABELS[p]} for p in PEOPLE],
+                                       "sightings": out})
+
+            # Every checklist in a person's export: one row per submission.
+            if path == "/api/checklists":
+                person = qs.get("person", [""])[0] or (PEOPLE[0] if PEOPLE else "")
+                if person not in PEOPLE:
+                    return self.send_json({"error": "unknown person"}, 400)
+                lists = {}
+                for sci, rows in read_json(sightings_path(person), {}).items():
+                    for r in rows:
+                        sub = r.get("subId")
+                        if not sub:
+                            continue
+                        cur = lists.get(sub)
+                        if cur is None:
+                            loc, _, _ = _qualified_loc(r)
+                            cur = lists[sub] = {"subId": sub, "date": r.get("date") or "",
+                                                "time": r.get("time") or "", "loc": loc, "n": 0}
+                        cur["n"] += 1
+                out = sorted(lists.values(),
+                             key=lambda c: (c["date"], _clock24(c["time"])), reverse=True)
+                return self.send_json({"person": person, "label": PEOPLE_LABELS[person],
+                                       "people": [{"id": p, "label": PEOPLE_LABELS[p],
+                                                   "hasExport": os.path.exists(sightings_path(p))}
+                                                  for p in PEOPLE],
+                                       "checklists": out})
+
+            # The species on one checklist.
+            if path == "/api/checklist":
+                person = qs.get("person", [""])[0] or (PEOPLE[0] if PEOPLE else "")
+                sub = qs.get("subId", [""])[0]
+                if person not in PEOPLE or not re.fullmatch(r"S[0-9]+", sub or ""):
+                    return self.send_json({"error": "person and subId required"}, 400)
+                species = []
+                meta = None
+                for sci, rows in read_json(sightings_path(person), {}).items():
+                    for r in rows:
+                        if r.get("subId") != sub:
+                            continue
+                        if meta is None:
+                            loc, _, _ = _qualified_loc(r)
+                            meta = {"date": r.get("date") or "", "time": r.get("time") or "",
+                                    "loc": loc}
+                        code = taxonomy_code_for(sci)
+                        info = enrich({"speciesCode": code or "", "sciName": sci},
+                                      load_species_table())
+                        species.append({"comName": r.get("common") or "",
+                                        "sciName": binomial(sci).capitalize(),
+                                        "speciesCode": code or "",
+                                        "count": r.get("count") or "",
+                                        "details": r.get("details") or "",
+                                        "img": info["img"]})
+                species.sort(key=lambda s: s["comName"])
+                return self.send_json({"subId": sub, "meta": meta or {}, "species": species})
 
             if path == "/api/species-search":
                 term = (qs.get("q", [""])[0] or "").strip().lower()
@@ -847,7 +1168,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         parsed = urllib.parse.urlparse(self.path)
         if parsed.path not in ("/api/lifelist", "/api/settings", "/api/note",
-                               "/api/upload-image", "/api/delete-image"):
+                               "/api/upload-image", "/api/delete-image",
+                               "/api/bird-notes", "/api/bird-photos",
+                               "/api/plate-flags"):
             return self.send_json({"error": "unknown endpoint"}, 404)
         try:
             length = int(self.headers.get("Content-Length", 0))
@@ -855,6 +1178,122 @@ class Handler(BaseHTTPRequestHandler):
 
             if parsed.path in ("/api/upload-image", "/api/delete-image"):
                 return self.handle_image(parsed.path, payload)
+
+            if parsed.path == "/api/plate-flags":
+                code = (payload.get("code") or "").strip().lower()
+                if not re.fullmatch(r"[a-z0-9]+", code or ""):
+                    return self.send_json({"error": "valid species code required"}, 400)
+                flags = read_json(PLATE_FLAGS_PATH, {})
+                if payload.get("flagged"):
+                    flags[code] = True
+                else:
+                    flags.pop(code, None)
+                write_json_atomic(PLATE_FLAGS_PATH, flags)
+                return self.send_json({"ok": True, "count": len(flags)})
+
+            if parsed.path == "/api/bird-notes":
+                code = (payload.get("code") or "").strip().lower()
+                scope = payload.get("scope")
+                text = (payload.get("text") or "").strip()
+                kind = payload.get("kind") or ("Field" if scope == "field" else "Marks")
+                if not re.fullmatch(r"[a-z0-9]+", code or ""):
+                    return self.send_json({"error": "valid species code required"}, 400)
+
+                # Plain per-topic text boxes on the Notes tab. Setting empty
+                # text clears the topic.
+                if scope == "topic":
+                    topic = payload.get("topic")
+                    if topic not in ("eye", "ear", "behavior", "nesting",
+                                     "habitat", "taxonomy", "other"):
+                        return self.send_json({"error": "unknown topic"}, 400)
+                    notes = read_json(BIRD_NOTES_PATH, {})
+                    entry = notes.setdefault(code, {})
+                    topics = entry.setdefault("topics", {})
+                    if text:
+                        topics[topic] = text[:8000]
+                    else:
+                        topics.pop(topic, None)
+                    write_json_atomic(BIRD_NOTES_PATH, notes)
+                    return self.send_json({"ok": True})
+
+                # A manual (non-eBird) sighting: one entry on the unified
+                # sightings timeline. id is server-stamped ("m" + epoch ms).
+                if scope == "sighting":
+                    date = payload.get("date") or ""
+                    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+                        date = datetime.date.today().isoformat()
+                    if not text and not (payload.get("loc") or "").strip():
+                        return self.send_json({"error": "a note or a location is required"}, 400)
+                    import time as _t
+                    notes = read_json(BIRD_NOTES_PATH, {})
+                    entry = notes.setdefault(code, {})
+                    sg = {"id": "m%d" % int(_t.time() * 1000), "date": date,
+                          "loc": (payload.get("loc") or "").strip()[:300],
+                          "text": text[:4000]}
+                    entry.setdefault("sightings", []).insert(0, sg)
+                    write_json_atomic(BIRD_NOTES_PATH, notes)
+                    return self.send_json({"ok": True, "sighting": sg})
+
+                # A note attached to an existing timeline entry — an eBird
+                # checklist row (subId) or a manual sighting (mNNN).
+                if scope == "attach":
+                    ref = (payload.get("ref") or "").strip()
+                    if not re.fullmatch(r"[Sm][0-9]+", ref) or not text:
+                        return self.send_json({"error": "ref and text required"}, 400)
+                    notes = read_json(BIRD_NOTES_PATH, {})
+                    entry = notes.setdefault(code, {})
+                    if ref.startswith("m"):
+                        for sg in entry.get("sightings", []):
+                            if sg["id"] == ref:
+                                sg["text"] = (sg.get("text", "") + "\n" + text).strip()[:4000]
+                                break
+                        else:
+                            return self.send_json({"error": "unknown sighting"}, 400)
+                    else:
+                        att = entry.setdefault("attach", {}).setdefault(ref, {"text": ""})
+                        att["text"] = (att.get("text", "") + "\n" + text).strip()[:4000]
+                    write_json_atomic(BIRD_NOTES_PATH, notes)
+                    return self.send_json({"ok": True})
+
+                if scope not in ("field", "id") or not text:
+                    return self.send_json({"error": "scope (field/id) and text required"}, 400)
+                if kind not in ("Field", "Marks", "Sound", "Behavior",
+                                "Nesting", "Habitat", "Taxonomy", "Other"):
+                    return self.send_json({"error": "unknown note kind"}, 400)
+                date = payload.get("date") or ""
+                if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+                    date = datetime.date.today().isoformat()
+                notes = read_json(BIRD_NOTES_PATH, {})
+                entry = notes.setdefault(code, {})
+                entry.setdefault(scope, []).insert(
+                    0, {"kind": kind, "date": date, "text": text[:4000]})
+                write_json_atomic(BIRD_NOTES_PATH, notes)
+                return self.send_json({"ok": True, "field": entry.get("field", []),
+                                       "id": entry.get("id", [])})
+
+            if parsed.path == "/api/bird-photos":
+                import base64 as _b64, time as _t
+                code = (payload.get("code") or "").strip().lower()
+                if not re.fullmatch(r"[a-z0-9]+", code or ""):
+                    return self.send_json({"error": "valid species code required"}, 400)
+                try:
+                    raw = _b64.b64decode(payload.get("imageB64") or "", validate=True)
+                except Exception:
+                    return self.send_json({"error": "unreadable image data"}, 400)
+                if len(raw) > 12 * 1024 * 1024:
+                    return self.send_json({"error": "image over 12 MB"}, 400)
+                ext = self._sniff_image(raw)
+                if not ext:
+                    return self.send_json({"error": "expected a PNG, JPEG or WebP"}, 400)
+                ref = (payload.get("ref") or "").strip()
+                if ref and not re.fullmatch(r"[Sm][0-9]+", ref):
+                    return self.send_json({"error": "bad entry ref"}, 400)
+                os.makedirs(PHOTOS_DIR, exist_ok=True)
+                stamp = "%s-%d" % (ref, int(_t.time() * 1000)) if ref else "%d" % int(_t.time() * 1000)
+                name = "%s-%s.%s" % (code, stamp, ext)
+                with open(os.path.join(PHOTOS_DIR, name), "wb") as f:
+                    f.write(raw)
+                return self.send_json({"ok": True, "url": "/data/photos/" + name, "ref": ref})
 
             if parsed.path == "/api/note":
                 code = (payload.get("code") or "").strip().lower()

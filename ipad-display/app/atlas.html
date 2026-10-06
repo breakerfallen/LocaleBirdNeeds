@@ -3,185 +3,1649 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <title>Atlas</title>
 <script>try{if(localStorage.getItem("nn-theme")==="dark")document.documentElement.classList.add("dark");}catch(e){}</script>
+<link rel="stylesheet" href="vendor/leaflet.css">
 <style>
+  /* Handwritten face for labels, mnemonics and notes (Caveat, SIL OFL —
+     license alongside the font in vendor/fonts/). */
+  @font-face {
+    font-family: "Caveat";
+    src: url("vendor/fonts/Caveat.ttf") format("truetype");
+    font-display: swap;
+  }
   :root {
     --paper: #f3ead2; --paper-edge: #e7d9b6; --ink: #2b271f; --ink-soft: #7c7161;
     --seal: #a2402f; --you: #3f6f52; --mel: #6a4a7a;
+    /* Notebook additions. --accent is the notebook's ochre — --seal stays an
+       alert color elsewhere in the app. --family-panel sits between the paper
+       and the card color so the hierarchy reads at a glance. */
+    --accent: #8a6512; --family-panel: #ece0c2; --card: #fbf6e8;
+    --serif: "Hoefler Text", "Songti SC", "Yu Mincho", Georgia, "Times New Roman", serif;
+    --hand: "Caveat", var(--serif);
+    --mono: ui-monospace, Menlo, monospace;
   }
   html.dark {
     --paper: #000000; --paper-edge: #262626; --ink: #cbc5b6; --ink-soft: #98917f;
     --seal: #e79a86; --you: #7fb894; --mel: #c0a6dd;
+    --accent: #d9a94e; --family-panel: #1a1a1a; --card: #111111;
   }
-  html.dark body { background: #000000; }
-  html.dark .card, html.dark .pills, html.dark .card .links a { background: #111111; }
   html.dark img[src*="/vendor/silhouettes/"] { filter: invert(0.82) brightness(1.05); }
   * { box-sizing: border-box; }
-  html { background: var(--paper); }
-  body {
-    margin: 0; padding: 18px 22px 40px;
-    background: radial-gradient(120% 120% at 50% 0%, #f6efdb 0%, var(--paper) 60%, var(--paper-edge) 100%);
-    min-height: 100vh; color: var(--ink);
-    font-family: "Hoefler Text", "Songti SC", "Yu Mincho", Georgia, "Times New Roman", serif;
-  }
-  .top { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
-  .top .left { display: flex; align-items: baseline; gap: 14px; }
-  a.back { color: var(--ink-soft); text-decoration: none; font-size: 14px; }
-  h1 { font-size: 22px; margin: 0; font-weight: 600; }
-  .sub { color: var(--ink-soft); font-size: 12px; }
-  .controls { display: flex; gap: 10px; flex-wrap: wrap; }
-  .pills { display: inline-flex; border: 1px solid var(--paper-edge); border-radius: 999px; overflow: hidden; background: #fbf6e8; }
-  .pills button { font-family: inherit; font-size: 12.5px; padding: 6px 13px; border: none; background: transparent; color: var(--ink-soft); cursor: pointer; }
-  .pills button.active { background: var(--ink); color: var(--paper); }
+  html { background: var(--paper); -webkit-text-size-adjust: 100%; }
+  /* Flat paper, deliberately: the notebook is a long scrolling document and a
+     fixed-viewport gradient smears against sticky headers and family panels. */
+  body { margin: 0; padding: 0; min-height: 100vh; background: var(--paper);
+         color: var(--ink); font-family: var(--serif); }
+  body.paged { padding-bottom: 128px; }
+  /* Ride above the bottom pager when it's showing. */
+  body.paged .view-toggle { bottom: 66px; }
+  button { font-family: inherit; color: inherit; background: none; border: 0;
+           cursor: pointer; -webkit-tap-highlight-color: transparent; padding: 0; }
+  input, textarea { font-family: inherit; }
+  a { color: var(--accent); text-decoration: none; }
 
-  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; }
-  .card {
-    display: flex; flex-direction: column; align-items: center; text-align: center;
-    background: #fbf6e8; border: 1px solid var(--paper-edge); border-radius: 10px;
-    padding: 12px 8px 10px;
-  }
-  .card .go { display: flex; flex-direction: column; align-items: center; text-decoration: none; color: inherit; }
-  .card img { width: 110px; height: 110px; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(60,45,20,0.15)); }
-  .card .nm { font-size: 13.5px; font-weight: 600; margin-top: 8px; line-height: 1.15; }
-  .card .sc { color: var(--ink-soft); font-style: italic; font-size: 10.5px; margin-top: 1px; }
-  .card .when { color: var(--ink-soft); font-size: 10.5px; margin-top: 4px; }
-  .card .dots { margin-top: 5px; height: 8px; }
-  .card .dots .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin: 0 2px; }
-  .card .links { display: flex; gap: 6px; margin-top: 8px; }
-  .card .links a { font-size: 11px; color: var(--ink-soft); text-decoration: none; border: 1px solid var(--paper-edge); border-radius: 999px; padding: 2px 9px; background: var(--paper); }
-  .card .links a:active { background: var(--paper-edge); }
-  #status, #error { color: var(--ink-soft); font-size: 13px; margin: 8px 0; }
-  #error { color: var(--seal); white-space: pre-wrap; }
-  #emptymsg { color: var(--ink-soft); font-size: 15px; margin-top: 40px; text-align: center; }
+  @keyframes slidein { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+  .slidein { animation: slidein .2s ease; }
+  .fadein { animation: fadein .18s ease; }
+
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 0 14px; }
+
+  /* ---- header ---- */
+  header { position: sticky; top: 0; z-index: 20; background: var(--paper);
+           border-bottom: 1px solid var(--paper-edge); }
+  header .inner { max-width: 1160px; margin: 0 auto; padding: 6px 10px;
+                  display: flex; align-items: center; gap: 8px; }
+  .iconbtn { min-width: 42px; min-height: 42px; color: var(--ink-soft); font-size: 17px; flex: none; }
+  .iconbtn:disabled { opacity: .35; cursor: default; }
+  .crumb { flex: 1; min-width: 0; }
+  .crumb .t { font-family: var(--hand); font-size: 26px; line-height: 1.05;
+              white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .crumb .s { font-size: 11px; color: var(--ink-soft); letter-spacing: .02em;
+              white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ---- pills ---- */
+  .pill { min-height: 36px; padding: 0 13px; border-radius: 18px;
+          border: 1px solid var(--paper-edge); color: var(--ink-soft);
+          font-size: 13px; white-space: nowrap; flex: none; }
+  .pill.on { border-color: var(--accent); background: var(--accent); color: var(--paper); }
+  .pill.ghost-accent { border-color: var(--accent); color: var(--accent); }
+  .linkpill { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px;
+              border: 1px solid var(--accent); border-radius: 22px; color: var(--accent);
+              font-size: 13px; white-space: nowrap; }
+  .whopill { min-height: 34px; display: inline-flex; align-items: center; gap: 6px;
+             padding: 0 11px; border-radius: 17px; font-size: 11.5px; flex: none;
+             border: 1px solid var(--paper-edge); color: var(--ink-soft); }
+  .whopill .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .needdot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+
+  /* ---- search ---- */
+  .searchrow { display: flex; align-items: center; gap: 10px;
+               border-bottom: 1px solid var(--ink-soft); padding-bottom: 7px; }
+  .searchrow .glyph { color: var(--ink-soft); font-size: 15px; }
+  .searchrow input { flex: 1; min-width: 0; min-height: 44px; background: transparent;
+                     border: 0; color: var(--ink); font-family: var(--serif);
+                     font-size: 19px; outline: none; padding: 2px 0; }
+  .resultline { font-family: var(--hand); font-size: 19px; color: var(--ink-soft); margin-bottom: 6px; }
+  .resultrow { display: flex; align-items: center; gap: 12px; width: 100%;
+               border-top: 1px dotted var(--paper-edge); text-align: left;
+               padding: 10px 2px; min-height: 52px; }
+  .resultrow img { width: 38px; height: 38px; object-fit: contain; flex: none; }
+  .resultrow .nm { display: block; font-size: 16.5px; line-height: 1.2; }
+  .resultrow .path { display: block; font-size: 11.5px; color: var(--ink-soft); }
+
+  .whorow { display: flex; align-items: center; justify-content: flex-end; gap: 7px; padding: 14px 0 0; }
+
+  /* ---- order cards (contents) ---- */
+  .ordergrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+               gap: 14px; padding: 14px 0 26px; }
+  .ordercard { display: flex; gap: 14px; align-items: flex-start; width: 100%;
+               padding: 15px 15px 16px; background: var(--card);
+               border: 1px solid var(--paper-edge); border-radius: 8px; text-align: left;
+               position: relative; }
+  /* An inked rubber stamp marks a finished chapter — the card stays at full
+     strength and stays tappable. */
+  .donestamp { position: absolute; top: 52px; left: 18px; transform: rotate(-12deg);
+               font-family: var(--mono); font-size: 10.5px; letter-spacing: .18em;
+               text-transform: uppercase; color: var(--accent);
+               border: 2px double var(--accent); border-radius: 4px;
+               padding: 4px 9px 3px; opacity: .8; pointer-events: none;
+               mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='4' height='4'><circle cx='1' cy='1' r='1.2' fill='black'/><circle cx='3' cy='3' r='1.2' fill='black'/></svg>");
+               mask-size: 3px 3px;
+               -webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='4' height='4'><circle cx='1' cy='1' r='1.2' fill='black'/><circle cx='3' cy='3' r='1.2' fill='black'/></svg>");
+               -webkit-mask-size: 3px 3px; }
+  .ordercard .plate { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .ordercard .plate img { width: 96px; height: 96px; object-fit: contain; border-radius: 4px; }
+  .repname { font-family: var(--hand); font-size: 14px; color: var(--ink-soft);
+             line-height: 1.1; text-align: center; max-width: 96px; }
+  .ordercard .body { flex: 1; min-width: 0; }
+  .ordercard .titlerow { display: flex; align-items: baseline; gap: 8px; }
+  .ordercard .nm { flex: 1; min-width: 0; font-size: 19px; line-height: 1.15; text-wrap: pretty; }
+  .pageno { flex: none; font-family: var(--mono); font-size: 9.5px; color: var(--ink-soft); letter-spacing: .06em; }
+  .sci { display: block; font-style: italic; font-size: 12px; color: var(--ink-soft); margin-top: 1px; }
+  .ordercard .blurb { display: block; font-size: 13.5px; line-height: 1.55;
+                      color: var(--ink-soft); margin-top: 8px; text-wrap: pretty; }
+  .statline { display: flex; align-items: baseline; gap: 12px; margin-top: 9px;
+              font-family: var(--mono); font-size: 10px; letter-spacing: .05em; color: var(--ink-soft); }
+  .statline .need { color: var(--accent); }
+
+  /* ---- order page ---- */
+  .masthead { display: flex; gap: 16px; align-items: flex-start; padding: 16px 0;
+              border-bottom: 1px solid var(--paper-edge); }
+  .masthead .plate { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .masthead .plate img { width: 128px; height: 128px; object-fit: contain; border-radius: 4px; }
+  .masthead .repname { max-width: 120px; line-height: 1.15; }
+  .masthead .body { flex: 1; min-width: 0; }
+  .masthead .blurb { font-size: 13.5px; line-height: 1.6; text-wrap: pretty; }
+  .masthead .stats { font-family: var(--mono); font-size: 10px; letter-spacing: .05em;
+                     color: var(--ink-soft); margin-top: 10px; }
+  .famfilter { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 0 4px; }
+  .controlrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+                padding: 6px 0 2px; border-bottom: 1px solid var(--paper-edge); }
+  .controlrow .sortlbl { font-family: var(--hand); font-size: 17px; color: var(--ink-soft); margin-right: 2px; }
+  .controlrow .spacer { flex: 1; }
+
+  /* ---- family container ---- */
+  .famhead { display: flex; align-items: stretch; margin: 18px 0 8px;
+             padding: 11px 4px 11px 12px; background: var(--family-panel);
+             border: 1px solid var(--paper-edge); border-radius: 6px; }
+  .famhead .openbtn { flex: 1; min-width: 0; display: flex; gap: 13px;
+                      align-items: flex-start; text-align: left; }
+  .famhead img { object-fit: contain; border-radius: 4px; flex: none; }
+  .famhead .nm { display: block; font-size: 19px; line-height: 1.15; text-wrap: pretty; }
+  .famhead .repline { display: block; font-family: var(--hand); font-size: 15px;
+                      color: var(--ink-soft); margin-top: 4px; }
+  .famhead .counts { display: flex; gap: 12px; margin-top: 6px; font-family: var(--mono);
+                     font-size: 10px; letter-spacing: .05em; color: var(--ink-soft); }
+  .famhead .caret { flex: none; width: 44px; color: var(--ink-soft); font-size: 15px; }
+  .whohead .nm { font-size: 17px; }
+
+  /* ---- species rows ---- */
+  .spgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 0 28px; padding: 2px 0 18px; align-items: start; }
+  .famgrid { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 0 30px;
+             padding: 6px 0 22px; }
+  .sprow { display: flex; align-items: flex-end; gap: 12px; width: 100%;
+           border-bottom: 1px dashed var(--paper-edge); text-align: left;
+           padding: 12px 2px 11px; min-height: 56px; }
+  .sprow .platecol { flex: none; width: 92px; display: flex; flex-direction: column;
+                     align-items: center; justify-content: flex-end; gap: 4px; }
+  .sprow .platecol img { object-fit: contain;
+                         filter: drop-shadow(0 2px 3px rgba(60,45,20,0.15)); }
+  html.dark .sprow .platecol img { filter: none; }
+  html.dark .sprow .platecol img[src*="/vendor/silhouettes/"] { filter: invert(0.82) brightness(1.05); }
+  .lencap { font-family: var(--hand); font-size: 14px; color: var(--ink-soft); line-height: 1; }
+  .sprow .body { flex: 1; min-width: 0; padding-bottom: 2px; }
+  .sprow .nm { display: block; font-size: 16.5px; line-height: 1.2; text-wrap: pretty; }
+  .sprow .sci { font-size: 11.5px; }
+  .sprow .meta { display: block; font-size: 11.5px; color: var(--ink-soft); margin-top: 5px;
+                 white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sprow .tag { display: block; font-family: var(--hand); font-size: 15px;
+                color: var(--accent); margin-top: 3px; line-height: 1; }
+  .sprow .right { flex: none; display: flex; align-items: center; gap: 6px; padding-bottom: 3px; }
+  .sprow .dots { display: inline-flex; align-items: center; gap: 4px; }
+  .chev { color: var(--ink-soft); font-size: 14px; }
+  .ordhead { font-size: 20px; line-height: 1; padding: 22px 0 4px;
+             border-bottom: 1px solid var(--paper-edge); }
+  .ordhead .sci { display: inline; font-size: 12px; margin-left: 8px; }
+  .wholine { font-family: var(--hand); font-size: 20px; color: var(--ink-soft); padding: 6px 0 2px; }
+
+  /* ---- species page ---- */
+  .spcols { display: grid; grid-template-columns: 1fr; gap: 18px 30px;
+            align-items: start; padding-top: 12px; }
+  @media (min-width: 760px) { .spcols { grid-template-columns: minmax(240px, 340px) 1fr; } }
+  .heroCol { padding-bottom: 78px; }
+  .hero { width: 100%; height: 230px; display: flex; align-items: flex-end;
+          justify-content: center; border: 1px solid var(--paper-edge);
+          border-radius: 5px; overflow: hidden; }
+  .hero img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .poserow { display: flex; gap: 6px; margin-top: 8px; align-items: center; }
+  .poserow .len { flex: 1; text-align: right; font-family: var(--hand);
+                  font-size: 17px; color: var(--ink-soft); }
+  .needline { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--paper-edge);
+              display: flex; align-items: baseline; gap: 8px; }
+  .needbadge { font-family: var(--mono); font-size: 9.5px; letter-spacing: .06em;
+               text-transform: uppercase; padding: 3px 7px; border-radius: 3px; flex: none;
+               color: var(--ink-soft); border: 1px solid var(--paper-edge); }
+  .needbadge.hot { color: var(--paper); background: var(--accent); border-color: var(--accent); }
+  .needline .loc { font-size: 12px; color: var(--ink-soft); text-wrap: pretty; }
+  .titlerow2 { display: flex; align-items: flex-start; gap: 16px; }
+  .titlerow2 h1 { margin: 0; font-size: 30px; line-height: 1.1; font-weight: 500; text-wrap: pretty; }
+  .titlerow2 .csci { font-style: italic; color: var(--ink-soft); font-size: 14px; margin-top: 3px; }
+  .taxpath { font-size: 11.5px; color: var(--ink-soft); margin-top: 5px; letter-spacing: .02em; }
+  .statrow { display: flex; flex-wrap: wrap; gap: 5px 14px; margin-top: 11px;
+             font-family: var(--mono); font-size: 10.5px; letter-spacing: .03em; color: var(--ink-soft); }
+  .statrow b { color: var(--ink); font-weight: 600; }
+  .stamp { flex: none; width: 82px; padding: 6px; background: var(--card);
+           border: 1px dashed var(--paper-edge); border-radius: 2px; }
+  .stamp img { width: 100%; height: 62px; object-fit: contain; display: block; }
+  .stamp .no { font-family: var(--mono); font-size: 7.5px; letter-spacing: .06em;
+               text-align: center; margin-top: 3px; color: var(--ink-soft); }
+  .tabbar { display: flex; gap: 3px; overflow-x: auto; margin: 16px -14px 0;
+            padding: 0 14px; border-bottom: 1px solid var(--paper-edge); }
+  .tabbar::-webkit-scrollbar { height: 0; }
+  .tab { min-height: 44px; padding: 0 13px; border-bottom: 2px solid transparent;
+         color: var(--ink-soft); font-size: 14px; white-space: nowrap; flex: none; }
+  .tab.on { border-bottom-color: var(--accent); color: var(--ink); }
+  .tabpanel { padding: 16px 0 4px; }
+  .sechead { font-size: 21px; line-height: 1; margin: 0 0 12px; font-weight: 500; }
+  .sechead.later { margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--paper-edge); }
+  .tabpanel p { margin: 0 0 11px; font-size: 14.5px; line-height: 1.6; text-wrap: pretty; }
+  .keylbl { font-family: var(--hand); font-size: 16px; color: var(--ink-soft);
+            line-height: 1.1; margin-bottom: 1px; }
+  .taxgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+             gap: 11px 14px; padding: 14px 0; margin-top: 4px;
+             border-top: 1px solid var(--paper-edge); border-bottom: 1px solid var(--paper-edge); }
+  .taxgrid .v { font-family: var(--mono); font-size: 11.5px; letter-spacing: .02em; }
+  .recgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+             gap: 12px 16px; padding: 14px 0 2px; font-size: 13.5px; line-height: 1.45; }
+  .linkrow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+
+  .gestalt { font-family: var(--hand); font-size: 23px; line-height: 1.25;
+             color: var(--accent); text-wrap: pretty; }
+  .marks { margin-top: 14px; }
+  .markrow { display: flex; gap: 11px; padding: 9px 0; border-top: 1px dotted var(--paper-edge); }
+  .markrow .part { flex: none; width: 64px; font-family: var(--hand); font-size: 16px;
+                   color: var(--ink-soft); line-height: 1.35; }
+  .markrow .txt { flex: 1; font-size: 14.5px; line-height: 1.45; text-wrap: pretty; }
+  .confuse { margin-top: 16px; padding: 14px; background: var(--card);
+             border: 1px solid var(--paper-edge); border-radius: 6px; }
+  .confuse .row { display: flex; align-items: center; gap: 14px; margin-top: 9px; }
+  .confuse .nm { font-size: 16px; }
+  .confuse .txt { font-size: 13.5px; line-height: 1.45; color: var(--ink-soft);
+                  margin-top: 4px; text-wrap: pretty; }
+  .emptybox { margin-top: 14px; padding: 16px; border: 1px dashed var(--paper-edge);
+              border-radius: 6px; font-size: 14px; line-height: 1.5; color: var(--ink-soft); }
+  .mnemonic { font-family: var(--hand); font-size: 29px; line-height: 1.2;
+              color: var(--accent); text-wrap: pretty; }
+  .songtext { font-size: 14.5px; line-height: 1.5; margin-top: 10px; text-wrap: pretty; }
+  .callrow { display: flex; align-items: center; gap: 11px; padding: 10px 0;
+             border-top: 1px dotted var(--paper-edge); }
+  .callrow .nm { display: block; font-size: 14.5px; }
+  .callrow .txt { display: block; font-size: 12.5px; color: var(--ink-soft);
+                  margin-top: 2px; text-wrap: pretty; }
+  .calls { margin-top: 18px; }
+
+  .kindrow { display: flex; gap: 6px; flex-wrap: wrap; }
+  .notebox { margin-top: 12px; padding: 13px; background: var(--card);
+             border: 1px solid var(--paper-edge); border-radius: 6px; }
+  .notebox textarea { width: 100%; background: transparent; border: 0; color: var(--ink);
+                      font-family: var(--hand); font-size: 21px; line-height: 1.4;
+                      resize: vertical; outline: none; }
+  .notebox .foot { display: flex; align-items: center; justify-content: space-between;
+                   gap: 10px; margin-top: 8px; }
+  .notebox .foot.endonly { justify-content: flex-end; margin-top: 6px; }
+  .notebox .when { font-size: 11.5px; color: var(--ink-soft); }
+  .noterow { padding: 12px 0; border-top: 1px dotted var(--paper-edge); }
+  .noterow .head { display: flex; align-items: baseline; gap: 9px; }
+  .kindbadge { font-family: var(--mono); font-size: 9.5px; letter-spacing: .08em;
+               text-transform: uppercase; color: var(--paper); padding: 2px 6px;
+               border-radius: 3px; background: var(--ink-soft); }
+  .kindbadge.sound { background: var(--mel); }
+  .kindbadge.field { background: var(--accent); }
+  .noterow .date { font-size: 11.5px; color: var(--ink-soft); }
+  .topicbox { display: block; width: 100%; min-height: 74px; margin-top: 8px;
+              background: var(--card); border: 1px solid var(--paper-edge);
+              border-radius: 6px; padding: 10px 12px; resize: vertical;
+              font-family: var(--hand); font-size: 21px; line-height: 1.35;
+              color: var(--ink); }
+  .topicbox:focus { outline: none; border-color: var(--ink-soft); }
+  .entryact { display: flex; gap: 6px; margin-top: 8px; }
+  .minibtn { min-height: 34px; padding: 0 12px; border-radius: 17px;
+             border: 1px dashed var(--paper-edge); background: none;
+             color: var(--ink-soft); font-size: 11.5px; cursor: pointer;
+             font-family: inherit; }
+  .photogrid.mini { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+                    margin-top: 8px; }
+  .notebox .meta-in { border: 0; border-bottom: 1px solid var(--paper-edge);
+                      background: none; color: var(--ink); font-family: inherit;
+                      font-size: 12.5px; padding: 4px 2px; min-height: 34px;
+                      min-width: 0; }
+  .notebox input[type="date"].meta-in { flex: none; width: 128px; }
+  .noterow .txt { font-family: var(--hand); font-size: 21px; line-height: 1.35;
+                  margin-top: 5px; text-wrap: pretty; }
+
+  .photogrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; }
+  .phototile { aspect-ratio: 4/3; border-radius: 4px; border: 1px solid var(--paper-edge);
+               overflow: hidden; }
+  .phototile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .importtile { aspect-ratio: 4/3; border-radius: 4px; border: 1px dashed var(--ink-soft);
+                color: var(--ink-soft); display: flex; flex-direction: column;
+                align-items: center; justify-content: center; min-height: 88px; }
+  .importtile .plus { font-size: 19px; line-height: 1; }
+  .importtile .lbl { font-family: var(--hand); font-size: 16px; margin-top: 3px; }
+  .photocap { font-size: 12px; color: var(--ink-soft); margin-top: 11px;
+              line-height: 1.5; text-wrap: pretty; }
+
+  #wheremap { height: 190px; border-radius: 5px; border: 1px solid var(--paper-edge); z-index: 1; }
+  .sightrow { display: flex; gap: 12px; align-items: baseline; padding: 10px 0;
+              border-top: 1px dotted var(--paper-edge); }
+  .sightrow .d { flex: none; width: 82px; font-family: var(--mono); font-size: 11px; color: var(--ink-soft); }
+  .sightrow .l { flex: 1; min-width: 0; font-size: 14px; text-wrap: pretty; }
+  .sightrow .n { flex: none; font-size: 13px; color: var(--ink-soft); }
+
+  /* ---- quiz ---- */
+  .quizwrap { max-width: 640px; margin: 0 auto; padding: 18px 14px 0; }
+  .quiztop { display: flex; align-items: baseline; justify-content: space-between;
+             font-size: 12px; color: var(--ink-soft); }
+  .quiztop .prog { font-family: var(--mono); letter-spacing: .04em; }
+  .quiztop .score { font-family: var(--hand); font-size: 19px; }
+  .quizart { width: 100%; height: 210px; border-radius: 5px; border: 1px solid var(--paper-edge);
+             margin-top: 12px; display: flex; align-items: flex-end; justify-content: center;
+             overflow: hidden; }
+  .quizart img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .quizprompt { font-family: var(--hand); font-size: 23px; text-align: center;
+                margin-top: 12px; color: var(--ink-soft); text-wrap: pretty; }
+  .quizopts { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+  .quizopt { min-height: 52px; padding: 0 16px; text-align: left; border-radius: 26px;
+             border: 1px solid var(--paper-edge); font-size: 16px; width: 100%; }
+  .quizopt.picked { border-color: var(--ink-soft); color: var(--ink-soft); }
+  .quizopt.right { border-color: var(--accent); background: var(--accent); color: var(--paper); }
+  .quizhint { font-size: 14px; line-height: 1.5; text-wrap: pretty; }
+  .quizafter { padding: 14px 0 0; }
+  .quizafter .btns { display: flex; gap: 8px; margin-top: 14px; }
+
+  /* ---- pager ---- */
+  #pager { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+           background: var(--paper); border-top: 1px solid var(--paper-edge); display: none; }
+  #pager .inner { max-width: 1160px; margin: 0 auto; display: flex; align-items: stretch; padding: 0 4px; }
+  .pagerbtn { flex: 1; min-width: 0; min-height: 56px; padding: 0 10px; }
+  .pagerbtn.prev { text-align: left; }
+  .pagerbtn.next { text-align: right; }
+  .pagerbtn .kind { display: block; font-family: var(--hand); font-size: 15px;
+                    color: var(--ink-soft); line-height: 1.1; }
+  .pagerbtn .lbl { display: block; font-size: 13.5px; white-space: nowrap;
+                   overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  .pagerbtn.up { flex: none; min-width: 70px; border-left: 1px solid var(--paper-edge);
+                 border-right: 1px solid var(--paper-edge); color: var(--ink-soft);
+                 font-family: var(--mono); font-size: 10px; letter-spacing: .06em; }
+  .pagerbtn.up.solo { flex: 1; border-left: 0; border-right: 0; }
+
+  footer { max-width: 1160px; margin: 0 auto; padding: 20px 14px 26px;
+           border-top: 1px solid var(--paper-edge); font-size: 10.5px; line-height: 1.65;
+           color: var(--ink-soft); text-wrap: pretty; }
+  footer a { color: var(--ink-soft); text-decoration: underline; }
+  #error { color: var(--seal); font-size: 13px; white-space: pre-wrap; padding: 14px; }
 </style>
 </head>
 <body>
-<div class="top">
-  <div class="left">
-    <a class="back" href="index.html">&larr; Collage</a>
-    <h1>Atlas</h1>
-    <span class="sub" id="sub"></span>
-  </div>
-  <div class="controls">
-    <div class="pills" id="filterPills">
-      <button data-filter="needs" class="active">Needs</button>
-      <button data-filter="all">All seen here</button>
+<header>
+  <div class="inner">
+    <button id="backBtn" class="iconbtn" aria-label="Back">&larr;</button>
+    <div class="crumb">
+      <div class="t" id="crumbTitle">Atlas</div>
+      <div class="s" id="crumbSub"></div>
     </div>
-    <div class="pills" id="sortPills">
-      <button data-sort="recent" class="active">Most recent</button>
-      <button data-sort="az">A–Z</button>
-      <button data-sort="size">By size</button>
-    </div>
+    <button id="needsBtn" class="pill">All</button>
+    <button id="themeBtn" class="iconbtn" aria-label="Theme">☾</button>
   </div>
-</div>
+</header>
 <div id="error" style="display:none;"></div>
-<div id="grid"></div>
-<div id="emptymsg" style="display:none;"></div>
-<div style="margin-top:28px;color:var(--ink-soft);font-size:11px;text-align:center;line-height:1.5;">
+<main id="view"></main>
+<footer>
   Bundled illustrations © Teddy Warner
-  (<a href="https://github.com/Twarner491/AvianVisitors" target="_blank" rel="noopener" style="color:var(--ink-soft);">AvianVisitors</a>);
+  (<a href="https://github.com/Twarner491/AvianVisitors" target="_blank" rel="noopener">AvianVisitors</a>);
   uploaded images © their contributors. All
-  <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener" style="color:var(--ink-soft);">CC&nbsp;BY-NC-SA&nbsp;4.0</a>.
+  <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC&nbsp;BY-NC-SA&nbsp;4.0</a>.
   Per-bird credit on each species page.
-</div>
+</footer>
+<div id="pager"><div class="inner" id="pagerInner"></div></div>
 
 <script src="app.js"></script>
+<script src="vendor/leaflet.js"></script>
 <script>
-let ROWS = [];
-let CFG = null;
-let filter = "needs";
-let sortBy = "recent";
+"use strict";
 
-function fmtShort(iso) {
-  if (!iso) return "";
-  const d = new Date(iso.replace(" ", "T"));
-  if (isNaN(d)) return iso;
-  return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+/* ============================= app content ==============================
+   Order chapters: common name, 2–3 sentence blurb, and the recognisable
+   species whose plate fronts the chapter. Keyed by scientific order name.
+   Orders that show up here without an entry fall back to the Latin name and
+   the first illustrated species. */
+const ORDER_META = {
+  Anseriformes: ["Waterfowl", "Waterfowl — ducks, geese and swans. Broad flat bills with comb-like lamellae for straining food from water, dense waterproof plumage, and webbed feet set well back on the body. Young are downy and leave the nest almost immediately.", "Mallard"],
+  Galliformes: ["Upland Game Birds", "Landfowl — heavy-bodied ground birds with short rounded wings built for explosive escape flights rather than distance. Strong scratching feet, cryptic plumage, and elaborate male display. Chicks can walk and feed themselves within hours.", "Wild Turkey"],
+  Podicipediformes: ["Grebes", "Grebes — foot-propelled diving birds with lobed rather than webbed toes and legs set so far back they can barely walk. They swallow their own feathers, build floating nests, and carry striped young on their backs.", "Western Grebe"],
+  Columbiformes: ["Pigeons and Doves", "Pigeons and doves — compact, small-headed seed and fruit eaters with a fleshy cere at the base of the bill. Both parents produce crop milk to feed the young, and most species can drink by suction rather than tipping the head back.", "Mourning Dove"],
+  Caprimulgiformes: ["Nightjars", "Nightjars — cryptic, wide-gaped aerial insectivores active at dusk and through the night. Enormous eyes, tiny bills opening into a huge mouth, and plumage that makes a roosting bird disappear into bark or gravel.", "Common Nighthawk"],
+  Apodiformes: ["Swifts and Hummingbirds", "Swifts and hummingbirds — the most aerial order of birds, with very short humeri and long hands. Swifts feed on the wing and can spend months airborne; hummingbirds hover on a figure-eight wingbeat and feed on nectar.", "Broad-tailed Hummingbird"],
+  Gruiformes: ["Rails and Cranes", "Rails and cranes — an ancient and varied order of marsh and grassland birds. Rails are narrow-bodied skulkers built to slip between stems; cranes are tall, long-necked and long-lived, with elaborate paired dancing.", "Sandhill Crane"],
+  Charadriiformes: ["Shorebirds", "Shorebirds — plovers, sandpipers, gulls and terns. Bill shape and leg length divide the mudflat into feeding niches, and many species undertake some of the longest migrations of any animal, from arctic tundra to South America.", "American Avocet"],
+  Pelecaniformes: ["Herons and Pelicans", "Herons, egrets, bitterns and pelicans — large waterbirds with long necks and specialised bills. Herons hunt by patient stalking and a lightning strike; pelicans scoop with an expandable throat pouch.", "Great Blue Heron"],
+  Suliformes: ["Cormorants", "Cormorants and their allies — foot-propelled pursuit divers with hooked bills and wettable plumage that reduces buoyancy. They spread their wings to dry between dives.", "Double-crested Cormorant"],
+  Accipitriformes: ["Vultures, Hawks and Eagles", "Diurnal raptors — hawks, eagles, kites and the New World vultures. Hooked bills, powerful grasping feet with sharp talons, and eyesight several times more acute than ours. Females are usually larger than males.", "Red-tailed Hawk"],
+  Strigiformes: ["Owls", "Owls — nocturnal hunters with forward-facing eyes in a facial disc that funnels sound to asymmetrically placed ears, and fringed flight feathers that make the wingbeat nearly silent. Most swallow prey whole and cast pellets.", "Great Horned Owl"],
+  Coraciiformes: ["Kingfishers", "Kingfishers and allies — stocky, large-headed birds with heavy dagger bills and syndactyl feet, two forward toes partly fused. Most nest in burrows or cavities and dive or sally for prey from a perch.", "Belted Kingfisher"],
+  Piciformes: ["Woodpeckers", "Woodpeckers and allies — chisel-billed climbers with stiff tail feathers, zygodactyl toes and a skull built to absorb repeated impact. The barbed tongue wraps around the braincase when retracted.", "Northern Flicker"],
+  Falconiformes: ["Falcons", "Falcons — fast, narrow-winged raptors that kill with a notched tooth on the bill rather than the feet. Unrelated to hawks despite the resemblance; DNA places them nearer parrots and songbirds.", "American Kestrel"],
+  Cathartiformes: ["New World Vultures", "New World vultures — broad-winged soaring scavengers with bare heads and an extraordinary sense of smell, unusual among birds. They ride thermals for hours with barely a wingbeat, rocking on upswept wings.", "Turkey Vulture"],
+  Cuculiformes: ["Cuckoos", "Cuckoos and roadrunners — slender, long-tailed birds with zygodactyl feet, two toes forward and two back. Most are secretive foliage skulkers with far-carrying voices; the roadrunner traded the trees for the ground and a fast sprint.", "Greater Roadrunner"],
+  Gaviiformes: ["Loons", "Loons — heavy-boned pursuit divers with dagger bills and legs set at the very stern of the body, superb underwater and nearly helpless on land. Their wailing, yodeling calls carry for miles across open water.", "Common Loon"],
+  Phoenicopteriformes: ["Flamingos", "Flamingos — improbable wading filter-feeders with a bent bill held upside down to strain tiny invertebrates from shallow saline water. The pink comes from carotenoids in the diet.", "American Flamingo"],
+  Psittaciformes: ["Parrots", "Parrots — big-headed, hook-billed birds with zygodactyl feet used like hands. Intensely social and loud, long-lived, and among the best problem-solvers in the bird world; the ones here are established escapees.", "Monk Parakeet"],
+  Passeriformes: ["Perching Birds", "Perching birds — more than half of all bird species on earth. Passerines generally have an anisodactyl arrangement of the toes, three forward and one back, which facilitates perching. Most are small, most sing, and nearly all build cup or cavity nests and raise helpless young.", "American Crow"],
+};
+
+
+const ABOUT = {
+"Black-capped Chickadee":["A small, plain-faced songbird of woodland edges across the northern half of the continent, and one of the most reliable year-round birds at a Front Range feeder.","Non-migratory. Caches thousands of seeds each autumn and remembers the locations for weeks — the hippocampus grows in winter to manage it. Nests in cavities, often ones it excavates itself in soft rotten wood."],
+"Mountain Chickadee":["A chickadee of dry western conifer forest, from the foothills up to treeline, replacing Black-capped as you climb.","Resident, but drops to lower elevations in hard winters — which is why both species can turn up in the same flock. Pairs stay together on territory year-round."],
+"Western Meadowlark":["A grassland icterid of open country west of the Mississippi, and the bird most likely to be singing from a fencepost in April.","Ground-nester in unmowed grass, building a domed cup with a side entrance. Numbers track grassland loss closely; it is a species in long, quiet decline."],
+"American Crow":["A large, wholly black corvid, abundant and adaptable across most of North America, and among the most studied birds on the continent.","Roosts communally in the thousands in winter, holds family territories in summer with grown young helping to raise the next brood, and recognises individual human faces."],
+"Spotted Towhee":["A large, long-tailed sparrow of dense shrub and chaparral through the West, common in scrub oak and mountain-mahogany.","Feeds by a two-footed backward hop that rakes leaf litter — the noise is often what reveals it. Mostly a short-distance migrant here, with some birds present all winter."],
+"House Finch":["A small conical-billed finch, native to the arid Southwest and now established across the continent after cage birds were released in New York in 1940.","Male plumage colour comes from carotenoids in the diet, so redness varies from pale yellow to deep raspberry. Highly social; flocks at feeders year-round."],
+"Northern Flicker":["A large brown woodpecker that spends much of its time on the ground, found continent-wide; western birds are the red-shafted form.","Ants make up a majority of the diet — more than in any other North American bird. Nests in cavities and readily drums on metal for volume."],
+"Say's Phoebe":["A pale grey flycatcher of dry open country in the West, and often the earliest returning migrant of the spring here.","Nests on ledges — cliffs, culverts, barns and porch beams — and will reuse a site for years. Hunts from low perches, hovering over grass."],
+"Steller's Jay":["A crested, deep-blue jay of western conifer forest, bold around campgrounds and feeders from the foothills up.","Caches food, mimics Red-tailed Hawk convincingly, and moves downslope in winter. Family groups travel together through the ponderosa."],
+"Red-winged Blackbird":["A marsh-nesting blackbird, one of the most numerous birds in North America, and unmistakable when a male is displaying on a cattail.","Strongly polygynous — a single male may hold a territory with many nesting females. Forms enormous mixed winter flocks with other blackbirds."]
+};
+
+/* ============================== state =================================== */
+let CFG = null, ROWS = [], ORDERS = [], FLAT = [], FAMS = [];
+const PREFS_KEY = "nn-atlas-prefs";
+let prefs = { sort: "az", scale: false, collapsed: {} };
+try { Object.assign(prefs, JSON.parse(localStorage.getItem(PREFS_KEY) || "{}")); } catch (e) {}
+const savePrefs = () => { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (e) {} };
+
+const S = {
+  view: "contents",   // contents / order / family / species / study
+  oi: null,           // order index into ORDERS
+  famKey: null,       // familySciName
+  spId: null,         // speciesCode
+  tab: "about",
+  needs: false,
+  who: null,          // person id or null
+  famPick: null,
+  plates: false,     // contents: show the plates-to-redo list
+  q: "",
+  pose: "perched",
+  kind: "Marks",
+  quiz: null,
+};
+
+const notesCache = {};     // code -> {field:[], id:[]}
+const photosCache = {};    // code -> [urls]
+const mySightCache = {};   // code -> {people, sightings} from /api/my-sightings
+const whereCache = {};     // code -> sightings[]
+let whereMap = null;
+
+/* ============================ helpers =================================== */
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
 }
+function btn(cls, text, fn) { const b = el("button", cls, text); b.addEventListener("click", fn); return b; }
+
 const wikiUrl = (sci) => "https://en.wikipedia.org/wiki/" + encodeURIComponent((sci || "").replace(/ /g, "_"));
 const ebirdUrl = (code) => code ? "https://ebird.org/species/" + encodeURIComponent(code) : "https://ebird.org/explore";
+const aabUrl = (name) => "https://www.allaboutbirds.org/guide/" + (name || "").replace(/[^A-Za-z ]/g, "").replace(/ /g, "_");
 
-function render() {
-  const grid = document.getElementById("grid");
-  const emptyEl = document.getElementById("emptymsg");
-  grid.innerHTML = "";
+function parseISO(iso) {
+  if (!iso) return null;
+  // A bare date must parse as local noon, not UTC midnight — otherwise every
+  // date-only record renders one day early west of Greenwich.
+  const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso + "T12:00:00" : iso.replace(" ", "T"));
+  return isNaN(d) ? null : d;
+}
+// Always show the year for anything outside the current year — a yearless
+// date must be in the current year or a 2025 record reads as upcoming.
+function fmtD(iso, long) {
+  const d = parseISO(iso);
+  if (!d) return "";
+  const opts = { month: "short", day: "numeric" };
+  if (long || d.getFullYear() !== new Date().getFullYear()) opts.year = "numeric";
+  return d.toLocaleDateString(undefined, opts);
+}
+const lenL = (n) => (n % 1 ? String(+n.toFixed(2)) : String(n)) + "″";
+const D2 = (n) => (n < 10 ? "0" : "") + n;
+const scalePx = (len) => Math.max(20, Math.min(140, 18 + len * 2.05));
 
-  let rows = ROWS.slice();
-  if (filter === "needs") rows = rows.filter(needsAny);
-  if (sortBy === "az") rows.sort((a, b) => a.comName.localeCompare(b.comName));
-  else if (sortBy === "size") rows.sort((a, b) => b.lengthIn - a.lengthIn);
-  else rows.sort((a, b) => (b.lastSeen || "").localeCompare(a.lastSeen || ""));
+const needers = (r) => peopleOf(CFG).map((p, i) => ({ p, i })).filter(x => needsFor(r, x.p.id));
+const daysAgo = (iso) => { const d = parseISO(iso); return d ? Math.max(0, Math.round((Date.now() - d) / 864e5)) : null; };
 
-  document.getElementById("sub").textContent =
-    `${rows.length} of ${ROWS.length} species recorded here`;
+function plateImg(r, size, pose) {
+  const img = el("img");
+  img.src = (pose === "flight" && r.imgFlight) ? r.imgFlight : r.img;
+  img.alt = r.comName + (r.hasArt ? "" : " (silhouette)");
+  img.onerror = () => { img.onerror = null; img.src = "/images/placeholder.svg"; };
+  if (size) { img.style.width = size + "px"; img.style.height = size + "px"; }
+  return img;
+}
+function needDots(r) {
+  const w = el("span", "dots");
+  w.style.display = "inline-flex"; w.style.alignItems = "center"; w.style.gap = "4px";
+  // Two separate dots in two colors for a bird both people need — never one
+  // merged swatch.
+  needers(r).forEach(({ p, i }) => {
+    const d = el("span", "needdot");
+    d.style.background = personColor(i);
+    d.title = p.label + " needs";
+    w.appendChild(d);
+  });
+  return w;
+}
 
-  if (!rows.length) {
-    emptyEl.style.display = "block";
-    emptyEl.textContent = ROWS.length
-      ? "No current needs among the species recorded here."
-      : "Nothing recorded yet — the atlas fills in as sightings are fetched.";
+/* ======================= taxonomy grouping ============================== */
+function buildTaxonomy() {
+  const byOrder = new Map();
+  for (const r of ROWS) {
+    const oKey = r.orderSciName || "Incertae sedis";
+    if (!byOrder.has(oKey)) byOrder.set(oKey, new Map());
+    const fams = byOrder.get(oKey);
+    const fKey = r.familySciName || (oKey + "-unplaced");
+    if (!fams.has(fKey)) fams.set(fKey, []);
+    fams.get(fKey).push(r);
+  }
+  ORDERS = []; FAMS = []; FLAT = [];
+  for (const [oSci, famMap] of byOrder) {
+    const meta = ORDER_META[oSci];
+    const fams = [];
+    for (const [fKey, sps] of famMap) {
+      sps.sort((a, b) => (a.taxonOrder || 0) - (b.taxonOrder || 0));
+      fams.push({
+        key: fKey, sci: sps[0].familySciName || "—",
+        name: sps[0].familyComName || sps[0].familySciName || "Unplaced",
+        taxon: Math.min(...sps.map(s => s.taxonOrder || 0)), sps,
+      });
+    }
+    fams.sort((a, b) => a.taxon - b.taxon);
+    const order = {
+      sci: oSci,
+      name: meta ? meta[0] : oSci,
+      blurb: meta ? meta[1] : "",
+      repName: meta ? meta[2] : null,
+      taxon: Math.min(...fams.map(f => f.taxon)),
+      fams,
+    };
+    fams.forEach(f => { f.order = order; f.sps.forEach(s => { s._fam = f; s._order = order; }); });
+    ORDERS.push(order);
+  }
+  ORDERS.sort((a, b) => a.taxon - b.taxon);
+  ORDERS.forEach((o, i) => { o.oi = i; });
+  for (const o of ORDERS) for (const f of o.fams) { FAMS.push(f); f.sps.forEach(s => FLAT.push(s)); }
+}
+const curOrder = () => (S.oi != null ? ORDERS[S.oi] : null);
+const curFam = () => FAMS.find(f => f.key === S.famKey) || null;
+const curSp = () => FLAT.find(s => s.speciesCode === S.spId) || null;
+const orderRep = (o) => (o.repName && o.fams.flatMap(f => f.sps).find(s => s.comName === o.repName))
+  || o.fams.flatMap(f => f.sps).find(s => s.hasArt) || o.fams[0].sps[0];
+const famRep = (f) => f.sps.find(s => s.hasArt) || f.sps[0];
+
+// Filters compose: Needs (global), person, family pills, sort.
+function visible(fam) {
+  let l = fam.sps;
+  if (S.who) l = l.filter(s => needsFor(s, S.who));
+  if (S.needs) l = l.filter(needsAny);
+  return l;
+}
+function sortList(l) {
+  const c = l.slice();
+  c.sort(prefs.sort === "recent"
+    ? (a, b) => (b.lastSeen || "").localeCompare(a.lastSeen || "")
+    : (a, b) => a.comName.localeCompare(b.comName));
+  return c;
+}
+
+/* ========================== navigation ================================== */
+function nav(next, push) {
+  Object.assign(S, next);
+  if (push !== false) {
+    try { history.pushState(snapshot(), ""); } catch (e) {}
+  }
+  render();
+}
+function snapshot() {
+  return { view: S.view, oi: S.oi, famKey: S.famKey, spId: S.spId, tab: S.tab,
+           needs: S.needs, who: S.who, famPick: S.famPick };
+}
+window.addEventListener("popstate", (e) => {
+  if (e.state) { Object.assign(S, e.state, { q: "", quiz: null }); render(); }
+});
+
+// Back steps up exactly one level; never jumps to the root.
+function upLevel() {
+  if (S.view === "contents") { window.location.href = "index.html"; return; }
+  if (S.view === "species") { const f = curFam(); nav({ view: "family", famKey: f ? f.key : S.famKey }); }
+  else if (S.view === "family") { const f = curFam(); nav({ view: "order", oi: f ? f.order.oi : 0 }); }
+  else if (S.view === "order") nav({ view: "contents", oi: null });
+  else if (S.view === "study") nav({ view: S.quizFrom || "contents", quiz: null });
+}
+
+const openSpecies = (s) => nav({ view: "species", spId: s.speciesCode, famKey: s._fam.key,
+                                 oi: s._order.oi, tab: "about", pose: "perched", q: "" });
+const openFamily = (f) => nav({ view: "family", famKey: f.key, oi: f.order.oi });
+const openOrder = (o) => nav({ view: "order", oi: o.oi, famPick: null });
+
+/* ======================== shared fragments ============================== */
+function personPills() {
+  const row = el("div", "whorow");
+  peopleOf(CFG).forEach((p, i) => {
+    const b = btn("whopill", "", () => nav({ who: S.who === p.id ? null : p.id, famPick: null, plates: false }, false));
+    const dot = el("span", "dot"); dot.style.background = personColor(i);
+    b.append(dot, document.createTextNode(p.label + " needs"));
+    if (S.who === p.id) {
+      b.style.background = personColor(i); b.style.borderColor = personColor(i);
+      b.style.color = "var(--paper)";
+      dot.style.background = "var(--paper)";
+    }
+    row.appendChild(b);
+  });
+  return row;
+}
+
+function speciesRow(s, opts) {
+  opts = opts || {};
+  const row = btn("sprow", "", () => openSpecies(s));
+  const plate = el("span", "platecol");
+  const size = prefs.scale ? scalePx(s.lengthIn) : (opts.big ? 74 : 70);
+  plate.appendChild(plateImg(s, size));
+  if (prefs.scale) plate.appendChild(el("span", "lencap", lenL(s.lengthIn)));
+  const body = el("span", "body");
+  const nm = el("span", "nm", s.comName);
+  if (opts.big) nm.style.fontSize = "17px";
+  const sci = el("span", "sci", s.sciName); sci.style.fontSize = "11.5px";
+  const meta = el("span", "meta", s.lastSeen
+    ? "last " + fmtD(s.lastSeen) + (s.lastLoc ? " · " + s.lastLoc : "")
+    : "on the life list — no dated record");
+  body.append(nm, sci, meta);
+  const right = el("span", "right");
+  right.append(needDots(s), el("span", "chev", "›"));
+  row.append(plate, body, right);
+  return row;
+}
+
+function famContainer(fam, plateSize, countText, needText) {
+  const head = el("div", "famhead");
+  const open = btn("openbtn", "", () => openFamily(fam));
+  const rep = famRep(fam);
+  const img = plateImg(rep, plateSize);
+  const body = el("span");
+  body.style.flex = "1"; body.style.minWidth = "0";
+  body.append(el("span", "nm", fam.name), el("span", "sci", fam.sci),
+              el("span", "repline", rep.comName));
+  const counts = el("span", "counts");
+  counts.appendChild(el("span", "", countText));
+  if (needText) { const n = el("span", "", needText); n.style.color = "var(--accent)"; counts.appendChild(n); }
+  body.appendChild(counts);
+  open.append(img, body);
+  head.appendChild(open);
+  return head;
+}
+
+/* ============================ header ==================================== */
+function renderHeader() {
+  const title = document.getElementById("crumbTitle");
+  const sub = document.getElementById("crumbSub");
+  const back = document.getElementById("backBtn");
+  const totalNeed = FLAT.filter(needsAny).length;
+  back.disabled = false;
+  back.title = S.view === "contents" ? "Back to the collage" : "Up one level";
+  if (S.view === "contents") {
+    title.textContent = "Atlas";
+    sub.textContent = FLAT.length + " species · " + totalNeed + " still needed";
+  } else if (S.view === "order") {
+    const o = curOrder(); title.textContent = o.name; sub.textContent = o.sci;
+  } else if (S.view === "family") {
+    const f = curFam(); title.textContent = f.name;
+    sub.textContent = f.order.name + " / " + f.order.sci + " · " + f.sci;
+  } else if (S.view === "species") {
+    const s = curSp(); title.textContent = s._fam.name;
+    sub.textContent = s._order.name + " / " + s._order.sci;
+  } else if (S.view === "study") {
+    const scope = S.quiz && S.quiz.scopeName;
+    title.textContent = "Quiz"; sub.textContent = (scope ? scope + " · " : "") + "name the plate";
+  }
+  const nb = document.getElementById("needsBtn");
+  nb.textContent = S.needs ? "Needs" : "All";
+  nb.classList.toggle("on", S.needs);
+  document.getElementById("themeBtn").textContent =
+    document.documentElement.classList.contains("dark") ? "☾" : "☀";
+}
+
+/* ============================ contents ================================== */
+function renderContents(root) {
+  const wrap = el("div", "wrap");
+
+  const srow = el("div", "searchrow");
+  srow.appendChild(el("span", "glyph", "◌"));
+  const input = el("input");
+  input.placeholder = "Search " + FLAT.length + " species — name, family, hotspot";
+  input.value = S.q;
+  input.addEventListener("input", () => { S.q = input.value; renderContentsBody(body); });
+  srow.appendChild(input);
+  const clear = btn("iconbtn", "×", () => { S.q = ""; input.value = ""; renderContentsBody(body); input.focus(); });
+  clear.id = "clearQ";
+  clear.style.display = S.q ? "" : "none";
+  srow.appendChild(clear);
+  wrap.appendChild(srow);
+
+  const body = el("div");
+  wrap.appendChild(body);
+  renderContentsBody(body);
+  root.appendChild(wrap);
+}
+
+function renderContentsBody(body) {
+  body.textContent = "";
+  const q = S.q.trim().toLowerCase();
+  const clearBtn = document.getElementById("clearQ");
+  if (clearBtn) clearBtn.style.display = q ? "" : "none";
+
+  if (q) {
+    const hits = FLAT.filter(s =>
+      s.comName.toLowerCase().includes(q) || (s.sciName || "").toLowerCase().includes(q) ||
+      s._fam.name.toLowerCase().includes(q) || s._order.name.toLowerCase().includes(q) ||
+      s._order.sci.toLowerCase().includes(q) || (s.lastLoc || "").toLowerCase().includes(q)
+    ).filter(s => !S.needs || needsAny(s)).slice(0, 40);
+    const box = el("div"); box.style.padding = "16px 0 0";
+    box.appendChild(el("div", "resultline", hits.length + " match" + (hits.length === 1 ? "" : "es")));
+    for (const s of hits) {
+      const row = btn("resultrow", "", () => openSpecies(s));
+      const body2 = el("span"); body2.style.flex = "1"; body2.style.minWidth = "0";
+      body2.append(el("span", "nm", s.comName),
+                   el("span", "path", s._order.name + " › " + s._fam.name));
+      row.append(plateImg(s, 38), body2, needDots(s));
+      box.appendChild(row);
+    }
+    body.appendChild(box);
     return;
   }
-  emptyEl.style.display = "none";
 
-  for (const r of rows) {
-    const card = document.createElement("div");
-    card.className = "card";
+  const pills = personPills();
+  const flagged = FLAT.filter(s => s.plateFlag);
+  if (flagged.length || S.plates) {
+    const b = btn("whopill" + (S.plates ? "" : ""), "✍ " + flagged.length + " plate" +
+      (flagged.length === 1 ? "" : "s") + " to redo",
+      () => nav({ plates: !S.plates, who: null }, false));
+    if (S.plates) {
+      b.style.background = "var(--accent)"; b.style.borderColor = "var(--accent)";
+      b.style.color = "var(--paper)";
+    }
+    pills.insertBefore(b, pills.firstChild);
+  }
+  body.appendChild(pills);
 
-    const go = document.createElement("a");
-    go.className = "go";
-    go.href = speciesLinkParams(r);
-    const img = document.createElement("img");
-    img.src = r.img;
-    img.alt = r.comName;
-    img.onerror = () => { img.onerror = null; img.src = "/images/placeholder.svg"; };
-    const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = r.comName;
-    const sc = document.createElement("div"); sc.className = "sc"; sc.textContent = r.sciName;
-    const when = document.createElement("div"); when.className = "when";
-    when.textContent = `last ${fmtShort(r.lastSeen)} · first ${fmtShort(r.firstSeen)}`;
-    const dots = document.createElement("div"); dots.className = "dots";
-    peopleOf(CFG).forEach((p, i) => {
-      if (!needsFor(r, p.id)) return;
-      const d = document.createElement("span"); d.className = "dot";
-      d.style.background = personColor(i); d.title = `${p.label} needs`;
-      dots.appendChild(d);
-    });
-    go.append(img, nm, sc, when, dots);
+  if (S.plates) { renderPlatesView(body, flagged); return; }
+  if (S.who) { renderWhoView(body); return; }
 
-    const links = document.createElement("div"); links.className = "links";
-    const wiki = document.createElement("a"); wiki.textContent = "wiki";
-    wiki.href = wikiUrl(r.sciName); wiki.target = "_blank"; wiki.rel = "noopener";
-    const eb = document.createElement("a"); eb.textContent = "eBird";
-    eb.href = ebirdUrl(r.speciesCode); eb.target = "_blank"; eb.rel = "noopener";
-    links.append(wiki, eb);
-
-    card.append(go, links);
+  const grid = el("div", "ordergrid");
+  ORDERS.forEach((o, i) => {
+    const sps = o.fams.flatMap(f => f.sps);
+    const need = sps.filter(needsAny).length;
+    const done = S.needs && need === 0;
+    const famN = S.needs ? o.fams.filter(f => f.sps.some(needsAny)).length : o.fams.length;
+    const card = btn("ordercard", "", () => openOrder(o));
+    if (done) card.appendChild(el("span", "donestamp", "complete"));
+    const rep = orderRep(o);
+    const plate = el("span", "plate");
+    plate.append(plateImg(rep, 96), el("span", "repname", rep.comName));
+    const cb = el("span", "body");
+    const tr = el("span", "titlerow");
+    tr.append(el("span", "nm", o.name), el("span", "pageno", "№ " + D2(i + 1)));
+    cb.append(tr, el("span", "sci", o.sci));
+    if (o.blurb) cb.appendChild(el("span", "blurb", o.blurb));
+    const stats = el("span", "statline");
+    stats.appendChild(el("span", "", famN + (famN === 1 ? " family" : " families")));
+    stats.appendChild(el("span", "", S.needs ? need + " of " + sps.length + " species" : sps.length + " species"));
+    stats.appendChild(el("span", "need",
+      done ? "complete" : (S.needs ? "still needed" : (need ? need + " needed" : "complete"))));
+    cb.appendChild(stats);
+    card.append(plate, cb);
     grid.appendChild(card);
+  });
+  body.appendChild(grid);
+}
+
+// Plates flagged for re-render: the artist's working list, in taxonomic order.
+function renderPlatesView(body, flagged) {
+  const box = el("div", "fadein"); box.style.padding = "8px 0 26px";
+  box.appendChild(el("div", "wholine",
+    flagged.length ? flagged.length + " plate" + (flagged.length === 1 ? "" : "s") + " marked for re-render"
+                   : "Nothing marked — flag a plate from its species page."));
+  for (const s of flagged) {
+    const row = btn("resultrow", "", () => openSpecies(s));
+    const body2 = el("span"); body2.style.flex = "1"; body2.style.minWidth = "0";
+    body2.append(el("span", "nm", s.comName),
+                 el("span", "path", s._order.name + " › " + s._fam.name +
+                    (s.hasArt ? "" : " · no art yet, silhouette")));
+    row.append(plateImg(s, 38), body2, el("span", "chev", "›"));
+    box.appendChild(row);
+  }
+  body.appendChild(box);
+}
+
+// Person filter active: every species that person still needs, grouped
+// taxonomically. Orders and families with nothing needed are omitted.
+function renderWhoView(body) {
+  const box = el("div", "fadein"); box.style.padding = "8px 0 26px";
+  const person = peopleOf(CFG).find(p => p.id === S.who);
+  const mine = (s) => needsFor(s, S.who);
+  const total = FLAT.filter(mine).length;
+  box.appendChild(el("div", "wholine", (person ? person.label : "") + " still needs " + total + " species"));
+  for (const o of ORDERS) {
+    const fams = o.fams.map(f => ({ f, list: f.sps.filter(mine) })).filter(x => x.list.length);
+    if (!fams.length) continue;
+    const oh = el("div", "ordhead", o.name);
+    const os = el("span", "sci", o.sci); oh.appendChild(os);
+    box.appendChild(oh);
+    for (const { f, list } of fams) {
+      const head = famContainer(f, 64, list.length + " of " + f.sps.length + " needed", "");
+      head.classList.add("whohead");
+      box.appendChild(head);
+      const grid = el("div", "spgrid");
+      sortList(list).forEach(s => grid.appendChild(speciesRow(s)));
+      box.appendChild(grid);
+    }
+  }
+  body.appendChild(box);
+}
+
+/* ============================ order page ================================ */
+function controlRow(showCollapse, scopeFams) {
+  const row = el("div", "controlrow");
+  row.appendChild(el("span", "sortlbl", "sort"));
+  row.appendChild(btn("pill" + (prefs.sort === "az" ? " on" : ""), "A–Z",
+    () => { prefs.sort = "az"; savePrefs(); render(); }));
+  row.appendChild(btn("pill" + (prefs.sort === "recent" ? " on" : ""), "Recent",
+    () => { prefs.sort = "recent"; savePrefs(); render(); }));
+  row.appendChild(el("span", "spacer"));
+  row.appendChild(btn("pill" + (prefs.scale ? " on" : ""), "To scale",
+    () => { prefs.scale = !prefs.scale; savePrefs(); render(); }));
+  if (showCollapse) {
+    const anyOpen = scopeFams.some(f => !prefs.collapsed[f.key]);
+    row.appendChild(btn("pill", anyOpen ? "Collapse all" : "Expand all", () => {
+      scopeFams.forEach(f => { prefs.collapsed[f.key] = anyOpen; });
+      savePrefs(); render();
+    }));
+  }
+  row.appendChild(btn("pill ghost-accent", "Quiz me", startQuiz));
+  return row;
+}
+
+function renderOrder(root) {
+  const o = curOrder();
+  const wrap = el("div", "wrap slidein");
+
+  const mast = el("div", "masthead");
+  const rep = orderRep(o);
+  const plate = el("div", "plate");
+  plate.append(plateImg(rep, 128), el("div", "repname", rep.comName));
+  const mb = el("div", "body");
+  if (o.blurb) mb.appendChild(el("div", "blurb", o.blurb));
+  const sps = o.fams.flatMap(f => f.sps);
+  const need = sps.filter(needsAny).length;
+  mb.appendChild(el("div", "stats",
+    o.fams.length + (o.fams.length === 1 ? " family" : " families") + " · " +
+    sps.length + " species · " + (need ? need + " still needed" : "complete")));
+  mast.append(plate, mb);
+  wrap.appendChild(mast);
+
+  wrap.appendChild(personPills());
+
+  const all = o.fams.filter(f => !S.needs || visible(f).length > 0);
+  // Family pills only when the order has more than one family.
+  if (all.length > 1) {
+    const fr = el("div", "famfilter");
+    fr.appendChild(btn("pill" + (!S.famPick ? " on" : ""), "All families", () => nav({ famPick: null }, false)));
+    all.forEach(f => fr.appendChild(
+      btn("pill" + (S.famPick === f.key ? " on" : ""), f.name, () => nav({ famPick: f.key }, false))));
+    wrap.appendChild(fr);
+  }
+
+  const shown = all.filter(f => !S.famPick || f.key === S.famPick);
+  wrap.appendChild(controlRow(true, shown));
+
+  for (const f of shown) {
+    const list = sortList(visible(f));
+    const fneed = f.sps.filter(needsAny).length;
+    const person = S.who && peopleOf(CFG).find(p => p.id === S.who);
+    const countText = list.length + ((S.needs || S.who) ? " of " + f.sps.length : " species");
+    const needText = person ? person.label + " needs"
+      : (S.needs ? "still needed" : (fneed ? fneed + " needed" : "complete"));
+    const head = famContainer(f, 84, countText, needText);
+    const open = !prefs.collapsed[f.key];
+    head.appendChild(btn("caret", open ? "⌃" : "⌄", () => {
+      prefs.collapsed[f.key] = open; savePrefs(); render();
+    }));
+    wrap.appendChild(head);
+    if (open) {
+      const grid = el("div", "spgrid");
+      list.forEach(s => grid.appendChild(speciesRow(s)));
+      wrap.appendChild(grid);
+    }
+  }
+  root.appendChild(wrap);
+}
+
+/* ============================ family page =============================== */
+function renderFamily(root) {
+  const f = curFam();
+  const box = el("div", "slidein");
+  const wrap = el("div", "wrap");
+  const row = el("div", "controlrow");
+  row.style.border = "0"; row.style.padding = "10px 0 0"; row.style.justifyContent = "space-between";
+  const left = el("div"); left.style.display = "flex"; left.style.gap = "6px"; left.style.alignItems = "center";
+  left.appendChild(el("span", "sortlbl", "sort"));
+  left.appendChild(btn("pill" + (prefs.sort === "az" ? " on" : ""), "A–Z", () => { prefs.sort = "az"; savePrefs(); render(); }));
+  left.appendChild(btn("pill" + (prefs.sort === "recent" ? " on" : ""), "Recent", () => { prefs.sort = "recent"; savePrefs(); render(); }));
+  const right = el("div"); right.style.display = "flex"; right.style.gap = "6px"; right.style.alignItems = "center";
+  right.appendChild(btn("pill" + (prefs.scale ? " on" : ""), "To scale", () => { prefs.scale = !prefs.scale; savePrefs(); render(); }));
+  right.appendChild(btn("pill ghost-accent", "Quiz me", startQuiz));
+  row.append(left, right);
+  wrap.appendChild(row);
+
+  const grid = el("div", "spgrid famgrid");
+  sortList(visible(f)).forEach(s => grid.appendChild(speciesRow(s, { big: true, tag: true })));
+  wrap.appendChild(grid);
+  box.appendChild(wrap);
+  root.appendChild(box);
+}
+
+/* ============================ species page ============================== */
+function renderSpecies(root) {
+  const s = curSp();
+  const box = el("div", "slidein");
+  const wrap = el("div", "wrap");
+  const cols = el("div", "spcols");
+
+  // -- left column --
+  const left = el("div", "heroCol");
+  const hero = el("div", "hero");
+  const heroImg = plateImg(s, 0, S.pose);
+  hero.appendChild(heroImg);
+  left.appendChild(hero);
+  const poses = el("div", "poserow");
+  poses.appendChild(btn("pill" + (S.pose === "perched" ? " on" : ""), "Perched", () => nav({ pose: "perched" }, false)));
+  if (s.imgFlight) {
+    poses.appendChild(btn("pill" + (S.pose === "flight" ? " on" : ""), "In flight", () => nav({ pose: "flight" }, false)));
+  }
+  poses.appendChild(el("span", "len", lenL(s.lengthIn) + " long"));
+  left.appendChild(poses);
+  const nl = el("div", "needline");
+  const ns = needers(s);
+  const people = peopleOf(CFG);
+  let needTxt;
+  if (!ns.length) needTxt = people.length === 2 ? "both have it" : "no one needs it";
+  else if (ns.length === people.length && people.length === 2) needTxt = "both need it";
+  else needTxt = ns.map(x => x.p.label).join(" and ") + (ns.length > 1 ? " need it" : " needs it");
+  const badge = el("span", "needbadge" + (ns.length ? " hot" : ""), needTxt);
+  nl.append(badge, el("span", "loc", s.lastLoc || ""));
+  left.appendChild(nl);
+
+  // Working note for the artist: flag a plate for re-rendering. The flagged
+  // set is listed from the contents page.
+  const flagRow = el("div"); flagRow.style.marginTop = "10px";
+  flagRow.appendChild(btn("pill" + (s.plateFlag ? " on" : ""),
+    s.plateFlag ? "✍ plate marked for re-render" : "✍ plate needs work", () => {
+      s.plateFlag = !s.plateFlag;
+      getJSON("/api/plate-flags", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: s.speciesCode, flagged: s.plateFlag }) })
+        .catch(() => { s.plateFlag = !s.plateFlag; render(); });
+      render();
+    }));
+  left.appendChild(flagRow);
+
+  // -- right column --
+  const right = el("div"); right.style.minWidth = "0";
+  const tr = el("div", "titlerow2");
+  const tbody = el("div"); tbody.style.flex = "1"; tbody.style.minWidth = "0";
+  tbody.appendChild(el("h1", "", s.comName));
+  tbody.appendChild(el("div", "csci", s.sciName));
+  tbody.appendChild(el("div", "taxpath",
+    s._order.name + " / " + s._order.sci + " › " + s._fam.name + " / " + s._fam.sci));
+  // Two separate records: seen near home vs the life list at large.
+  const statLine = (label, rec) => {
+    const ago = daysAgo(rec.last);
+    const line = el("div", "statrow");
+    const s0 = el("span"); s0.append(el("b", "", label));
+    const s1 = el("span"); s1.append(el("b", "", (ago == null ? "—" : ago + "d")), document.createTextNode(" since last seen"));
+    const s2 = el("span"); s2.append(el("b", "", fmtD(rec.first, true) || "—"), document.createTextNode(" first seen"));
+    line.append(s0, s1, s2);
+    return line;
+  };
+  if (s.local) tbody.appendChild(statLine("here", s.local));
+  if (s.life) tbody.appendChild(statLine("life list", s.life));
+  if (!s.local && !s.life) {
+    const stat = el("div", "statrow");
+    stat.appendChild(el("span", "", "on the life list — no dated record"));
+    tbody.appendChild(stat);
+  }
+  const stamp = el("div", "stamp");
+  stamp.appendChild(plateImg(s, 0));
+  stamp.appendChild(el("div", "no", "№ " + D2((FLAT.indexOf(s) % 99) + 1)));
+  tr.append(tbody, stamp);
+  right.appendChild(tr);
+
+  const tabs = [["about", "About"], ["id", "Notes"], ["notes", "Sightings"], ["where", "Where"]];
+  if (S.tab === "photos") S.tab = "notes";   // photos live inside Field notes now
+  const bar = el("div", "tabbar");
+  tabs.forEach(([key, label]) =>
+    bar.appendChild(btn("tab" + (S.tab === key ? " on" : ""), label, () => nav({ tab: key }, false))));
+  right.appendChild(bar);
+
+  const panel = el("div", "tabpanel fadein");
+  if (S.tab === "about") renderAbout(panel, s);
+  else if (S.tab === "id") renderIdTab(panel, s);
+  else if (S.tab === "notes") renderFieldTab(panel, s);
+  else renderWhereTab(panel, s);
+  right.appendChild(panel);
+
+  cols.append(left, right);
+  wrap.appendChild(cols);
+  box.appendChild(wrap);
+  root.appendChild(box);
+}
+
+function renderAbout(panel, s) {
+  panel.appendChild(el("div", "sechead", "About"));
+  const curated = ABOUT[s.comName];
+  const paras = curated || (s.description ? [s.description] :
+    ["Description not written up yet — the shape of the bird is on the plate, and everything you learn about it can go in Notes."]);
+  paras.forEach(t => panel.appendChild(el("p", "", t)));
+  if (!curated && s.description && s.descriptionUrl) {
+    const attr = el("p");
+    attr.style.fontSize = "11px"; attr.style.color = "var(--ink-soft)"; attr.style.marginTop = "-4px";
+    const a = el("a", "", "From Wikipedia · CC BY-SA ↗");
+    a.href = s.descriptionUrl; a.target = "_blank"; a.rel = "noopener";
+    attr.appendChild(a);
+    panel.appendChild(attr);
+  }
+
+  const tax = el("div", "taxgrid");
+  const sciParts = (s.sciName || "").split(" ");
+  [["order", s._order.sci], ["family", s._fam.sci], ["genus", sciParts[0] || "—"],
+   ["species", sciParts[1] || "—"], ["length", lenL(s.lengthIn)],
+   ["rarity", "—"]].forEach(([k, v]) => {
+    const cell = el("div");
+    cell.append(el("div", "keylbl", k), el("div", "v", v));
+    tax.appendChild(cell);
+  });
+  panel.appendChild(tax);
+
+  const rec = el("div", "recgrid");
+  const ns = needers(s);
+  const people = peopleOf(CFG);
+  const needBy = ns.length === 0
+    ? (people.length === 2 ? "nobody — both have it" : "nobody")
+    : ns.map(x => x.p.label).join(" and ");
+  const cells = [];
+  if (s.local) cells.push(["first here", fmtD(s.local.first, true) || "—"],
+                          ["last here", fmtD(s.local.last, true) || "—"]);
+  if (s.life) cells.push(["life list first", fmtD(s.life.first, true) || "—"],
+                         ["life list last", fmtD(s.life.last, true) || "—"]);
+  cells.push(["last hotspot", (s.local ? s.local.loc : s.life && s.life.loc) || s.lastLoc || "—"],
+             ["still needed by", needBy]);
+  cells.forEach(([k, v]) => {
+    const cell = el("div");
+    cell.append(el("div", "keylbl", k), document.createTextNode(v));
+    rec.appendChild(cell);
+  });
+  panel.appendChild(rec);
+
+  if (s.credit && (s.credit.author || s.credit.license)) {
+    const cr = el("p", "", "Illustration © " + (s.credit.author || "") +
+      (s.credit.license ? " · " + s.credit.license : ""));
+    cr.style.fontSize = "11px"; cr.style.color = "var(--ink-soft)"; cr.style.marginTop = "12px";
+    panel.appendChild(cr);
+  }
+
+  const links = el("div", "linkrow");
+  [[wikiUrl(s.sciName), "Wikipedia ↗"], [ebirdUrl(s.speciesCode), "eBird ↗"], [aabUrl(s.comName), "All About Birds ↗"]]
+    .forEach(([href, label]) => {
+      const a = el("a", "linkpill", label);
+      a.href = href; a.target = "_blank"; a.rel = "noopener";
+      links.appendChild(a);
+    });
+  panel.appendChild(links);
+}
+
+/* ---- notes (persisted server-side, queued offline) ---- */
+const QUEUE_KEY = "nn-note-queue";
+function loadQueue() { try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || "[]"); } catch (e) { return []; } }
+function saveQueue(q) { try { localStorage.setItem(QUEUE_KEY, JSON.stringify(q)); } catch (e) {} }
+async function flushQueue() {
+  const q = loadQueue();
+  if (!q.length) return;
+  const rest = [];
+  for (const item of q) {
+    try {
+      await getJSON("/api/bird-notes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(item) });
+      delete notesCache[item.code];
+    } catch (e) { rest.push(item); }
+  }
+  saveQueue(rest);
+}
+window.addEventListener("online", flushQueue);
+
+async function saveNote(code, scope, kind, text) {
+  const payload = { code, scope, kind, text, date: new Date().toISOString().slice(0, 10) };
+  // Optimistic local insert; field notes get written where there is no signal,
+  // so a failed POST queues for replay rather than losing the note.
+  const entry = notesCache[code] || (notesCache[code] = { field: [], id: [], sightings: [], attach: {} });
+  entry[scope].unshift({ kind, date: payload.date, text });
+  try {
+    const r = await getJSON("/api/bird-notes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    notesCache[code] = { ...entry, field: r.field, id: r.id };
+  } catch (e) {
+    const q = loadQueue(); q.push(payload); saveQueue(q);
+  }
+}
+function ensureNotes(code, panelRefresh) {
+  if (notesCache[code]) return;
+  getJSON("/api/bird-notes?code=" + encodeURIComponent(code))
+    .then(r => { notesCache[code] = r; panelRefresh(); })
+    .catch(() => { notesCache[code] = { field: [], id: [], sightings: [], attach: {} }; });
+}
+function noteRow(n) {
+  const row = el("div", "noterow");
+  const head = el("div", "head");
+  head.appendChild(el("span", "kindbadge" + (n.kind === "Sound" ? " sound" : n.kind === "Field" ? " field" : ""), n.kind));
+  head.appendChild(el("span", "date", /^\d{4}-\d{2}-\d{2}$/.test(n.date) ? fmtD(n.date) : n.date));
+  row.append(head, el("div", "txt", n.text));
+  return row;
+}
+
+// Notes tab: one plain text box per topic. Type; it saves. Nothing else.
+const NOTE_TOPICS = [
+  ["eye", "By eye"], ["ear", "By ear"], ["behavior", "Behavior"],
+  ["nesting", "Nesting"], ["habitat", "Habitat"], ["taxonomy", "Taxonomy"],
+  ["other", "Other"],
+];
+const topicTimers = {};
+
+function saveTopic(code, topic, text) {
+  getJSON("/api/bird-notes", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ code, scope: "topic", topic, text }) })
+    .catch(() => {});   // retried on the next keystroke/blur
+}
+
+function renderIdTab(panel, s) {
+  const cached = notesCache[s.speciesCode];
+  ensureNotes(s.speciesCode, render);
+  const topics = (cached && cached.topics) || {};
+  NOTE_TOPICS.forEach(([key, label], i) => {
+    panel.appendChild(el("div", "sechead" + (i ? " later" : ""), label));
+    const ta = el("textarea", "topicbox");
+    ta.rows = 3;
+    ta.value = topics[key] || "";
+    const save = () => {
+      const t = ta.value;
+      if (cached) (cached.topics = cached.topics || {})[key] = t;
+      saveTopic(s.speciesCode, key, t.trim());
+    };
+    ta.addEventListener("input", () => {
+      clearTimeout(topicTimers[key]);
+      topicTimers[key] = setTimeout(save, 800);
+    });
+    ta.addEventListener("blur", () => { clearTimeout(topicTimers[key]); save(); });
+    panel.appendChild(ta);
+  });
+}
+
+// ---- unified sightings timeline -------------------------------------------
+// ONE chronological list: eBird checklist records, manual sightings, legacy
+// field notes — each entry can carry notes and photos.
+let openNoteRef = null;   // timeline entry with its note composer open
+
+function photoPicker(s, ref) {
+  const input = el("input"); input.type = "file"; input.accept = "image/*"; input.multiple = true;
+  input.style.display = "none";
+  input.addEventListener("change", async () => {
+    for (const f of input.files) {
+      const b64 = await new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = () => res(String(r.result).split(",", 2)[1]); r.onerror = rej;
+        r.readAsDataURL(f);
+      });
+      try {
+        await getJSON("/api/bird-photos", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code: s.speciesCode, imageB64: b64, ref: ref || "" }) });
+      } catch (e) { alert("Couldn't save photo: " + e.message); }
+    }
+    delete photosCache[s.speciesCode];
+    render();
+  });
+  return input;
+}
+
+function timelineRow(s, e, attach, photosBy) {
+  const row = el("div", "noterow");
+  const head = el("div", "head");
+  if (e.type === "ebird") {
+    head.appendChild(el("span", "kindbadge", "eBird" + (e.pLabel ? " · " + e.pLabel : "")));
+    head.appendChild(el("span", "date", fmtD(e.date)));
+    const open = el("a", "date",
+      (e.loc || "") + (e.count && e.count !== "X" ? " · " + e.count : "") + " ›");
+    open.href = "checklists.html?person=" + encodeURIComponent(e.person) +
+                "&sub=" + encodeURIComponent(e.ref);
+    open.style.textDecoration = "none";
+    head.appendChild(open);
+  } else {
+    head.appendChild(el("span", "kindbadge field", "sighting"));
+    head.appendChild(el("span", "date", fmtD(e.date)));
+    if (e.loc) head.appendChild(el("span", "date", e.loc));
+  }
+  row.appendChild(head);
+  if (e.details) row.appendChild(el("div", "txt", e.details));
+  if (e.text) row.appendChild(el("div", "txt", e.text));
+  const extra = e.type === "ebird" && attach[e.ref] && attach[e.ref].text;
+  if (extra) row.appendChild(el("div", "txt", extra));
+
+  const ph = e.ref ? photosBy[e.ref] : null;
+  if (ph && ph.length) {
+    const g = el("div", "photogrid mini");
+    ph.forEach(u => {
+      const tile = el("div", "phototile");
+      const img = el("img"); img.src = u; img.alt = s.comName + " photo"; img.loading = "lazy";
+      tile.appendChild(img);
+      g.appendChild(tile);
+    });
+    row.appendChild(g);
+  }
+
+  if (e.ref) {   // legacy field notes have no ref and stay as-is
+    const act = el("div", "entryact");
+    act.appendChild(btn("minibtn", openNoteRef === e.ref ? "cancel" : "+ note", () => {
+      openNoteRef = openNoteRef === e.ref ? null : e.ref;
+      render();
+    }));
+    const input = photoPicker(s, e.ref);
+    const pb = btn("minibtn", "+ photo", () => input.click());
+    pb.appendChild(input);
+    act.appendChild(pb);
+    row.appendChild(act);
+    if (openNoteRef === e.ref) {
+      const box = el("div", "notebox"); box.style.marginTop = "8px";
+      const ta = el("textarea"); ta.rows = 2;
+      ta.placeholder = "A note on this sighting…";
+      const foot = el("div", "foot endonly");
+      foot.appendChild(btn("pill on", "Save", async () => {
+        const t = ta.value.trim(); if (!t) return;
+        try {
+          await getJSON("/api/bird-notes", { method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code: s.speciesCode, scope: "attach", ref: e.ref, text: t }) });
+        } catch (err) { alert("Couldn't save: " + err.message); return; }
+        delete notesCache[s.speciesCode];
+        openNoteRef = null;
+        render();
+      }));
+      box.append(ta, foot);
+      row.appendChild(box);
+    }
+  }
+  return row;
+}
+
+function renderFieldTab(panel, s) {
+  panel.appendChild(el("div", "sechead", "Sightings"));
+
+  // add a sighting that isn't on an eBird checklist
+  const box = el("div", "notebox");
+  const ta = el("textarea"); ta.rows = 2;
+  ta.placeholder = "A sighting not on an eBird checklist — what it was doing, weather, who was there…";
+  const foot = el("div", "foot");
+  const dt = el("input", "meta-in"); dt.type = "date";
+  dt.value = new Date().toISOString().slice(0, 10);
+  const locIn = el("input", "meta-in"); locIn.type = "text";
+  locIn.placeholder = (CFG && CFG.place_label) || "location";
+  foot.append(dt, locIn);
+  foot.appendChild(btn("pill on", "Add sighting", async () => {
+    const t = ta.value.trim();
+    const loc = locIn.value.trim() || ((CFG && CFG.place_label) || "");
+    if (!t && !loc) return;
+    try {
+      await getJSON("/api/bird-notes", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: s.speciesCode, scope: "sighting", date: dt.value, loc, text: t }) });
+    } catch (err) { alert("Couldn't save: " + err.message); return; }
+    ta.value = "";
+    delete notesCache[s.speciesCode];
+    render();
+  }));
+  box.append(ta, foot);
+  panel.appendChild(box);
+
+  const notes = notesCache[s.speciesCode];
+  const mine = mySightCache[s.speciesCode];
+  const photos = photosCache[s.speciesCode];
+  ensureNotes(s.speciesCode, render);
+  if (!mine) {
+    getJSON("/api/my-sightings?code=" + encodeURIComponent(s.speciesCode))
+      .then(r => { mySightCache[s.speciesCode] = r; if (S.tab === "notes" && S.spId === s.speciesCode) render(); })
+      .catch(() => { mySightCache[s.speciesCode] = { people: [], sightings: {} }; });
+  }
+  if (!photos) {
+    getJSON("/api/bird-photos?code=" + encodeURIComponent(s.speciesCode))
+      .then(r => { photosCache[s.speciesCode] = r; if (S.tab === "notes" && S.spId === s.speciesCode) render(); })
+      .catch(() => { photosCache[s.speciesCode] = []; });
+  }
+
+  const entries = [];
+  if (mine) {
+    const pids = Object.keys(mine.sightings);
+    const multi = pids.length > 1;
+    const labelOf = (pid) => (mine.people.find(p => p.id === pid) || {}).label || pid;
+    pids.forEach(pid => mine.sightings[pid].forEach(sg => entries.push({
+      type: "ebird", ref: sg.subId, person: pid, pLabel: multi ? labelOf(pid) : "",
+      date: sg.date, loc: sg.loc, count: sg.count, details: sg.details,
+    })));
+  }
+  if (notes) {
+    (notes.sightings || []).forEach(sg => entries.push({
+      type: "manual", ref: sg.id, date: sg.date, loc: sg.loc, text: sg.text,
+    }));
+    (notes.field || []).forEach(n => entries.push({
+      type: "manual", ref: null, date: n.date, text: n.text,
+    }));
+  }
+  entries.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+
+  const attach = (notes && notes.attach) || {};
+  const photosBy = {};
+  (photos || []).forEach(p => { (photosBy[p.ref || ""] = photosBy[p.ref || ""] || []).push(p.url); });
+
+  if (entries.length) {
+    const list = el("div"); list.style.marginTop = "8px";
+    entries.forEach(e => list.appendChild(timelineRow(s, e, attach, photosBy)));
+    panel.appendChild(list);
+  } else if (notes && mine) {
+    panel.appendChild(el("div", "emptybox", "Blank page — no sightings recorded yet."));
+  }
+
+  // photos not tied to any entry: legacy uploads and general shots
+  const loose = photosBy[""] || [];
+  panel.appendChild(el("div", "sechead later", "Photos"));
+  const grid = el("div", "photogrid");
+  loose.forEach(u => {
+    const tile = el("div", "phototile");
+    const img = el("img"); img.src = u; img.alt = s.comName + " photo"; img.loading = "lazy";
+    tile.appendChild(img);
+    grid.appendChild(tile);
+  });
+  const input = photoPicker(s, "");
+  const tile = btn("importtile", "", () => input.click());
+  tile.append(el("span", "plus", "+"), el("span", "lbl", "import photos"), input);
+  grid.appendChild(tile);
+  panel.appendChild(grid);
+  panel.appendChild(el("div", "photocap",
+    "Photos attach to a sighting with its + photo button; anything imported here just belongs to the bird. The plate teaches the shape, the photo teaches the bird you'll actually see."));
+}
+
+function renderWhereTab(panel, s) {
+  const mapDiv = el("div"); mapDiv.id = "wheremap";
+  panel.appendChild(mapDiv);
+  const list = el("div"); list.style.marginTop = "6px";
+  panel.appendChild(list);
+
+  // Row 0 is the species' own last-seen record; fetched sightings follow,
+  // each strictly older, so the list steps backwards in time.
+  function fillList(sightings) {
+    list.textContent = "";
+    const rows = s.lastSeen ? [{ obsDt: s.lastSeen, locName: s.lastLoc, howMany: null, _own: true }] : [];
+    let prev = s.lastSeen ? s.lastSeen.slice(0, 10) : "9999-99-99";
+    for (const o of sightings) {
+      const day = (o.obsDt || "").slice(0, 10);
+      if (day && day < prev) { rows.push(o); prev = day; }
+    }
+    rows.slice(0, 12).forEach(o => {
+      const row = el("div", "sightrow");
+      row.append(el("span", "d", fmtD(o.obsDt)),
+                 el("span", "l", o.locName || "—"),
+                 el("span", "n", o._own ? "" : String(o.howMany == null ? "X" : o.howMany)));
+      list.appendChild(row);
+    });
+  }
+
+  const links = el("div", "linkrow");
+  const a = el("a", "linkpill", "Full eBird species map ↗");
+  a.href = "https://ebird.org/map/" + encodeURIComponent(s.speciesCode || "");
+  a.target = "_blank"; a.rel = "noopener";
+  links.appendChild(a);
+  panel.appendChild(links);
+
+  const drawMap = (sightings) => {
+    try {
+      if (whereMap) { whereMap.remove(); whereMap = null; }
+      mapDiv.style.display = "";
+      // The panel isn't in the document yet when this tab renders, so hand
+      // Leaflet the element itself rather than an id lookup.
+      whereMap = L.map(mapDiv, { attributionControl: false });
+      const dark = document.documentElement.classList.contains("dark");
+      const tiles = dark
+        ? { url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png", subdomains: "abcd", maxZoom: 20 }
+        : { url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", subdomains: "abc", maxZoom: 19 };
+      L.tileLayer(tiles.url, { subdomains: tiles.subdomains, maxZoom: tiles.maxZoom }).addTo(whereMap);
+      const pts = [];
+      // The bird's own last-seen spot — for life birds seen far from home,
+      // this is often the only pin the map has.
+      if (typeof s.lastLat === "number" && typeof s.lastLng === "number") {
+        L.marker([s.lastLat, s.lastLng]).addTo(whereMap)
+          .bindPopup("<b>" + escapeHTML(s.lastLoc || "") + "</b><br>last seen " + fmtD(s.lastSeen));
+        pts.push([s.lastLat, s.lastLng]);
+      }
+      for (const o of sightings) {
+        if (typeof o.lat === "number" && typeof o.lng === "number") {
+          L.marker([o.lat, o.lng]).addTo(whereMap)
+            .bindPopup("<b>" + escapeHTML(o.locName || "") + "</b><br>" + fmtD(o.obsDt));
+          pts.push([o.lat, o.lng]);
+        }
+      }
+      if (pts.length) whereMap.fitBounds(pts, { padding: [24, 24] });
+      else if (CFG) whereMap.setView([CFG.lat, CFG.lng], 9);
+    } catch (e) { mapDiv.style.display = "none"; }
+  };
+
+  const cached = whereCache[s.speciesCode];
+  if (cached) { fillList(cached); requestAnimationFrame(() => drawMap(cached)); return; }
+  fillList([]);
+  requestAnimationFrame(() => drawMap(whereCache[s.speciesCode] || []));
+  getJSON("/api/species?code=" + encodeURIComponent(s.speciesCode))
+    .then(r => {
+      const sightings = (r.sightings || []).slice()
+        .sort((a, b) => (a.obsDt < b.obsDt ? 1 : -1));
+      whereCache[s.speciesCode] = sightings;
+      if (S.tab === "where" && S.spId === s.speciesCode) { fillList(sightings); drawMap(sightings); }
+    })
+    .catch(() => {});
+}
+
+/* ============================== quiz ==================================== */
+// Draws from the scope it was started in. 70% of questions target species
+// with ID content; 40% of those are by-ear; 35% of plates use the flight pose.
+function quizPool() {
+  const f = curFam(), o = curOrder();
+  if (S.view === "family" && f) return { pool: f.sps, name: f.name };
+  if (S.view === "order" && o) return { pool: o.fams.flatMap(x => x.sps), name: o.name };
+  return { pool: FLAT, name: "Atlas" };
+}
+function startQuiz() {
+  const { pool, name } = quizPool();
+  S.quizFrom = S.view;
+  newQuestion(pool.length >= 4 ? pool : FLAT, name, 0, 0);
+}
+// Wrong answers should be plausible, not random: the written confusion pair
+// first, then a same-family bird closest in size, then size-similar birds from
+// the quiz's scope — size and family are the only field marks the data has.
+function quizOptions(ans, pool) {
+  const opts = [ans.comName];
+  const seen = (name) => opts.includes(name);
+  const bySize = (list) => list
+    .filter(x => x.comName !== ans.comName && !seen(x.comName))
+    .sort((a, b) => Math.abs(a.lengthIn - ans.lengthIn) - Math.abs(b.lengthIn - ans.lengthIn));
+  const fam = bySize(ans._fam.sps);
+  if (fam.length && !seen(fam[0].comName)) opts.push(fam[0].comName);
+  const near = bySize(pool.length >= 6 ? pool : FLAT);
+  while (opts.length < 4 && near.length) {
+    // one of the several nearest in size, so rounds don't repeat themselves
+    const k = Math.floor(Math.random() * Math.min(6, near.length));
+    opts.push(near.splice(k, 1)[0].comName);
+  }
+  opts.sort(() => Math.random() - 0.5);
+  return opts;
+}
+// Pure plate ID: show the illustration, pick the bird. Nothing else.
+function newQuestion(pool, scopeName, n, right) {
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  const ans = pick(pool);
+  const opts = quizOptions(ans, pool);
+  const pose = (Math.random() < 0.35 && ans.imgFlight) ? "flight" : "perched";
+  nav({ view: "study",
+        quiz: { pool, scopeName, n, right, answer: ans.comName, code: ans.speciesCode,
+                opts, picked: null, pose } });
+}
+function renderStudy(root) {
+  const q = S.quiz;
+  if (!q) { nav({ view: "contents" }, false); return; }
+  const t = FLAT.find(x => x.comName === q.answer);
+  const wrap = el("div", "quizwrap fadein");
+  const top = el("div", "quiztop");
+  top.append(el("span", "prog", "question " + (q.n + 1) + " of 8"),
+             el("span", "score", q.right + " right"));
+  wrap.appendChild(top);
+  const art = el("div", "quizart");
+  art.appendChild(plateImg(t, 0, q.pose));
+  wrap.appendChild(art);
+  wrap.appendChild(el("div", "quizprompt",
+    q.picked ? (q.picked === q.answer ? "Yes." : "Not quite.") : "Which bird?"));
+  const opts = el("div", "quizopts");
+  q.opts.forEach(name => {
+    const cls = "quizopt" +
+      (q.picked && name === q.answer ? " right" : (q.picked === name ? " picked" : ""));
+    opts.appendChild(btn(cls, name, () => {
+      if (q.picked) return;
+      q.picked = name;
+      if (name === q.answer) q.right += 1;
+      render();
+    }));
+  });
+  wrap.appendChild(opts);
+  if (q.picked) {
+    const after = el("div", "quizafter");
+    if (q.picked !== q.answer) after.appendChild(el("div", "quizhint", "It's a " + q.answer + "."));
+    const btns = el("div", "btns");
+    btns.appendChild(btn("pill on", "Next →", () => {
+      if (q.n + 1 >= 8) newQuestion(q.pool, q.scopeName, 0, 0);
+      else newQuestion(q.pool, q.scopeName, q.n + 1, q.right);
+    }));
+    btns.appendChild(btn("pill", "Open the page", () => { if (t) openSpecies(t); }));
+    if (t) {
+      btns.appendChild(btn("pill" + (t.plateFlag ? " on" : ""),
+        t.plateFlag ? "✍ illustration flagged" : "✍ flag illustration", () => {
+          t.plateFlag = !t.plateFlag;
+          getJSON("/api/plate-flags", { method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code: t.speciesCode, flagged: t.plateFlag }) })
+            .catch(() => { t.plateFlag = !t.plateFlag; render(); });
+          render();
+        }));
+    }
+    after.appendChild(btns);
+    wrap.appendChild(after);
+  }
+  root.appendChild(wrap);
+}
+
+/* ============================== pager =================================== */
+function renderPager() {
+  const pager = document.getElementById("pager");
+  const inner = document.getElementById("pagerInner");
+  const show = S.view === "family" || S.view === "species";
+  pager.style.display = show ? "block" : "none";
+  document.body.classList.toggle("paged", show);
+  if (!show) return;
+  inner.textContent = "";
+
+  let sibs, i, kind, upLabel, goSib;
+  if (S.view === "family") {
+    const f = curFam();
+    sibs = f.order.fams;
+    i = sibs.indexOf(f);
+    kind = "family";
+    upLabel = sibs.length > 1 ? (i + 1) + " / " + sibs.length : "up to " + f.order.name;
+    goSib = (x) => nav({ famKey: x.key });
+  } else {
+    const s = curSp();
+    // Species paging stays within the family and respects the active filters.
+    sibs = visible(s._fam);
+    if (!sibs.some(x => x.speciesCode === s.speciesCode)) sibs = s._fam.sps;
+    sibs = sortList(sibs);
+    i = sibs.findIndex(x => x.speciesCode === s.speciesCode);
+    kind = null;
+    upLabel = sibs.length > 1 ? (i + 1) + " / " + sibs.length : "up to " + s._fam.name;
+    goSib = (x) => nav({ spId: x.speciesCode });
+  }
+  const hasSibs = sibs.length > 1;
+  if (hasSibs) {
+    const p = sibs[(i - 1 + sibs.length) % sibs.length];
+    const prev = btn("pagerbtn prev", "", () => goSib(p));
+    prev.append(el("span", "kind", "← " + (kind || "previous")),
+                el("span", "lbl", p.name || p.comName));
+    inner.appendChild(prev);
+  }
+  const up = btn("pagerbtn up" + (hasSibs ? "" : " solo"), upLabel, upLevel);
+  inner.appendChild(up);
+  if (hasSibs) {
+    const n = sibs[(i + 1) % sibs.length];
+    const next = btn("pagerbtn next", "", () => goSib(n));
+    next.append(el("span", "kind", (kind || "next") + " →"),
+                el("span", "lbl", n.name || n.comName));
+    inner.appendChild(next);
   }
 }
 
-document.getElementById("filterPills").addEventListener("click", (e) => {
-  const b = e.target.closest("button"); if (!b) return;
-  filter = b.dataset.filter;
-  e.currentTarget.querySelectorAll("button").forEach((x) => x.classList.toggle("active", x === b));
-  render();
-});
-document.getElementById("sortPills").addEventListener("click", (e) => {
-  const b = e.target.closest("button"); if (!b) return;
-  sortBy = b.dataset.sort;
-  e.currentTarget.querySelectorAll("button").forEach((x) => x.classList.toggle("active", x === b));
+/* ============================== render ================================== */
+function render() {
+  const root = document.getElementById("view");
+  root.textContent = "";
+  renderHeader();
+  if (S.view === "contents") renderContents(root);
+  else if (S.view === "order") renderOrder(root);
+  else if (S.view === "family") renderFamily(root);
+  else if (S.view === "species") renderSpecies(root);
+  else if (S.view === "study") renderStudy(root);
+  renderPager();
+}
+
+/* ============================== wiring ================================== */
+mountViewToggle("atlas");
+document.getElementById("backBtn").addEventListener("click", upLevel);
+document.getElementById("needsBtn").addEventListener("click", () => nav({ needs: !S.needs }, false));
+document.getElementById("themeBtn").addEventListener("click", () => {
+  const dark = !document.documentElement.classList.contains("dark");
+  applyTheme(dark ? "dark" : "light");
+  getJSON("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ theme: dark ? "dark" : "light" }) }).catch(() => {});
   render();
 });
 
 Promise.all([
-  getJSON("/api/config").then((c) => { CFG = c; applyTheme(c.theme); }).catch(() => {}),
-  getJSON("/api/atlas").then((rows) => { ROWS = rows; }),
-]).then(render)
-  .catch((e) => {
-    document.getElementById("error").style.display = "block";
-    document.getElementById("error").textContent = "Couldn't load the atlas:\n" + e.message;
-  });
+  getJSON("/api/config").then(c => { CFG = c; applyTheme(c.theme); }).catch(() => { CFG = { people: [] }; }),
+  getJSON("/api/atlas").then(rows => { ROWS = rows; }),
+]).then(() => {
+  buildTaxonomy();
+  try { history.replaceState(snapshot(), ""); } catch (e) {}
+  // Deep link from the collage: ?code=<speciesCode>&tab=<tab> opens that bird
+  // directly. The contents state stays underneath it, so back still steps up
+  // through the notebook rather than dumping straight out.
+  const qp = new URLSearchParams(location.search);
+  const target = qp.get("code") && FLAT.find(s => s.speciesCode === qp.get("code"));
+  if (target) {
+    const tab = ["about", "id", "notes", "photos", "where"].includes(qp.get("tab")) ? qp.get("tab") : "about";
+    Object.assign(S, { view: "species", spId: target.speciesCode, famKey: target._fam.key,
+                       oi: target._order.oi, tab });
+    try {
+      history.replaceState({ ...snapshot(), view: "contents", spId: null, famKey: null, oi: null, tab: "about" }, "", "atlas.html");
+      history.pushState(snapshot(), "", "atlas.html");
+    } catch (e) {}
+  }
+  render();
+  flushQueue();
+}).catch(e => {
+  const err = document.getElementById("error");
+  err.style.display = "block";
+  err.textContent = "Couldn't load the atlas:\n" + e.message;
+});
 </script>
 </body>
 </html>
