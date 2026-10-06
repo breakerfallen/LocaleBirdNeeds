@@ -44,7 +44,7 @@ Shared as-is: a personal project, maintained as we use it.
   standard library is enough. Written on macOS; runs anywhere Python does (the
   printed `.local` address is Mac/Bonjour flavored — on other systems use the
   printed IP address instead).
-- **Display:** anything on the same Wi-Fi with a web browser — tablet, spare
+- **Display:** anything on your Tailscale network with a web browser — tablet, spare
   laptop, TV browser.
 - **A free eBird API key** (see setup below).
 
@@ -60,7 +60,10 @@ Run it from your clone — the app and its data live in the same folder. Your
 art are all gitignored, so nothing personal is ever staged and there is no
 second copy to keep in step.
 
-It prints the address to open on the display device, e.g. `http://your-mac.local:8080`.
+By default it listens on this Mac only (`127.0.0.1`); open it through Tailscale
+(port 8446 on your Mac's Tailscale address, via `tailscale serve`). To serve the
+home Wi-Fi again, set `"host": "0.0.0.0"` in `config.json`; it then prints the
+`.local` address to open on the display device, e.g. `http://your-mac.local:8080`.
 Leave the Terminal window open while you're using it. `Ctrl-C` stops it. Nothing
 to install — it uses only what ships with macOS Python 3.
 
@@ -72,8 +75,9 @@ to install — it uses only what ships with macOS Python 3.
    `place_label`), and your household under `"people"` (id → display name; any
    number of people, and the whole UI builds itself from this list).
    `config.json` is gitignored so keys and personal details stay on your machine.
-2. **Same Wi-Fi** for the Mac and the display device (tablet, spare laptop, TV
-   browser — anything with a web browser), then open the printed address on it.
+2. **Tailscale** on the Mac and the display device (tablet, spare laptop, TV
+   browser — anything with a web browser), then open the Tailscale address on it
+   (or, with `"host": "0.0.0.0"`, same Wi-Fi and the printed address).
 3. **(Optional) kiosk feel:** on an iPad, Safari → Share → *Add to Home Screen*,
    then Settings → Accessibility → Guided Access to lock it to the page; Android
    tablets have similar "pinned app" modes. Keep the device plugged in.
