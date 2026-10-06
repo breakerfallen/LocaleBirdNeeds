@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <title>Needs Nearby</title>
 <script>try{if(localStorage.getItem("nn-theme")==="dark")document.documentElement.classList.add("dark");}catch(e){}</script>
 <style>
@@ -143,10 +144,10 @@
 <div id="tip" aria-hidden="true"></div>
 <footer>
   <span id="status">Loading…</span>
-  <a href="atlas.html">Atlas</a>
 </footer>
 
 <script src="app.js"></script>
+<script>mountViewToggle("collage", { bottom: 28, noPad: true });</script>
 <script>
 const BASE = 230;   // art side (px) of the largest bird
 const MIN = 78;     // smallest legible art side
