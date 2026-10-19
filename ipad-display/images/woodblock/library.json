@@ -1,0 +1,8 @@
+{
+ "name": "Japanese Woodblock",
+ "author": "Teddy Warner",
+ "license": "CC BY-NC-SA 4.0",
+ "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+ "source": "AvianVisitors (github.com/Twarner491/AvianVisitors)",
+ "note": "Kacho-e woodblock illustrations: the bundled AvianVisitors set, 22 Front Range species from SupraBitKid's US-FL bundle, and code-named art by Breakerfallen. Per-image exceptions are in data/image_credits.json."
+}

@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """
 OPTIONAL, one-time. Generates kacho-e (Edo-period Japanese woodblock) bird
-illustrations into images/ so the collage shows art instead of sumi-ink
-silhouettes. Two poses per bird — perched (shown on the board) and in flight
+illustrations into an image library (images/<library>/) so the collage shows
+art instead of sumi-ink silhouettes. By default they go into the library the
+⚙ Illustrations setting currently draws from; pass --library=<id> to aim at
+another (e.g. --library=woodblock). Two poses per bird — perched (shown on the board) and in flight
 (shown via the toggle on the detail page).
 
 The running app NEVER calls this. It only ever reads the PNGs left behind, so
@@ -12,6 +14,7 @@ everything works with silhouettes.
     python3 build_images.py                # art for the birds showing nearby now
     python3 build_images.py --perched-only # skip the in-flight pose (half the cost)
     python3 build_images.py <code> ...     # specific eBird species codes
+    python3 build_images.py --library=woodblock   # into a particular library
 
 Three providers (set "image_provider" in config.json, or let it auto-pick):
   - pollinations  — FREE, no key, no signup. Flux model. Default when no key is
@@ -33,7 +36,7 @@ import urllib.parse
 import urllib.request
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-IMAGES_DIR = os.path.join(ROOT, "images")
+IMAGES_DIR = os.path.join(ROOT, "images", "woodblock")  # reset in main() to the chosen library
 
 POSE_WORD = {"perched": "perched", "flight": "flying"}
 POSES = POSE_WORD  # names of the poses to iterate
@@ -163,9 +166,26 @@ def targets(argv, port):
     return [(c, cn, sn) for c, (cn, sn) in nb.items()]
 
 
+def pick_library(argv):
+    """--library=<id>, else the library the board currently draws from."""
+    lib = next((a.split("=", 1)[1] for a in argv if a.startswith("--library=")), "")
+    if not lib:
+        try:
+            lib = json.load(open(os.path.join(ROOT, "data", "settings.json"))).get("library") or ""
+        except (OSError, ValueError):
+            lib = ""
+    lib = lib or "woodblock"
+    if not os.path.isfile(os.path.join(ROOT, "images", lib, "library.json")):
+        sys.exit(f"No image library called {lib!r} (expected images/{lib}/library.json).")
+    return lib
+
+
 def main():
+    global IMAGES_DIR
     argv = sys.argv[1:]
     perched_only = "--perched-only" in argv
+    library = pick_library(argv)
+    IMAGES_DIR = os.path.join(ROOT, "images", library)
     provider, openai_key, gemini_key, port = load_cfg()
 
     GENERATORS = {"openai": gen_openai, "gemini": gen_gemini, "pollinations": gen_pollinations}
@@ -188,7 +208,7 @@ def main():
         return
 
     made = skipped = failed = 0
-    print(f"Provider: {provider}. {len(todo)} species, poses: {', '.join(poses)}."
+    print(f"Provider: {provider}. Library: {library}. {len(todo)} species, poses: {', '.join(poses)}."
           + (f" (~{throttle}s between images)" if throttle else "") + "\n")
     for code, common, sci in todo:
         for pose in poses:

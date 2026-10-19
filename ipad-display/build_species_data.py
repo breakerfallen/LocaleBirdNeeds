@@ -456,6 +456,26 @@ SPECIES = {
     "vireo cassinii":            ("Cassin's Vireo", 5.25, "songbird"),
     "vireo huttoni":             ("Hutton's Vireo", 5, "songbird"),
     "zonotrichia atricapilla":   ("Golden-crowned Sparrow", 7, "songbird"),
+    # --- added with the Birds of America library (Oct 2026 size audit) ---
+    "anas rubripes":             ("American Black Duck", 23, "waterfowl"),
+    "pluvialis dominica":        ("American Golden-Plover", 10.5, "shorebird"),
+    "larus smithsonianus":       ("American Herring Gull", 25, "gull"),
+    "setophaga virens":          ("Black-throated Green Warbler", 5, "songbird"),
+    "calcarius ornatus":         ("Chestnut-collared Longspur", 6, "songbird"),
+    "tyrannus couchii":          ("Couch's Kingbird", 9.25, "songbird"),
+    "micrathene whitneyi":       ("Elf Owl", 5.75, "owl"),
+    "larus fuscus":              ("Lesser Black-backed Gull", 21, "gull"),
+    "anas diazi":                ("Mexican Duck", 22, "waterfowl"),
+    "parkesia noveboracensis":   ("Northern Waterthrush", 6, "songbird"),
+    "stercorarius parasiticus":  ("Parasitic Jaeger", 18.5, "gull"),
+    "vireo philadelphicus":      ("Philadelphia Vireo", 5.25, "songbird"),
+    "phalaropus fulicarius":     ("Red Phalarope", 8.5, "shorebird"),
+    "phalaropus lobatus":        ("Red-necked Phalarope", 7.75, "shorebird"),
+    "psittacula krameri":        ("Rose-ringed Parakeet", 16, "dove"),
+    "xema sabini":               ("Sabine's Gull", 13.5, "gull"),
+    "piranga olivacea":          ("Scarlet Tanager", 7, "songbird"),
+    "rhynchophanes mccownii":    ("Thick-billed Longspur", 6, "songbird"),
+    "empidonax flaviventris":    ("Yellow-bellied Flycatcher", 5.5, "songbird"),
 }
 
 
