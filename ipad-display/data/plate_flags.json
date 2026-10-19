@@ -1,3 +1,8 @@
 {
-  "rengre": true
+  "rengre": {
+    "woodblock:perched": true
+  },
+  "chclon": {
+    "woodblock:perched": true
+  }
 }

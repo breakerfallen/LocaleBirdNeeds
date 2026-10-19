@@ -147,7 +147,7 @@
 </footer>
 
 <script src="app.js"></script>
-<script>mountViewToggle("collage", { bottom: 28, noPad: true });</script>
+<script>mountViewToggle("collage", { bottom: 28, noPad: true, autoHide: 5000 });</script>
 <script>
 const BASE = 230;   // art side (px) of the largest bird
 const MIN = 78;     // smallest legible art side
@@ -799,11 +799,13 @@ async function layout() {
   }));
   items.sort((a, b) => b.s - a.s);
 
-  // Shape the flock to the screen: a circle when portrait/square, an oval that
-  // uses more width on a landscape/panorama monitor (capped so it never gets
-  // too stretched). fit() keeps the margins and bottom-weighting.
+  // Shape the flock to the screen: an oval that uses more width on a
+  // landscape/panorama monitor, a circle when square, and a tall oval on a
+  // portrait phone — otherwise a round flock has to shrink to the phone's
+  // width and every bird ends up tiny. Capped both ways so it never gets too
+  // stretched. fit() keeps the margins and bottom-weighting.
   const availW0 = window.innerWidth - 48, availH0 = window.innerHeight - 76;
-  const flockAspect = Math.max(1, Math.min(2.4, availW0 / availH0));
+  const flockAspect = Math.max(0.45, Math.min(2.4, availW0 / availH0));
   measureLabels(items, labelMode);
   pack(items, flockAspect);
 
@@ -886,13 +888,16 @@ async function layout() {
 
 function fit(W, H) {
   const collage = document.getElementById("collage");
-  const sidePad = 24, topPad = 24, bottomPad = 52; // leave room above the footer
+  // A phone has no room to spare: tighter margins and nearly the full height
+  // go to the flock so the birds stay legible.
+  const phone = window.innerWidth < 600;
+  const sidePad = phone ? 10 : 24, topPad = phone ? 16 : 24, bottomPad = 52; // leave room above the footer
   const availW = window.innerWidth - sidePad * 2;
   const availH = window.innerHeight - topPad - bottomPad;
   // Cap the flock at ~80% of the vertical space so there's always slack to bias
   // upward — giving a grounded, bottom-weighted composition rather than one that
   // fills edge to edge.
-  const vFill = 0.8;
+  const vFill = phone ? 0.95 : 0.8;
   const scale = Math.min(availW / W, (availH * vFill) / H, 1.9);
   const usedW = W * scale, usedH = H * scale;
   // Centered left-to-right; sits a little above center (0.34 of the slack above,

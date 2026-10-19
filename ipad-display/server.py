@@ -543,10 +543,24 @@ def enrich(obs, table):
             lib_used = lib
             break
     img = perched or ("/vendor/silhouettes/%s.svg?v=3" % shape)
+    # Every library's version of this bird, the one the board uses first, so
+    # the Atlas can show them all rather than just the collage's pick.
+    art = []
+    seen_libs = set(library_order())
+    for lib in library_order() + [l for l in list_libraries() if l not in seen_libs]:
+        p = (_find_image(lib, code, "_perched") or _find_image(lib, bslug, "_perched")
+             or _find_image(lib, aslug, "_perched")
+             or _find_image(lib, code) or _find_image(lib, bslug) or _find_image(lib, aslug))
+        if not p:
+            continue
+        f = (_find_image(lib, code, "_flight") or _find_image(lib, bslug, "_flight")
+             or _find_image(lib, aslug, "_flight"))
+        art.append({"library": lib, "libraryName": list_libraries()[lib]["name"],
+                    "img": p, "imgFlight": f, "credit": _credit_for(p)})
     return {
         "lengthIn": length_in, "shape": shape, "guessedSize": guessed,
         "img": img, "imgFlight": flight, "hasArt": bool(perched),
-        "library": lib_used, "credit": _credit_for(perched),
+        "library": lib_used, "credit": _credit_for(perched), "art": art,
     }
 
 
@@ -888,6 +902,14 @@ def description_fields(sci):
 PLATE_FLAGS_PATH = os.path.join(DATA_DIR, "plate_flags.json")
 
 
+def plate_flags():
+    """{code: {"<library>:<pose>": true}}. Older files held {code: true},
+    meaning the woodblock perched plate — the only one there was."""
+    flags = read_json(PLATE_FLAGS_PATH, {})
+    return {c: (v if isinstance(v, dict) else {"%s:perched" % LEGACY_LIBRARY: True})
+            for c, v in flags.items() if v}
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "NeedsNearby/1.0"
 
@@ -1031,7 +1053,7 @@ class Handler(BaseHTTPRequestHandler):
                 active = {p: s for p, s in life_sets.items() if s}
                 table = load_species_table()
                 out = []
-                flags = read_json(PLATE_FLAGS_PATH, {})
+                flags = plate_flags()
                 for code, e in atlas.items():
                     row = dict(e)
                     # Two distinct records: seen HERE (the polling registry)
@@ -1049,7 +1071,8 @@ class Handler(BaseHTTPRequestHandler):
                     row.update(enrich(e, table))
                     row.update(taxonomy_fields(e.get("speciesCode")))
                     row.update(description_fields(e.get("sciName")))
-                    row["plateFlag"] = bool(flags.get(e.get("speciesCode")))
+                    row["plateFlags"] = sorted(flags.get(e.get("speciesCode"), {}))
+                    row["plateFlag"] = bool(row["plateFlags"])
                     out.append(row)
                 out.sort(key=lambda x: x.get("lastSeen") or "", reverse=True)
                 return self.send_json(out)
@@ -1122,7 +1145,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(out)
 
             if path == "/api/plate-flags":
-                return self.send_json(read_json(PLATE_FLAGS_PATH, {}))
+                return self.send_json(plate_flags())
 
             # One species' rows from the uploaded eBird exports — the dated
             # record behind the atlas's field notes, per person.
@@ -1317,16 +1340,28 @@ class Handler(BaseHTTPRequestHandler):
                 return self.handle_new_library(payload)
 
             if parsed.path == "/api/plate-flags":
+                # A flag names one version of a bird's art: "<library>:<pose>",
+                # since a species may have a woodblock and an Audubon plate,
+                # each perched and in flight. Stored {code: {"lib:pose": true}}.
                 code = (payload.get("code") or "").strip().lower()
                 if not re.fullmatch(r"[a-z0-9]+", code or ""):
                     return self.send_json({"error": "valid species code required"}, 400)
-                flags = read_json(PLATE_FLAGS_PATH, {})
+                lib = (payload.get("library") or LEGACY_LIBRARY).strip()
+                pose = payload.get("pose") or "perched"
+                if lib not in list_libraries() or pose not in ("perched", "flight"):
+                    return self.send_json({"error": "valid library and pose required"}, 400)
+                key = "%s:%s" % (lib, pose)
+                flags = plate_flags()
+                entry = flags.setdefault(code, {})
                 if payload.get("flagged"):
-                    flags[code] = True
+                    entry[key] = True
                 else:
+                    entry.pop(key, None)
+                if not entry:
                     flags.pop(code, None)
                 write_json_atomic(PLATE_FLAGS_PATH, flags)
-                return self.send_json({"ok": True, "count": len(flags)})
+                return self.send_json({"ok": True, "count": sum(len(v) for v in flags.values()),
+                                       "flags": sorted(flags.get(code, {}))})
 
             if parsed.path == "/api/bird-notes":
                 code = (payload.get("code") or "").strip().lower()

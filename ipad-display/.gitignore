@@ -28,3 +28,9 @@ data/*.bak
 images/*/*-*_perched.png
 images/*/*-*_flight.png
 images/birds-of-america/*.png
+
+# Local Stable Diffusion venv for build_images.py (image_provider "local")
+.venv-sd/
+
+# Python bytecode
+__pycache__/
