@@ -122,6 +122,54 @@ KM_PER_MI = 1.609344
 MAX_DIST_MI = 31  # eBird's dist cap is 50 km ~= 31 mi
 
 
+# ---- illustration libraries ----------------------------------------------
+# Every subfolder of images/ that holds a library.json is a library: one named
+# set of illustrations in one style — the bundled kachō-e woodblock art,
+# Audubon's Birds of America, your own photographs. Files inside keep the usual
+# naming: <sci-name-slug>_perched.png for a whole set, <ebird-code>_perched.png
+# for individual uploads. The board draws each bird from the *preferred*
+# library, fills what it lacks from the *fallback* library, and only then falls
+# through to the typed silhouette. library.json carries the set's default
+# credit; data/image_credits.json holds per-image exceptions, keyed
+# "<library>/<base>".
+LEGACY_LIBRARY = "woodblock"   # where the pre-library flat images/ folder went
+_lib_cache = {"mtime": None, "libs": {}}
+
+
+def list_libraries():
+    """id -> {id, name, author, license, licenseUrl, source, note}, in
+    folder order. Re-read when images/ changes (a library added or removed)."""
+    try:
+        mt = os.path.getmtime(IMAGES_DIR)
+    except OSError:
+        return {}
+    if _lib_cache["mtime"] != mt:
+        libs = {}
+        for name in sorted(os.listdir(IMAGES_DIR)):
+            meta_path = os.path.join(IMAGES_DIR, name, "library.json")
+            if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", name) or not os.path.isfile(meta_path):
+                continue
+            meta = read_json(meta_path, {})
+            libs[name] = {"id": name, "name": str(meta.get("name") or name),
+                          "author": str(meta.get("author") or ""),
+                          "license": str(meta.get("license") or ""),
+                          "licenseUrl": str(meta.get("licenseUrl") or ""),
+                          "source": str(meta.get("source") or ""),
+                          "note": str(meta.get("note") or "")}
+        _lib_cache["libs"] = libs
+        _lib_cache["mtime"] = mt
+    return _lib_cache["libs"]
+
+
+def library_order():
+    """Libraries to try for a bird's art, most preferred first."""
+    st = load_settings()
+    order = [st["library"]] if st["library"] else []
+    if st["fallback_library"] and st["fallback_library"] not in order:
+        order.append(st["fallback_library"])
+    return order
+
+
 def load_settings():
     s = read_json(SETTINGS_PATH, {})
     default_mi = int(round(CONFIG.get("dist_km", 48) * MI_PER_KM))
@@ -156,8 +204,19 @@ def load_settings():
         flight_days = 1
     if flight_days not in (0, 1, 3, 7):
         flight_days = 1
+    # Which illustration library draws the board, and which fills its gaps.
+    # Defaults: the woodblock set, backed by Birds of America once it's been
+    # fetched. An empty fallback means silhouettes only.
+    libs = list_libraries()
+    library = s.get("library", LEGACY_LIBRARY)
+    if library not in libs:
+        library = LEGACY_LIBRARY if LEGACY_LIBRARY in libs else next(iter(libs), "")
+    fallback = s.get("fallback_library", "birds-of-america")
+    if fallback not in libs or fallback == library:
+        fallback = ""
     return {"dist_miles": dist_mi, "days": days, "whose": whose, "theme": theme,
-            "labels": labels, "flight_days": flight_days}
+            "labels": labels, "flight_days": flight_days,
+            "library": library, "fallback_library": fallback}
 
 
 def effective_dist_km(settings):
@@ -344,7 +403,14 @@ _credits_cache = None
 def load_credits():
     global _credits_cache
     if _credits_cache is None:
-        _credits_cache = read_json(CREDITS_PATH, {})
+        credits = read_json(CREDITS_PATH, {})
+        # Before libraries, images/ was flat and credits were keyed by bare
+        # file base. Those files now live in images/woodblock/; rekey once.
+        if any("/" not in k for k in credits):
+            credits = {(k if "/" in k else "%s/%s" % (LEGACY_LIBRARY, k)): v
+                       for k, v in credits.items()}
+            write_json_atomic(CREDITS_PATH, credits)
+        _credits_cache = credits
     return _credits_cache
 
 
@@ -375,30 +441,44 @@ _SLUG_ALIASES = {
 
 
 def _credit_for(url):
-    """Attribution for a resolved /images/... URL, or None for silhouettes."""
+    """Attribution for a resolved /images/<library>/... URL, or None for
+    silhouettes: the per-image entry if there is one, else the library's own
+    default credit from its library.json."""
     if not url or "/images/" not in url:
         return None
-    fname = url.split("/images/", 1)[1].split("?", 1)[0]
+    rel = url.split("/images/", 1)[1].split("?", 1)[0]
+    if "/" not in rel:
+        return None
+    lib, fname = rel.split("/", 1)
     base = fname.rsplit(".", 1)[0].rsplit("_", 1)[0]  # strip ext + _perched/_flight
-    return load_credits().get(base)
+    own = load_credits().get("%s/%s" % (lib, base))
+    if own:
+        return own
+    meta = list_libraries().get(lib)
+    if not meta or not (meta["author"] or meta["license"]):
+        return None
+    return {"author": meta["author"], "license": meta["license"],
+            "licenseUrl": meta["licenseUrl"], "source": meta["source"]}
 
 
-# Existence lookups go through an index of images/ rebuilt only when the
-# directory's mtime changes (adds/removes/renames touch it). Probing the
-# filesystem per species per request added up to thousands of stat calls on
-# every /api/nearby and /api/atlas hit.
-_img_index = {"mtime": None, "names": {}}
+# Existence lookups go through a per-library index of images/<lib>/ rebuilt
+# only when that folder's mtime changes (adds/removes/renames touch it).
+# Probing the filesystem per species per request added up to thousands of
+# stat calls on every /api/nearby and /api/atlas hit.
+_img_index = {}  # lib -> {"mtime", "names"}
 _IMG_EXT_PRIORITY = {"png": 0, "jpg": 1, "jpeg": 2, "webp": 3}
 
 
-def _images_index():
+def _images_index(lib):
+    folder = os.path.join(IMAGES_DIR, lib)
     try:
-        mt = os.path.getmtime(IMAGES_DIR)
+        mt = os.path.getmtime(folder)
     except OSError:
         return {}
-    if _img_index["mtime"] != mt:
+    idx = _img_index.setdefault(lib, {"mtime": None, "names": {}})
+    if idx["mtime"] != mt:
         names = {}
-        for name in os.listdir(IMAGES_DIR):
+        for name in os.listdir(folder):
             base, _, ext = name.rpartition(".")
             pri = _IMG_EXT_PRIORITY.get(ext.lower())
             if not base or pri is None:
@@ -406,26 +486,34 @@ def _images_index():
             cur = names.get(base)
             if cur is None or pri < cur[1]:
                 names[base] = (name, pri)
-        _img_index["names"] = {b: n for b, (n, _) in names.items()}
-        _img_index["mtime"] = mt
-    return _img_index["names"]
+        idx["names"] = {b: n for b, (n, _) in names.items()}
+        idx["mtime"] = mt
+    return idx["names"]
 
 
-def _find_image(base, suffix=""):
-    """Local illustration for a species/pose, or None. Never a URL off this
-    machine. `base` may be an eBird speciesCode (uploads / build_images output)
-    or a scientific-name slug (the bundled AvianVisitors illustrations). A
+def library_counts():
+    """Number of species with a perched image, per library."""
+    out = {}
+    for lib in list_libraries():
+        out[lib] = sum(1 for b in _images_index(lib) if b.endswith("_perched"))
+    return out
+
+
+def _find_image(lib, base, suffix=""):
+    """Local illustration for a species/pose in one library, or None. Never a
+    URL off this machine. `base` may be an eBird speciesCode (uploads /
+    build_images output) or a scientific-name slug (a whole bundled set). A
     modification-time query busts the browser cache when a file is replaced."""
-    if not base:
+    if not base or not lib:
         return None
-    name = _images_index().get(base + suffix)
+    name = _images_index(lib).get(base + suffix)
     if not name:
         return None
     try:
-        mt = int(os.path.getmtime(os.path.join(IMAGES_DIR, name)))
+        mt = int(os.path.getmtime(os.path.join(IMAGES_DIR, lib, name)))
     except OSError:
         return None
-    return "/images/%s?m=%d" % (name, mt)
+    return "/images/%s/%s?m=%d" % (lib, name, mt)
 
 
 def enrich(obs, table):
@@ -437,20 +525,28 @@ def enrich(obs, table):
     code = obs.get("speciesCode") or ""
     bslug = _img_slug(binomial(sci))
     aslug = _SLUG_ALIASES.get(bslug)
-    # Real art wins if on disk — keyed by eBird code or by scientific-name slug,
-    # perched pose preferred; else the typed sumi-ink silhouette. Never a URL.
-    # Your own code-named art outranks the bundled slug art; a pre-split alias is
-    # the last resort, so new art under the current name always takes over.
-    perched = (_find_image(code, "_perched") or _find_image(bslug, "_perched")
-               or _find_image(aslug, "_perched")
-               or _find_image(code) or _find_image(bslug) or _find_image(aslug))
-    flight = (_find_image(code, "_flight") or _find_image(bslug, "_flight")
-              or _find_image(aslug, "_flight"))
+    # Real art wins if on disk — the preferred library first, then the fallback
+    # library, then the typed sumi-ink silhouette. Never a URL. Within a
+    # library, art is keyed by eBird code or by scientific-name slug, perched
+    # pose preferred; your own code-named art outranks a set's slug art, and a
+    # pre-split alias is the last resort, so new art under the current name
+    # always takes over. Both poses come from the same library, so a bird never
+    # changes style mid-flight.
+    perched = flight = lib_used = None
+    for lib in library_order():
+        perched = (_find_image(lib, code, "_perched") or _find_image(lib, bslug, "_perched")
+                   or _find_image(lib, aslug, "_perched")
+                   or _find_image(lib, code) or _find_image(lib, bslug) or _find_image(lib, aslug))
+        if perched:
+            flight = (_find_image(lib, code, "_flight") or _find_image(lib, bslug, "_flight")
+                      or _find_image(lib, aslug, "_flight"))
+            lib_used = lib
+            break
     img = perched or ("/vendor/silhouettes/%s.svg?v=3" % shape)
     return {
         "lengthIn": length_in, "shape": shape, "guessedSize": guessed,
         "img": img, "imgFlight": flight, "hasArt": bool(perched),
-        "credit": _credit_for(perched),
+        "library": lib_used, "credit": _credit_for(perched),
     }
 
 
@@ -861,8 +957,19 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(403, "Forbidden")
         self.send_file(fs_path)
 
+    @staticmethod
+    def _libraries_payload():
+        counts = library_counts()
+        return [dict(meta, count=counts.get(lib, 0)) for lib, meta in list_libraries().items()]
+
     def handle_api_get(self, path, qs):
         try:
+            if path == "/api/libraries":
+                st = load_settings()
+                return self.send_json({"libraries": self._libraries_payload(),
+                                       "library": st["library"],
+                                       "fallback_library": st["fallback_library"]})
+
             if path == "/api/config":
                 counts = {p: len(read_json(life_path(p), [])) for p in PEOPLE}
                 st = load_settings()
@@ -872,6 +979,8 @@ class Handler(BaseHTTPRequestHandler):
                     "max_dist_miles": MAX_DIST_MI,
                     "days": st["days"], "whose": st["whose"], "theme": st["theme"],
                     "labels": st["labels"], "flight_days": st["flight_days"],
+                    "library": st["library"], "fallback_library": st["fallback_library"],
+                    "libraries": self._libraries_payload(),
                     "back_days": CONFIG["back_days"],
                     "place_label": CONFIG.get("place_label", CONFIG.get("location_label", "")),
                     "has_key": bool(CONFIG.get("ebird_api_key")),
@@ -1124,19 +1233,25 @@ class Handler(BaseHTTPRequestHandler):
         pose = payload.get("pose")
         if not re.fullmatch(r"[a-z0-9]+", code or "") or pose not in ("perched", "flight"):
             return self.send_json({"error": "valid code and pose (perched/flight) required"}, 400)
+        # Uploads go into a library — the one asked for, else the preferred one.
+        lib = (payload.get("library") or load_settings()["library"] or "").strip()
+        if lib not in list_libraries():
+            return self.send_json({"error": "unknown image library %r" % lib}, 400)
+        lib_dir = os.path.join(IMAGES_DIR, lib)
         base = "%s_%s" % (code, pose)
+        credit_key = "%s/%s" % (lib, code)
 
-        # Only ever touch user-uploaded, code-named files — never bundled art.
-        existing = [f for f in os.listdir(IMAGES_DIR)
+        # Only ever touch user-uploaded, code-named files — never a set's art.
+        existing = [f for f in os.listdir(lib_dir)
                     if f.rsplit(".", 1)[0] == base and "." in f]
 
         if path == "/api/delete-image":
             for f in existing:
-                os.remove(os.path.join(IMAGES_DIR, f))
+                os.remove(os.path.join(lib_dir, f))
             # drop the credit only if no poses remain for this code
-            if not any(fn.startswith(code + "_") for fn in os.listdir(IMAGES_DIR)):
+            if not any(fn.startswith(code + "_") for fn in os.listdir(lib_dir)):
                 credits = load_credits()
-                if credits.pop(code, None) is not None:
+                if credits.pop(credit_key, None) is not None:
                     save_credits(credits)
             return self.send_json({"ok": True, "removed": len(existing)})
 
@@ -1153,16 +1268,35 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({"error": "not a PNG, JPEG, or WebP image"}, 400)
 
         for f in existing:  # replace any prior upload for this species+pose
-            os.remove(os.path.join(IMAGES_DIR, f))
-        with open(os.path.join(IMAGES_DIR, base + "." + ext), "wb") as fh:
+            os.remove(os.path.join(lib_dir, f))
+        with open(os.path.join(lib_dir, base + "." + ext), "wb") as fh:
             fh.write(raw)
         # attribute the upload to the app's owner
         credits = load_credits()
-        credits[code] = {"author": CONFIG.get("owner_name", "Owner"),
-                         "license": CC_BY_NC_SA, "licenseUrl": CC_BY_NC_SA_URL,
-                         "source": "Uploaded"}
+        credits[credit_key] = {"author": CONFIG.get("owner_name", "Owner"),
+                               "license": CC_BY_NC_SA, "licenseUrl": CC_BY_NC_SA_URL,
+                               "source": "Uploaded"}
         save_credits(credits)
-        return self.send_json({"ok": True, "file": base + "." + ext})
+        return self.send_json({"ok": True, "file": "%s/%s.%s" % (lib, base, ext)})
+
+    # -- create a new, empty library to upload into (e.g. your own photographs) --
+    def handle_new_library(self, payload):
+        name = " ".join(str(payload.get("name") or "").split())[:60]
+        if not name:
+            return self.send_json({"error": "a library name is required"}, 400)
+        lib_id = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40]
+        if not lib_id:
+            return self.send_json({"error": "the name needs some letters or digits"}, 400)
+        if lib_id in list_libraries() or os.path.exists(os.path.join(IMAGES_DIR, lib_id)):
+            return self.send_json({"error": "a library called %r already exists" % lib_id}, 400)
+        meta = {"name": name, "author": CONFIG.get("owner_name", "Owner"),
+                "license": CC_BY_NC_SA, "licenseUrl": CC_BY_NC_SA_URL,
+                "source": "Uploaded", "note": ""}
+        os.makedirs(os.path.join(IMAGES_DIR, lib_id))
+        write_json_atomic(os.path.join(IMAGES_DIR, lib_id, "library.json"), meta)
+        _lib_cache["mtime"] = None  # images/ changed; re-list on next call
+        return self.send_json({"ok": True, "id": lib_id,
+                               "libraries": self._libraries_payload()})
 
     # -- POST (settings + life lists + image uploads) --
     def do_POST(self):
@@ -1170,7 +1304,7 @@ class Handler(BaseHTTPRequestHandler):
         if parsed.path not in ("/api/lifelist", "/api/settings", "/api/note",
                                "/api/upload-image", "/api/delete-image",
                                "/api/bird-notes", "/api/bird-photos",
-                               "/api/plate-flags"):
+                               "/api/plate-flags", "/api/libraries"):
             return self.send_json({"error": "unknown endpoint"}, 404)
         try:
             length = int(self.headers.get("Content-Length", 0))
@@ -1178,6 +1312,9 @@ class Handler(BaseHTTPRequestHandler):
 
             if parsed.path in ("/api/upload-image", "/api/delete-image"):
                 return self.handle_image(parsed.path, payload)
+
+            if parsed.path == "/api/libraries":
+                return self.handle_new_library(payload)
 
             if parsed.path == "/api/plate-flags":
                 code = (payload.get("code") or "").strip().lower()
@@ -1325,6 +1462,15 @@ class Handler(BaseHTTPRequestHandler):
                     cur["labels"] = payload["labels"]
                 if payload.get("flight_days") in (0, 1, 3, 7):
                     cur["flight_days"] = payload["flight_days"]
+                libs = list_libraries()
+                if payload.get("library") in libs:
+                    cur["library"] = payload["library"]
+                    if cur["fallback_library"] == cur["library"]:
+                        cur["fallback_library"] = ""
+                if "fallback_library" in payload:
+                    fb = payload["fallback_library"] or ""
+                    if fb == "" or (fb in libs and fb != cur["library"]):
+                        cur["fallback_library"] = fb
                 write_json_atomic(SETTINGS_PATH, cur)
                 return self.send_json({"ok": True, "settings": cur,
                                        "dist_km": effective_dist_km(cur)})
@@ -1409,7 +1555,9 @@ def lan_ip():
 
 
 def main():
-    port = int(CONFIG.get("port", 8080))
+    # PORT in the environment overrides config.json — handy for running a second
+    # copy beside the kiosk's while trying something out.
+    port = int(os.environ.get("PORT") or CONFIG.get("port", 8080))
     host = socket.gethostname()
     if host and not host.endswith(".local"):
         host_local = host.split(".")[0] + ".local"

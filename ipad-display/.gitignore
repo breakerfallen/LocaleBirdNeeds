@@ -17,10 +17,13 @@ data/*.bak
 # OS noise
 .DS_Store
 
-# The bundled AvianVisitors illustrations (~290 MB of sci-name-slug files like
-# corvus-corax_perched.png) are NOT committed here — the same art already lives
-# in this repository under avian/assets/illustrations/ (branch avian-visitors).
-# Run  python3 fetch_bundled_art.py  once after cloning to copy them in.
-# Code-named uploads (e.g. norgos_perched.png) are not matched and stay tracked.
-images/*-*_perched.png
-images/*-*_flight.png
+# Illustration libraries live in images/<library>/. Whole-set art is named by
+# scientific-name slug (corvus-corax_perched.png) and is NOT committed: the
+# woodblock set already lives in this repository under
+# avian/assets/illustrations/ (python3 fetch_bundled_art.py copies it in) and
+# Birds of America is downloaded by python3 fetch_boa_art.py. Code-named
+# uploads (norgos_perched.png) are not matched and stay tracked, as does each
+# library's library.json.
+images/*/*-*_perched.png
+images/*/*-*_flight.png
+images/birds-of-america/*.png

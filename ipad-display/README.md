@@ -152,6 +152,13 @@ controls in one place:
   **7 days**: how long a newly-arrived bird is drawn in flight instead of
   perched. *Never* keeps the whole flock perched. (What counts as an *arrival*
   is separate — see below.)
+- **Illustrations** — which **image library** draws the birds: *Japanese
+  Woodblock* (the kachō-e set), *Birds of America* (Audubon's plates, once
+  fetched — see below), or any library of your own. Each library is a folder in
+  `images/` with a `library.json`.
+- **Fill gaps from** — the library that stands in when the chosen one has no
+  picture of a bird, before falling back to a silhouette. *None* keeps gaps as
+  silhouettes. Ships as Birds of America once that library exists.
 - **Appearance** — Light (warm cream) or Dark. Dark uses a true-black
   background, which turns OLED pixels fully off to save battery on a tablet; text is a
   soft warm gray at AA contrast, silhouettes invert to light, and the detail
@@ -213,7 +220,26 @@ its next refresh. Works from the display device or the Mac. Until a person's lis
 been uploaded, the board shows **no** needs for them (and says so in the
 footer) rather than flagging every bird.
 
-## Images: bundled woodblock art, silhouettes for the rest
+## Images: libraries of art, silhouettes for the rest
+
+Illustrations live in **libraries** — one folder per set under `images/`, each
+with a `library.json` naming it and carrying its default credit:
+
+- `images/woodblock/` — **Japanese Woodblock**, the kachō-e set below. This is
+  where the old flat `images/` folder went; nothing else changed about it.
+- `images/birds-of-america/` — **Birds of America**, Audubon's plates, built by
+  `fetch_boa_art.py` (below).
+- anything you make — ⚙ → Bird images → **New library…** creates an empty one
+  (say, *Kathryn's photographs*) that the uploader then fills.
+
+The board draws each bird from the library chosen under ⚙ → **Illustrations**,
+takes anything it lacks from the **Fill gaps from** library, and only then
+draws a silhouette. Both poses of a bird always come from the same library.
+Inside a library the files are named as before — `<sci-name-slug>_perched.png`
+for a whole set, `<ebird-code>_perched.png` for your own uploads — and
+code-named uploads outrank a set's art within that library.
+
+### Japanese Woodblock
 
 **249 kachō-e bird illustrations** (perched + in-flight) come from the
 [AvianVisitors](https://github.com/Twarner491/AvianVisitors) project by Teddy
@@ -226,7 +252,7 @@ once with
 ```
 python3 fetch_bundled_art.py && python3 build_credits.py
 ```
-Any species without a bundled illustration (AvianVisitors' set is San Diego
+(they land in `images/woodblock/`). Any species without a bundled illustration (AvianVisitors' set is San Diego
 coastal, so it misses some Colorado migrants) falls back to a **sumi-ink
 silhouette typed to its family** (heron, duck, hawk, warbler, …), scaled to real
 body length and generated locally.
@@ -236,7 +262,38 @@ body length and generated locally.
 > `python3 build_species_data.py --audit`. See
 > [How body length / shape is set](#how-body-length--shape-is-set).
 
-Illustrations resolve by scientific-name slug (`images/genus-species_perched.png`)
+### Birds of America
+
+John James Audubon's *Birds of America* (1827–38) is available as an
+AvianVisitors bundle: 439 North American species cut out from the University
+of Pittsburgh's Darlington Collection scans, rights statement *No Copyright —
+United States*. It covers most of what the woodblock set misses here, so it
+ships as the default gap-filler. Fetch it with
+
+```
+python3 fetch_boa_art.py            # every species recorded here (data/atlas.json)
+python3 fetch_boa_art.py --all      # the whole bundle, ~400 MB
+python3 fetch_boa_art.py --list     # just show which recorded species it covers
+```
+
+Each download is checked against the bundle's SHA-256 before it is kept, and
+nothing already present is re-fetched, so re-run it whenever the atlas picks
+up new species. Audubon often drew several birds on one plate and the bundle
+offers up to a handful of cutouts per species — usually the whole group first,
+then single birds. Since a group would read as one giant bird on a to-scale
+board, the script prefers the cutout showing *one* bird (counting the separate
+opaque regions; this needs Pillow, `pip install Pillow`, otherwise it takes the
+highest-numbered cutout), prefers a bird without painted ground or water over a
+whole scene when both exist, and skips a species whose only cutouts are group
+plates. Override any choice in `images/birds-of-america/choices.json` (slug →
+`"variant-N"`, or `null` to skip) and re-run; `_sources.json` records what was
+chosen and why. The plates keep their original branches, flowers and water,
+so this library reads differently from the woodblock set — which is why it is
+a choice, not a merge.
+
+### Naming
+
+Illustrations resolve by scientific-name slug (`images/<library>/genus-species_perched.png`)
 so subspecies sightings and eBird's genus renames both map correctly. Both the
 bundled art and your uploads are cropped tight to the bird (uploads are
 auto-cropped in the browser at upload time), so every bird fills its tile and
@@ -245,19 +302,25 @@ otherwise render too small next to a tightly-cropped one.
 
 ### Attribution
 
-Every image's author and license is tracked in `data/image_credits.json`
-(seeded by `build_credits.py`), all **CC BY-NC-SA 4.0**:
+Each library's `library.json` carries its default credit; per-image
+exceptions live in `data/image_credits.json` (seeded by `build_credits.py`),
+keyed `<library>/<file base>`:
 
-- the **bundled scientific-name-slug art** is by **Teddy Warner**
-  ([AvianVisitors](https://github.com/Twarner491/AvianVisitors));
-- the **species-code-named images that ship with this branch** are by
+- **Japanese Woodblock** — the **scientific-name-slug art** is by **Teddy
+  Warner** ([AvianVisitors](https://github.com/Twarner491/AvianVisitors)),
+  CC BY-NC-SA 4.0; 22 Front Range species are from SupraBitKid's US-FL bundle;
+  the **species-code-named images that ship with this branch** are by
   **[Breakerfallen](https://github.com/Breakerfallen)**;
+- **Birds of America** — John James Audubon, *No Copyright — United States*
+  ([rights statement](http://rightsstatements.org/vocab/NoC-US/1.0/)); the
+  source library has not determined copyright status elsewhere;
 - anything **you add yourself** (the ⚙ uploader or `build_images.py`) is
   credited to you — set `owner_name` in your config.json.
 
-The credit shows on each species' detail page under its image, and a summary
-sits at the foot of the Atlas. Uploads and deletes update the registry
-automatically; see `images/CREDITS.md` for the full breakdown.
+The credit shows on each species' detail page under its image, and the foot of
+the Atlas names every installed library and whether it is in use. Uploads and
+deletes update the registry automatically; see `images/CREDITS.md` for the full
+breakdown.
 
 ### Uploading your own art (⚙ → Bird images)
 
@@ -265,10 +328,14 @@ The surest way to fill a gap (or replace art you don't like) is to upload your
 own. On the settings page, the **Bird images** card lists every species recorded
 here that's still on a silhouette (needs first, with need dots), each with a
 **Perched** and **In flight** slot — tap *Upload* and pick a PNG/JPEG/WebP.
+**Upload into** picks the library the file is saved to (the preferred one by
+default); **New library…** starts an empty one of your own. A set's own art is
+never touched by the uploader — only your code-named uploads get *Replace* /
+*×*.
 There's also a search box to add art for any species. Perched shows on the
 collage; in-flight shows on the detail page. Uploads are keyed by eBird species
-code (`images/<code>_perched.png`), take precedence over the bundled art, and the
-board picks them up on its next refresh. Use *Replace* / *×* to change or remove
+code (`images/<library>/<code>_perched.png`), take precedence over that
+library's set art, and the board picks them up on its next refresh. Use *Replace* / *×* to change or remove
 one.
 
 To fill the **gaps** (the species that fall back to silhouettes) with your own
@@ -357,9 +424,12 @@ deliberate pass rather than waiting to notice.
 - `data/` — the life lists, your sightings export and per-species notes,
   `settings.json`, the species length/shape table, the hourly sightings cache,
   and the cumulative atlas registry
-- `images/` — local bird images (silhouettes always; woodblock PNGs if you build them)
+- `images/<library>/` — the image libraries (`woodblock/`, `birds-of-america/`,
+  yours), each with a `library.json`; silhouettes live in `app/vendor/`
 - `build_species_data.py` / `build_silhouettes.py` — regenerate the table and
-  silhouettes; `build_images.py` — optional kachō-e illustrations
+  silhouettes; `fetch_bundled_art.py` / `fetch_boa_art.py` — install the
+  woodblock and Birds of America libraries; `build_images.py` — optional
+  generated kachō-e illustrations into a library
 
 ## License
 

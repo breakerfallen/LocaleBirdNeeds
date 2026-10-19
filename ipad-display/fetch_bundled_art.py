@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
-One-time: copies Teddy Warner's kacho-e illustrations into images/ from the
+One-time: copies Teddy Warner's kacho-e illustrations into images/woodblock/
+(the "Japanese Woodblock" library) from the
 AvianVisitors assets that live elsewhere in this repository — they are NOT
 duplicated in this folder (that would re-commit ~290 MB the repo already
 carries). Run this once after cloning and the collage gets its full art set;
@@ -11,7 +12,7 @@ skip it and every species simply uses its typed silhouette.
 Without an argument it looks in ../avian/assets/illustrations (the layout of
 the `avian-visitors` branch this branch is based on).
 
-images/_illustration_sources.json maps the repo's scientific-name slugs to the
+images/woodblock/_illustration_sources.json maps the repo's scientific-name slugs to the
 (current eBird taxonomy) slugs this app installs them under — e.g. the repo's
 accipiter-cooperii becomes astur-cooperii. Existing files are never
 overwritten, so your own uploads and replacements are safe. Local file copies
@@ -23,7 +24,7 @@ import shutil
 import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-IMAGES_DIR = os.path.join(ROOT, "images")
+IMAGES_DIR = os.path.join(ROOT, "images", "woodblock")  # the woodblock library
 MAPPING = os.path.join(IMAGES_DIR, "_illustration_sources.json")
 # AvianVisitors names the poses <slug>.png (perched) and <slug>-2.png (flight).
 POSE_SRC_SUFFIX = {"perched": "", "flight": "-2"}
@@ -44,6 +45,7 @@ def main():
         print(f"Missing {MAPPING} — can't map repo slugs to installed names.")
         return 1
 
+    os.makedirs(IMAGES_DIR, exist_ok=True)
     copied = skipped = missing = 0
     for repo_slug, installed_slug in mapping.items():
         for pose, src_suffix in POSE_SRC_SUFFIX.items():

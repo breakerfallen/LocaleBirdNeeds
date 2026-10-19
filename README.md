@@ -39,15 +39,18 @@ the collage, the atlas, and the woodblock aesthetic but draws from **eBird
 sightings filtered by needs lists** instead — the birds nearby you still need.
 New here: the life-list/needs model with CSV upload, to-scale sizing by body
 length, silhouette-mask packing and hit-testing, "fresh arrivals fly" driven by
-eBird polling, a true-black dark mode, and an in-app art uploader with
-per-image attribution.
+eBird polling, a true-black dark mode, an in-app art uploader with
+per-image attribution, and switchable image libraries — the woodblock set,
+Audubon's *Birds of America* as a gap-filler, or a library of your own.
 
 The lineage: **LocaleBirdNeeds → [AvianVisitors](README.avianvisitors.md) →
 [BirdNET-Pi](README.upstream.md)**.
 
 ## Credits & license
 
-The 249 bundled kachō-e illustrations are by **Teddy Warner**
+Audubon's *Birds of America* plates (optional, `ipad-display/fetch_boa_art.py`)
+are *No Copyright — United States* via the AvianVisitors bundle. The 249 bundled
+kachō-e illustrations are by **Teddy Warner**
 ([AvianVisitors](https://github.com/Twarner491/AvianVisitors)); they are not
 re-committed here — `ipad-display/fetch_bundled_art.py` copies them from this
 repository's own `avian/assets/illustrations/`. The species-code-named

@@ -66,6 +66,9 @@
   #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 10px 18px; border-radius: 10px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 85vw; }
   #toast.show { opacity: 1; }
   input[type=file] { display: none; }
+  select { font-family: inherit; font-size: 13.5px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--paper-edge); background: #fbf6e8; color: var(--ink); }
+  html.dark select { background: #111111; }
+  .lab code { font-size: 11px; }
 </style>
 </head>
 <body>
@@ -117,6 +120,14 @@
       <button data-theme="dark">Dark</button>
     </div>
   </div>
+  <div class="setrow">
+    <div class="lab">Illustrations<div class="sub" id="libSub">Which image library draws the birds. Each is a folder in <code>images/</code> with a <code>library.json</code>.</div></div>
+    <div class="pills" id="libPills"></div>
+  </div>
+  <div class="setrow">
+    <div class="lab">Fill gaps from<div class="sub">When the chosen library has no picture of a bird, take it from this one instead of showing a silhouette.</div></div>
+    <div class="pills" id="fallbackPills"></div>
+  </div>
 </div>
 
 <div class="card">
@@ -130,10 +141,15 @@
 <div class="card">
   <h2>Bird images</h2>
   <div class="sub" style="margin-bottom:12px;">
-    Upload your own art for a species — it replaces the silhouette (or the bundled
+    Upload your own art for a species — it replaces the silhouette (or the set's
     illustration) on the board. <b>Perched</b> shows on the collage; <b>in-flight</b>
     shows on the species detail page. Transparent PNG works best — it's auto-cropped
     to the bird so every upload sits at a consistent size. Up to 12&nbsp;MB.
+  </div>
+  <div class="uploadrow">
+    <label for="uploadLib" class="sub" style="margin:0;">Upload into</label>
+    <select id="uploadLib"></select>
+    <button class="mini" id="newLib" title="Start an empty library of your own — e.g. your photographs">New library…</button>
   </div>
   <div class="search" id="imgSearchWrap">
     <input id="imgq" type="text" placeholder="Find any species to add art for…" autocomplete="off">
@@ -251,8 +267,76 @@ async function loadSettings() {
   markPills(document.getElementById("themePills"), "theme", cfg.theme);
   markPills(document.getElementById("labelPills"), "labels", cfg.labels || "off");
   markPills(document.getElementById("flightPills"), "flight", String(cfg.flight_days));
+  buildLibraryUI(cfg.libraries || [], cfg.library, cfg.fallback_library);
   applyTheme(cfg.theme);
 }
+
+// ---- illustration libraries ----
+let LIBRARIES = [];
+function buildLibraryUI(libs, current, fallback) {
+  LIBRARIES = libs;
+  const pills = document.getElementById("libPills");
+  pills.innerHTML = "";
+  for (const l of libs) {
+    const b = document.createElement("button");
+    b.dataset.lib = l.id; b.textContent = `${l.name} (${l.count})`;
+    b.title = [l.author, l.license].filter(Boolean).join(" · ");
+    pills.appendChild(b);
+  }
+  const fb = document.getElementById("fallbackPills");
+  fb.innerHTML = "";
+  for (const l of libs) {
+    if (l.id === current) continue;
+    const b = document.createElement("button");
+    b.dataset.fallback = l.id; b.textContent = l.name;
+    fb.appendChild(b);
+  }
+  const none = document.createElement("button");
+  none.dataset.fallback = ""; none.textContent = "None";
+  fb.appendChild(none);
+  markPills(pills, "lib", current);
+  markPills(fb, "fallback", fallback || "");
+
+  // The uploader saves into a library of its own choosing — the preferred one
+  // unless you pick another (or make a new, empty one for your own pictures).
+  const sel = document.getElementById("uploadLib");
+  const keep = sel.value;
+  sel.innerHTML = "";
+  for (const l of libs) {
+    const o = document.createElement("option");
+    o.value = l.id; o.textContent = l.name;
+    sel.appendChild(o);
+  }
+  sel.value = libs.some((l) => l.id === keep) ? keep : current;
+}
+function libName(id) { const l = LIBRARIES.find((x) => x.id === id); return l ? l.name : id; }
+document.getElementById("libPills").addEventListener("click", async (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  try {
+    const r = await postSettings({ library: b.dataset.lib });
+    buildLibraryUI(LIBRARIES, r.settings.library, r.settings.fallback_library);
+    toast(`Drawing from ${libName(r.settings.library)}`);
+  } catch (err) { toast(err.message); }
+});
+document.getElementById("fallbackPills").addEventListener("click", async (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  try {
+    const r = await postSettings({ fallback_library: b.dataset.fallback });
+    buildLibraryUI(LIBRARIES, r.settings.library, r.settings.fallback_library);
+    toast(r.settings.fallback_library ? `Gaps filled from ${libName(r.settings.fallback_library)}` : "Gaps stay silhouettes");
+  } catch (err) { toast(err.message); }
+});
+document.getElementById("newLib").addEventListener("click", async () => {
+  const name = prompt("Name for the new library (e.g. “Kathryn’s photographs”):");
+  if (!name || !name.trim()) return;
+  try {
+    const r = await getJSON("/api/libraries", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: name.trim() }) });
+    const cfg = await fetchConfig();
+    buildLibraryUI(r.libraries, cfg.library, cfg.fallback_library);
+    document.getElementById("uploadLib").value = r.id;
+    toast(`Library “${name.trim()}” created — uploads now go there`);
+  } catch (err) { toast(err.message); }
+});
 distEl.addEventListener("input", () => {
   distValEl.textContent = `${distEl.value} mi`;
   clearTimeout(distTimer);
@@ -494,9 +578,12 @@ async function makeTarget(sp, container, prepend, initialArt) {
       try { art = await getJSON(`/api/species-art?code=${encodeURIComponent(code)}&sci=${encodeURIComponent(sp.sciName)}`); } catch {}
     }
     slots.innerHTML = "";
+    const lib = document.getElementById("uploadLib").value;
     for (const pose of POSES) {
       const url = pose === "perched" ? art.img : art.imgFlight;
-      const isUpload = url && url.includes(`/images/${code}_${pose}`);
+      // "Yours" = a code-named upload in the library the uploader is set to;
+      // only those get Replace / ×. A set's own art shows but isn't touched.
+      const isUpload = url && url.includes(`/images/${lib}/${code}_${pose}`);
       const slot = document.createElement("div");
       slot.className = "slot" + (isUpload ? " has" : "");
 
@@ -520,8 +607,8 @@ async function makeTarget(sp, container, prepend, initialArt) {
         up.disabled = true; up.textContent = "…";
         try {
           const dataUrl = await autoTrim(f);
-          await getJSON("/api/upload-image", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, sci: sp.sciName, pose, dataUrl }) });
-          toast(`${sp.comName} — ${POSE_LABEL[pose].toLowerCase()} image saved`);
+          await getJSON("/api/upload-image", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, sci: sp.sciName, pose, dataUrl, library: lib }) });
+          toast(`${sp.comName} — ${POSE_LABEL[pose].toLowerCase()} image saved to ${libName(lib)}`);
           await refresh();
         } catch (e) { toast(e.message); up.disabled = false; }
       };
@@ -529,7 +616,7 @@ async function makeTarget(sp, container, prepend, initialArt) {
       if (isUpload) {
         const rm = document.createElement("button"); rm.className = "mini"; rm.textContent = "×"; rm.title = "Remove";
         rm.onclick = async () => {
-          try { await getJSON("/api/delete-image", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, pose }) });
+          try { await getJSON("/api/delete-image", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, pose, library: lib }) });
             toast(`${sp.comName} — ${POSE_LABEL[pose].toLowerCase()} image removed`); await refresh();
           } catch (e) { toast(e.message); }
         };

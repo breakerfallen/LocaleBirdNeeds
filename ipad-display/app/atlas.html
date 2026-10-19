@@ -384,13 +384,28 @@
 </header>
 <div id="error" style="display:none;"></div>
 <main id="view"></main>
-<footer>
-  Bundled illustrations © Teddy Warner
-  (<a href="https://github.com/Twarner491/AvianVisitors" target="_blank" rel="noopener">AvianVisitors</a>);
-  uploaded images © their contributors. All
-  <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC&nbsp;BY-NC-SA&nbsp;4.0</a>.
-  Per-bird credit on each species page.
+<footer id="credits">
+  Illustrations: Japanese Woodblock © Teddy Warner
+  (<a href="https://github.com/Twarner491/AvianVisitors" target="_blank" rel="noopener">AvianVisitors</a>,
+  <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC&nbsp;BY-NC-SA&nbsp;4.0</a>);
+  uploaded images © their contributors. Per-bird credit on each species page.
 </footer>
+<script>
+// The footer names every image library actually installed, from library.json.
+fetch("/api/libraries").then((r) => r.json()).then((d) => {
+  const libs = (d.libraries || []).filter((l) => l.count > 0);
+  if (!libs.length) return;
+  const esc = (s) => String(s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const parts = libs.map((l) => {
+    const lic = l.licenseUrl ? `<a href="${esc(l.licenseUrl)}" target="_blank" rel="noopener">${esc(l.license)}</a>` : esc(l.license);
+    const by = l.author ? ` — ${esc(l.author)}` : "";
+    const mark = d.library === l.id ? "" : d.fallback_library === l.id ? " (fills gaps)" : " (not in use)";
+    return `<b>${esc(l.name)}</b>${by}${lic ? ", " + lic : ""}${mark}`;
+  });
+  document.getElementById("credits").innerHTML =
+    "Illustrations: " + parts.join(" · ") + ". Uploaded images © their contributors. Per-bird credit on each species page.";
+}).catch(() => {});
+</script>
 <div id="pager"><div class="inner" id="pagerInner"></div></div>
 
 <script src="app.js"></script>
