@@ -62,23 +62,34 @@ function speciesLinkParams(obs) {
 // notebook (everything ever recorded). Every page mounts this fixed footer
 // toggle so either is one tap away. opts.bottom lifts it above a page's own
 // fixed furniture; opts.noPad skips the body padding for fixed-layout pages.
+// The Collage / Atlas / Checklists switcher. Two placements:
+//  - floating (the collage): a pill at the bottom that fades out after
+//    `autoHide` ms without any pointer movement and comes back on a move, a
+//    tap or a key — the picture should not have a menu sitting on it;
+//  - inline (every other page): the same pill set into the page's own top bar,
+//    passed as `mount` (or placed right `after` / `before` an element).
 function mountViewToggle(current, opts) {
   opts = opts || {};
+  const inline = !!(opts.mount || opts.after || opts.before);
   const st = document.createElement("style");
   st.textContent = `
-    .view-toggle { position: fixed; left: 50%; bottom: ${opts.bottom || 10}px;
-      transform: translateX(-50%); z-index: 30; display: inline-flex;
+    .view-toggle { display: inline-flex; z-index: 30;
       border: 1px solid var(--paper-edge); border-radius: 999px;
-      background: var(--paper); overflow: hidden; font-size: 12.5px;
-      box-shadow: 0 2px 6px rgba(60,45,20,0.12); }
+      background: var(--paper); overflow: hidden; font-size: 12.5px; }
+    .view-toggle.floating { position: fixed; left: 50%; bottom: ${opts.bottom || 10}px;
+      transform: translateX(-50%); box-shadow: 0 2px 6px rgba(60,45,20,0.12);
+      transition: opacity .45s; }
+    .view-toggle.floating.hidden { opacity: 0; pointer-events: none; }
+    .view-toggle.inline { margin: 0 8px; flex-shrink: 0; font-size: 12px; }
     html.dark .view-toggle { box-shadow: none; }
     .view-toggle a { display: inline-flex; align-items: center; min-height: 34px;
       padding: 0 16px; color: var(--ink-soft); text-decoration: none; border: 0; }
+    .view-toggle.inline a { min-height: 30px; padding: 0 12px; }
     .view-toggle a.on { background: var(--ink); color: var(--paper); }
-    ${opts.noPad ? "" : "body { padding-bottom: 72px; }"}`;
+    ${(opts.noPad || inline) ? "" : "body { padding-bottom: 72px; }"}`;
   document.head.appendChild(st);
   const bar = document.createElement("nav");
-  bar.className = "view-toggle";
+  bar.className = "view-toggle " + (inline ? "inline" : "floating");
   bar.setAttribute("aria-label", "View");
   [["collage", "Collage", "index.html"], ["atlas", "Atlas", "atlas.html"],
    ["checklists", "Checklists", "checklists.html"]].forEach(([id, label, href]) => {
@@ -88,7 +99,21 @@ function mountViewToggle(current, opts) {
     else a.href = href;
     bar.appendChild(a);
   });
-  document.body.appendChild(bar);
+  if (opts.before) opts.before.insertAdjacentElement("beforebegin", bar);
+  else if (opts.after) opts.after.insertAdjacentElement("afterend", bar);
+  else (opts.mount || document.body).appendChild(bar);
+
+  if (!inline && opts.autoHide) {
+    let timer = null;
+    const show = () => {
+      bar.classList.remove("hidden");
+      clearTimeout(timer);
+      timer = setTimeout(() => bar.classList.add("hidden"), opts.autoHide);
+    };
+    ["pointermove", "pointerdown", "touchstart", "keydown"].forEach((ev) =>
+      document.addEventListener(ev, show, { passive: true }));
+    show();
+  }
   return bar;
 }
 

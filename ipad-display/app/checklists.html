@@ -226,7 +226,7 @@ try { history.replaceState({ view: "list", person: S.person, subId: null }, "", 
 if (S.view === "detail") { try { history.pushState({ ...S }, "", "checklists.html"); } catch (e) {} }
 render();
 load();
-mountViewToggle("checklists");
+mountViewToggle("checklists", { before: document.getElementById("themeBtn") });
 </script>
 </body>
 </html>

@@ -72,7 +72,7 @@
 </style>
 </head>
 <body>
-<a class="back" href="index.html">&larr; Collage</a> &nbsp;·&nbsp; <a class="back" href="atlas.html">Atlas</a>
+<a class="back" href="index.html">&larr; Collage</a>
 <h1>Lists &amp; settings</h1>
 
 <div class="card" id="settings">
@@ -128,6 +128,9 @@
     <div class="lab">Fill gaps from<div class="sub">When the chosen library has no picture of a bird, take it from this one instead of showing a silhouette.</div></div>
     <div class="pills" id="fallbackPills"></div>
   </div>
+  <div class="setrow">
+    <div class="lab">Attribution<div class="sub" id="libCredits">Who made each library's illustrations, and under what terms.</div></div>
+  </div>
 </div>
 
 <div class="card">
@@ -180,7 +183,7 @@
 </style>
 
 <script src="app.js"></script>
-<script>mountViewToggle(null);</script>
+<script>mountViewToggle(null, { after: document.querySelector("a.back") });</script>
 <script>
 let PEOPLE = [];   // person ids, from /api/config
 let LABEL = {};    // id -> display name
@@ -296,6 +299,28 @@ function buildLibraryUI(libs, current, fallback) {
   fb.appendChild(none);
   markPills(pills, "lib", current);
   markPills(fb, "fallback", fallback || "");
+
+  // Attribution for every installed library, from its library.json.
+  const cred = document.getElementById("libCredits");
+  cred.innerHTML = "";
+  for (const l of libs) {
+    const p = document.createElement("div");
+    p.style.marginTop = "6px";
+    const name = document.createElement("b"); name.textContent = l.name;
+    p.appendChild(name);
+    if (l.author) p.append(` — ${l.author}`);
+    if (l.license) {
+      p.append(", ");
+      if (l.licenseUrl) {
+        const a = document.createElement("a"); a.href = l.licenseUrl; a.target = "_blank"; a.rel = "noopener";
+        a.textContent = l.license; a.style.color = "inherit"; p.appendChild(a);
+      } else p.append(l.license);
+    }
+    if (l.source) p.append(`. ${l.source}.`);
+    p.append(` ${l.count} species.`);
+    cred.appendChild(p);
+  }
+  if (!libs.length) cred.textContent = "No image libraries installed.";
 
   // The uploader saves into a library of its own choosing — the preferred one
   // unless you pick another (or make a new, empty one for your own pictures).

@@ -201,7 +201,7 @@
           justify-content: center; border: 1px solid var(--paper-edge);
           border-radius: 5px; overflow: hidden; }
   .hero img { max-width: 100%; max-height: 100%; object-fit: contain; }
-  .poserow { display: flex; gap: 6px; margin-top: 8px; align-items: center; }
+  .poserow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
   .poserow .len { flex: 1; text-align: right; font-family: var(--hand);
                   font-size: 17px; color: var(--ink-soft); }
   .needline { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--paper-edge);
@@ -308,6 +308,9 @@
                   margin-top: 5px; text-wrap: pretty; }
 
   .photogrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; }
+  /* Dark map: invert OSM's light tiles, then spin hue back so water stays
+     blue-ish and parks green-ish rather than orange and magenta. */
+  html.dark .leaflet-tile { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.6); }
   .phototile { aspect-ratio: 4/3; border-radius: 4px; border: 1px solid var(--paper-edge);
                overflow: hidden; }
   .phototile img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -363,6 +366,7 @@
                  font-family: var(--mono); font-size: 10px; letter-spacing: .06em; }
   .pagerbtn.up.solo { flex: 1; border-left: 0; border-right: 0; }
 
+  footer:empty { display: none; }
   footer { max-width: 1160px; margin: 0 auto; padding: 20px 14px 26px;
            border-top: 1px solid var(--paper-edge); font-size: 10.5px; line-height: 1.65;
            color: var(--ink-soft); text-wrap: pretty; }
@@ -384,28 +388,7 @@
 </header>
 <div id="error" style="display:none;"></div>
 <main id="view"></main>
-<footer id="credits">
-  Illustrations: Japanese Woodblock © Teddy Warner
-  (<a href="https://github.com/Twarner491/AvianVisitors" target="_blank" rel="noopener">AvianVisitors</a>,
-  <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC&nbsp;BY-NC-SA&nbsp;4.0</a>);
-  uploaded images © their contributors. Per-bird credit on each species page.
-</footer>
-<script>
-// The footer names every image library actually installed, from library.json.
-fetch("/api/libraries").then((r) => r.json()).then((d) => {
-  const libs = (d.libraries || []).filter((l) => l.count > 0);
-  if (!libs.length) return;
-  const esc = (s) => String(s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const parts = libs.map((l) => {
-    const lic = l.licenseUrl ? `<a href="${esc(l.licenseUrl)}" target="_blank" rel="noopener">${esc(l.license)}</a>` : esc(l.license);
-    const by = l.author ? ` — ${esc(l.author)}` : "";
-    const mark = d.library === l.id ? "" : d.fallback_library === l.id ? " (fills gaps)" : " (not in use)";
-    return `<b>${esc(l.name)}</b>${by}${lic ? ", " + lic : ""}${mark}`;
-  });
-  document.getElementById("credits").innerHTML =
-    "Illustrations: " + parts.join(" · ") + ". Uploaded images © their contributors. Per-bird credit on each species page.";
-}).catch(() => {});
-</script>
+<!-- Illustration attribution lives on the settings page, under Illustrations. -->
 <div id="pager"><div class="inner" id="pagerInner"></div></div>
 
 <script src="app.js"></script>
@@ -475,6 +458,7 @@ const S = {
   plates: false,     // contents: show the plates-to-redo list
   q: "",
   pose: "perched",
+  art: "",            // library id of the version shown on the plate; "" = the board's pick
   kind: "Marks",
   quiz: null,
 };
@@ -521,9 +505,17 @@ const scalePx = (len) => Math.max(20, Math.min(140, 18 + len * 2.05));
 const needers = (r) => peopleOf(CFG).map((p, i) => ({ p, i })).filter(x => needsFor(r, x.p.id));
 const daysAgo = (iso) => { const d = parseISO(iso); return d ? Math.max(0, Math.round((Date.now() - d) / 864e5)) : null; };
 
-function plateImg(r, size, pose) {
+// Every library's version of a bird comes back in r.art (the board's pick
+// first); `lib` selects one, "" means the board's pick.
+function artOf(r, lib) {
+  const all = r.art || [];
+  return (lib && all.find(a => a.library === lib)) || all[0] || null;
+}
+function plateImg(r, size, pose, lib) {
   const img = el("img");
-  img.src = (pose === "flight" && r.imgFlight) ? r.imgFlight : r.img;
+  const a = artOf(r, lib);
+  const perched = a ? a.img : r.img, flight = a ? a.imgFlight : r.imgFlight;
+  img.src = (pose === "flight" && flight) ? flight : perched;
   img.alt = r.comName + (r.hasArt ? "" : " (silhouette)");
   img.onerror = () => { img.onerror = null; img.src = "/images/placeholder.svg"; };
   if (size) { img.style.width = size + "px"; img.style.height = size + "px"; }
@@ -630,7 +622,7 @@ function upLevel() {
 }
 
 const openSpecies = (s) => nav({ view: "species", spId: s.speciesCode, famKey: s._fam.key,
-                                 oi: s._order.oi, tab: "about", pose: "perched", q: "" });
+                                 oi: s._order.oi, tab: "about", pose: "perched", art: "", q: "" });
 const openFamily = (f) => nav({ view: "family", famKey: f.key, oi: f.order.oi });
 const openOrder = (o) => nav({ view: "order", oi: o.oi, famPick: null });
 
@@ -815,18 +807,38 @@ function renderContentsBody(body) {
 }
 
 // Plates flagged for re-render: the artist's working list, in taxonomic order.
+// Plate flags name one version of a bird's art: "<library>:<pose>".
+const flagKey = (lib, pose) => lib + ":" + pose;
+const flagIsSet = (s, lib, pose) => (s.plateFlags || []).includes(flagKey(lib, pose));
+function toggleFlag(s, lib, pose) {
+  const key = flagKey(lib, pose), was = (s.plateFlags || []).slice();
+  const on = !flagIsSet(s, lib, pose);
+  s.plateFlags = on ? was.concat(key) : was.filter(k => k !== key);
+  s.plateFlag = s.plateFlags.length > 0;
+  getJSON("/api/plate-flags", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ code: s.speciesCode, library: lib, pose, flagged: on }) })
+    .catch(() => { s.plateFlags = was; s.plateFlag = was.length > 0; render(); });
+  render();
+}
+function libName(id) { const a = (FLAT.flatMap(s => s.art || [])).find(a => a.library === id); return a ? a.libraryName : id; }
+
 function renderPlatesView(body, flagged) {
   const box = el("div", "fadein"); box.style.padding = "8px 0 26px";
+  // One row per flagged version, so a bird with both plates marked lists twice.
+  const items = flagged.flatMap(s => (s.plateFlags || []).map(k => ({ s, lib: k.split(":")[0], pose: k.split(":")[1] || "perched" })));
   box.appendChild(el("div", "wholine",
-    flagged.length ? flagged.length + " plate" + (flagged.length === 1 ? "" : "s") + " marked for re-render"
-                   : "Nothing marked — flag a plate from its species page."));
-  for (const s of flagged) {
-    const row = btn("resultrow", "", () => openSpecies(s));
+    items.length ? items.length + " plate" + (items.length === 1 ? "" : "s") + " marked for re-render"
+                 : "Nothing marked — flag a plate from its species page."));
+  for (const { s, lib, pose } of items) {
+    const row = btn("resultrow", "", () => nav({ view: "species", spId: s.speciesCode, famKey: s._fam.key,
+                                                oi: s._order.oi, tab: "about", pose, art: lib, q: "" }));
     const body2 = el("span"); body2.style.flex = "1"; body2.style.minWidth = "0";
+    const has = artOf(s, lib);
     body2.append(el("span", "nm", s.comName),
-                 el("span", "path", s._order.name + " › " + s._fam.name +
-                    (s.hasArt ? "" : " · no art yet, silhouette")));
-    row.append(plateImg(s, 38), body2, el("span", "chev", "›"));
+                 el("span", "path", s._order.name + " › " + s._fam.name + " · " + libName(lib) +
+                    ", " + (pose === "flight" ? "in flight" : "perched") +
+                    (has ? "" : " · no art in that library, silhouette")));
+    row.append(plateImg(s, 38, pose, lib), body2, el("span", "chev", "›"));
     box.appendChild(row);
   }
   body.appendChild(box);
@@ -969,12 +981,21 @@ function renderSpecies(root) {
   // -- left column --
   const left = el("div", "heroCol");
   const hero = el("div", "hero");
-  const heroImg = plateImg(s, 0, S.pose);
+  const shown = artOf(s, S.art);
+  const heroImg = plateImg(s, 0, S.pose, S.art);
   hero.appendChild(heroImg);
   left.appendChild(hero);
   const poses = el("div", "poserow");
-  poses.appendChild(btn("pill" + (S.pose === "perched" ? " on" : ""), "Perched", () => nav({ pose: "perched" }, false)));
-  if (s.imgFlight) {
+  // One pill per library that has this bird, then the poses of the one shown.
+  if ((s.art || []).length > 1) {
+    s.art.forEach(a => {
+      const on = shown && a.library === shown.library;
+      poses.appendChild(btn("pill" + (on ? " on" : ""), a.libraryName,
+        () => nav({ art: a.library, pose: "perched" }, false)));
+    });
+  }
+  if (shown && shown.imgFlight) {
+    poses.appendChild(btn("pill" + (S.pose === "perched" ? " on" : ""), "Perched", () => nav({ pose: "perched" }, false)));
     poses.appendChild(btn("pill" + (S.pose === "flight" ? " on" : ""), "In flight", () => nav({ pose: "flight" }, false)));
   }
   poses.appendChild(el("span", "len", lenL(s.lengthIn) + " long"));
@@ -992,16 +1013,20 @@ function renderSpecies(root) {
 
   // Working note for the artist: flag a plate for re-rendering. The flagged
   // set is listed from the contents page.
-  const flagRow = el("div"); flagRow.style.marginTop = "10px";
-  flagRow.appendChild(btn("pill" + (s.plateFlag ? " on" : ""),
-    s.plateFlag ? "✍ plate marked for re-render" : "✍ plate needs work", () => {
-      s.plateFlag = !s.plateFlag;
-      getJSON("/api/plate-flags", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: s.speciesCode, flagged: s.plateFlag }) })
-        .catch(() => { s.plateFlag = !s.plateFlag; render(); });
-      render();
-    }));
-  left.appendChild(flagRow);
+  // The flag is for the version on the plate right now — this library, this
+  // pose — so "needs work" always says which picture it means.
+  if (shown) {
+    const pose = (S.pose === "flight" && shown.imgFlight) ? "flight" : "perched";
+    const flagRow = el("div"); flagRow.style.marginTop = "10px";
+    const marked = flagIsSet(s, shown.library, pose);
+    // Short: the pills above already say which library and pose this is.
+    const b = btn("pill" + (marked ? " on" : ""), marked ? "✍ flagged" : "✍ flag plate",
+      () => toggleFlag(s, shown.library, pose));
+    b.title = (marked ? "Flagged for re-render: " : "Flag for re-render: ") + shown.libraryName +
+      (shown.imgFlight ? ", " + (pose === "flight" ? "in flight" : "perched") : "");
+    flagRow.appendChild(b);
+    left.appendChild(flagRow);
+  }
 
   // -- right column --
   const right = el("div"); right.style.minWidth = "0";
@@ -1100,12 +1125,6 @@ function renderAbout(panel, s) {
   });
   panel.appendChild(rec);
 
-  if (s.credit && (s.credit.author || s.credit.license)) {
-    const cr = el("p", "", "Illustration © " + (s.credit.author || "") +
-      (s.credit.license ? " · " + s.credit.license : ""));
-    cr.style.fontSize = "11px"; cr.style.color = "var(--ink-soft)"; cr.style.marginTop = "12px";
-    panel.appendChild(cr);
-  }
 
   const links = el("div", "linkrow");
   [[wikiUrl(s.sciName), "Wikipedia ↗"], [ebirdUrl(s.speciesCode), "eBird ↗"], [aabUrl(s.comName), "All About Birds ↗"]]
@@ -1427,11 +1446,11 @@ function renderWhereTab(panel, s) {
       // The panel isn't in the document yet when this tab renders, so hand
       // Leaflet the element itself rather than an id lookup.
       whereMap = L.map(mapDiv, { attributionControl: false });
-      const dark = document.documentElement.classList.contains("dark");
-      const tiles = dark
-        ? { url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png", subdomains: "abcd", maxZoom: 20 }
-        : { url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", subdomains: "abc", maxZoom: 19 };
-      L.tileLayer(tiles.url, { subdomains: tiles.subdomains, maxZoom: tiles.maxZoom }).addTo(whereMap);
+      // One keyless source for both themes. CARTO's dark basemap now stamps
+      // "API key required" on every tile, so dark mode takes the same
+      // OpenStreetMap tiles and inverts them in CSS (html.dark .leaflet-tile).
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+                  { subdomains: "abc", maxZoom: 19 }).addTo(whereMap);
       const pts = [];
       // The bird's own last-seen spot — for life birds seen far from home,
       // this is often the only pin the map has.
@@ -1546,12 +1565,12 @@ function renderStudy(root) {
     }));
     btns.appendChild(btn("pill", "Open the page", () => { if (t) openSpecies(t); }));
     if (t) {
-      btns.appendChild(btn("pill" + (t.plateFlag ? " on" : ""),
-        t.plateFlag ? "✍ illustration flagged" : "✍ flag illustration", () => {
-          t.plateFlag = !t.plateFlag;
-          getJSON("/api/plate-flags", { method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ code: t.speciesCode, flagged: t.plateFlag }) })
-            .catch(() => { t.plateFlag = !t.plateFlag; render(); });
+      // The quiz shows the board's pick; flag that version in the pose shown.
+      const qa = artOf(t, ""), qlib = qa ? qa.library : "woodblock";
+      const qpose = (q.pose === "flight" && qa && qa.imgFlight) ? "flight" : "perched";
+      btns.appendChild(btn("pill" + (flagIsSet(t, qlib, qpose) ? " on" : ""),
+        flagIsSet(t, qlib, qpose) ? "✍ illustration flagged" : "✍ flag illustration", () => {
+          toggleFlag(t, qlib, qpose);
           render();
         }));
     }
@@ -1623,7 +1642,7 @@ function render() {
 }
 
 /* ============================== wiring ================================== */
-mountViewToggle("atlas");
+mountViewToggle("atlas", { before: document.getElementById("needsBtn") });
 document.getElementById("backBtn").addEventListener("click", upLevel);
 document.getElementById("needsBtn").addEventListener("click", () => nav({ needs: !S.needs }, false));
 document.getElementById("themeBtn").addEventListener("click", () => {
@@ -1634,9 +1653,28 @@ document.getElementById("themeBtn").addEventListener("click", () => {
   render();
 });
 
+// A kiosk tab lives for days. When it comes back into view — after the ⚙
+// page changed the image library, say — re-pull the rows so the plates and
+// their credits match what the server now resolves, rather than the art that
+// was current when the tab was first opened.
+let lastRowsJSON = "";
+async function refreshRows() {
+  try {
+    const [c, rows] = await Promise.all([getJSON("/api/config"), getJSON("/api/atlas")]);
+    const j = JSON.stringify(rows);
+    if (j === lastRowsJSON && c.library === CFG.library && c.fallback_library === CFG.fallback_library) return;
+    lastRowsJSON = j;
+    CFG = c; ROWS = rows;
+    buildTaxonomy();
+    render();
+  } catch (e) {}
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshRows(); });
+window.addEventListener("pageshow", (e) => { if (e.persisted) refreshRows(); });
+
 Promise.all([
   getJSON("/api/config").then(c => { CFG = c; applyTheme(c.theme); }).catch(() => { CFG = { people: [] }; }),
-  getJSON("/api/atlas").then(rows => { ROWS = rows; }),
+  getJSON("/api/atlas").then(rows => { ROWS = rows; lastRowsJSON = JSON.stringify(rows); }),
 ]).then(() => {
   buildTaxonomy();
   try { history.replaceState(snapshot(), ""); } catch (e) {}

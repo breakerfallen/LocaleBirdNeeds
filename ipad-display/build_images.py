@@ -24,6 +24,10 @@ Three providers (set "image_provider" in config.json, or let it auto-pick):
   - openai        — "openai_api_key"; gpt-image-1 with a real transparent
     background (cleanest float on the paper). A few cents per image.
   - gemini        — "gemini_api_key"; Imagen 3. A few cents per image.
+  - local         — Stable Diffusion XL on this Mac's GPU, no key, no network
+    after a one-time ~7 GB model download. Needs the venv in .venv-sd
+    (see sd_local.py); set "image_provider": "local". About a minute per
+    image on Apple Silicon. Cream background like pollinations.
 Existing files are skipped so the set stays small.
 """
 import base64
@@ -54,7 +58,7 @@ def load_cfg():
     if not provider:
         # Prefer a real transparent background if a paid key exists; else free.
         provider = "openai" if openai_key else ("gemini" if gemini_key else "pollinations")
-    return provider, openai_key, gemini_key, c.get("port", 8080)
+    return provider, openai_key, gemini_key, c.get("port", 8080), c
 
 
 # Short, correct field-mark notes fed into the prompt to keep Flux honest about
@@ -92,6 +96,19 @@ def prompt_for(common, sci, pose):
         f"color, and markings match {common} field references.{marks_line} "
         f"{pose_clause}"
     )
+
+
+def prompt_for_sd(common, sci, pose):
+    """Short form of prompt_for() for Stable Diffusion, whose CLIP encoder keeps
+    only the first ~77 tokens; the exclusions live in sd_local.py's negative
+    prompt instead. Field marks come first so they survive the cut."""
+    marks = FIELD_MARKS.get(" ".join((sci or "").lower().split()[:2]), "")
+    pose_clause = "perched, wings folded" if pose == "perched" else "in flight, wings spread wide"
+    return (f"Edo-period Japanese kacho-e woodblock print of a single {common} ({sci}), "
+            f"{pose_clause}, {marks + ' ' if marks else ''}"
+            "flat color zones, bold sumi ink outlines, soft watercolor wash, "
+            "earthy umber ochre indigo palette, isolated on plain empty warm cream paper, "
+            "bird fills the frame, nothing else")
 
 
 def _slug(sci):
@@ -139,6 +156,45 @@ def gen_gemini(prompt, key):
     return base64.b64decode(data["predictions"][0]["bytesBase64Encoded"])
 
 
+class LocalSD:
+    """Stable Diffusion XL in sd_local.py, run under the .venv-sd interpreter as
+    a worker so the model is loaded once for the whole run. Call like the other
+    generators: gen(prompt, key) -> PNG bytes."""
+
+    def __init__(self, python=None):
+        import subprocess
+        self.python = python or os.path.join(ROOT, ".venv-sd", "bin", "python")
+        if not os.path.exists(self.python):
+            raise RuntimeError(f"no interpreter at {self.python}; create it with\n"
+                               "  python3 -m venv .venv-sd && .venv-sd/bin/pip install torch diffusers transformers accelerate safetensors Pillow")
+        print("  loading Stable Diffusion XL (first image takes a while)…", flush=True)
+        self.proc = subprocess.Popen(
+            [self.python, os.path.join(ROOT, "sd_local.py"), "--worker"],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=sys.stderr, text=True)
+        line = self.proc.stdout.readline().strip()
+        if line != "ready":
+            raise RuntimeError(f"worker did not start: {line!r}")
+
+    def __call__(self, prompt, _key):
+        import tempfile
+        out = os.path.join(tempfile.gettempdir(), f"sd_{os.getpid()}.png")
+        self.proc.stdin.write(json.dumps({"prompt": prompt, "out": out}) + "\n")
+        self.proc.stdin.flush()
+        line = self.proc.stdout.readline().strip()
+        if not line.startswith("ok "):
+            raise RuntimeError(line or "worker exited")
+        with open(out, "rb") as f:
+            data = f.read()
+        os.remove(out)
+        return data
+
+    def close(self):
+        try:
+            self.proc.stdin.close(); self.proc.wait(timeout=30)
+        except Exception:
+            self.proc.kill()
+
+
 def gen_pollinations(prompt, _key):
     # Free, no key. GET returns the image bytes directly.
     url = ("https://image.pollinations.ai/prompt/" + urllib.parse.quote(prompt) +
@@ -151,7 +207,9 @@ def gen_pollinations(prompt, _key):
 def nearby(port):
     try:
         with urllib.request.urlopen(f"http://localhost:{port}/api/nearby", timeout=30) as r:
-            return json.loads(r.read().decode())
+            data = json.loads(r.read().decode())
+        # The endpoint used to return a bare list; it now wraps it as {"obs": [...]}.
+        return data.get("obs", []) if isinstance(data, dict) else data
     except Exception as e:
         print(f"Couldn't reach the running server ({e}). Start server.py first, "
               f"or pass explicit eBird codes.")
@@ -162,6 +220,14 @@ def targets(argv, port):
     codes = [a for a in argv if not a.startswith("-")]
     nb = {o["speciesCode"]: (o["comName"], o["sciName"]) for o in nearby(port)}
     if codes:
+        # Explicit codes may not be nearby right now: fall back to the atlas
+        # registry of everything ever recorded here for the names.
+        try:
+            with open(os.path.join(ROOT, "data", "atlas.json")) as f:
+                for c, o in json.load(f).items():
+                    nb.setdefault(c, (o.get("comName", c), o.get("sciName", "")))
+        except Exception:
+            pass
         return [(c, *nb.get(c, (c, ""))) for c in codes]
     return [(c, cn, sn) for c, (cn, sn) in nb.items()]
 
@@ -186,18 +252,24 @@ def main():
     perched_only = "--perched-only" in argv
     library = pick_library(argv)
     IMAGES_DIR = os.path.join(ROOT, "images", library)
-    provider, openai_key, gemini_key, port = load_cfg()
+    provider, openai_key, gemini_key, port, cfg = load_cfg()
 
-    GENERATORS = {"openai": gen_openai, "gemini": gen_gemini, "pollinations": gen_pollinations}
+    GENERATORS = {"openai": gen_openai, "gemini": gen_gemini, "pollinations": gen_pollinations,
+                  "local": None}  # local is constructed below (it loads a model)
     if provider == "openai" and not openai_key:
         print("image_provider is openai but no openai_api_key set."); return
     if provider == "gemini" and not gemini_key:
         print("image_provider is gemini but no gemini_api_key set."); return
     if provider not in GENERATORS:
-        print(f"Unknown image_provider '{provider}'. Use pollinations, openai, or gemini."); return
+        print(f"Unknown image_provider '{provider}'. Use pollinations, openai, gemini, or local."); return
 
     key = {"openai": openai_key, "gemini": gemini_key}.get(provider, "")
     gen = GENERATORS[provider]
+    if provider == "local":
+        try:
+            gen = LocalSD(cfg.get("sd_python"))
+        except Exception as e:
+            print(f"Couldn't start the local Stable Diffusion worker: {e}"); return
     throttle = 15 if provider == "pollinations" else 0  # anon rate limit
     poses = ["perched"] if perched_only else list(POSES)
 
@@ -218,7 +290,8 @@ def main():
             out = os.path.join(IMAGES_DIR, f"{code}_{pose}.png")
             try:
                 print(f"  {common} — {pose}…")
-                data = gen(prompt_for(common, sci, pose), key)
+                mk = prompt_for_sd if provider == "local" else prompt_for
+                data = gen(mk(common, sci, pose), key)
                 with open(out, "wb") as f:
                     f.write(data)
                 made += 1
@@ -227,6 +300,8 @@ def main():
             except Exception as e:
                 print(f"    failed: {e}")
                 failed += 1
+    if hasattr(gen, "close"):
+        gen.close()
     print(f"\nDone. {made} generated, {skipped} already existed, {failed} failed.")
 
 

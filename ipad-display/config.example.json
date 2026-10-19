@@ -20,6 +20,7 @@
 
   "_images": "Only used by the OPTIONAL build_images.py pre-build step; the running app never calls an image service. Leave blank to use silhouettes or the free pollinations provider.",
   "image_provider": "",
+  "_image_provider_comment": "pollinations (free), openai, gemini, or local (Stable Diffusion XL on this Mac via .venv-sd — see sd_local.py; optional sd_python overrides the interpreter path)",
   "openai_api_key": "",
   "gemini_api_key": ""
 }
