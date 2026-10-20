@@ -114,6 +114,11 @@
 "lengthIn": 6.5,
 "shape": "songbird"
 },
+"anthus spragueii": {
+"common": "Sprague's Pipit",
+"lengthIn": 6.5,
+"shape": "songbird"
+},
 "antigone canadensis": {
 "common": "Sandhill Crane",
 "lengthIn": 46,
@@ -327,6 +332,11 @@
 "calamospiza melanocorys": {
 "common": "Lark Bunting",
 "lengthIn": 7,
+"shape": "songbird"
+},
+"calcarius lapponicus": {
+"common": "Lapland Longspur",
+"lengthIn": 6.25,
 "shape": "songbird"
 },
 "calcarius ornatus": {
@@ -899,6 +909,11 @@
 "lengthIn": 26,
 "shape": "gull"
 },
+"larus glaucoides": {
+"common": "Iceland Gull",
+"lengthIn": 22,
+"shape": "gull"
+},
 "larus heermanni": {
 "common": "Heermann's Gull",
 "lengthIn": 19,
@@ -1028,6 +1043,11 @@
 "common": "Lewis's Woodpecker",
 "lengthIn": 10.75,
 "shape": "woodpecker"
+},
+"melanitta perspicillata": {
+"common": "Surf Scoter",
+"lengthIn": 20,
+"shape": "waterfowl"
 },
 "meleagris gallopavo": {
 "common": "Wild Turkey",
@@ -1509,6 +1529,11 @@
 "lengthIn": 5.5,
 "shape": "songbird"
 },
+"setophaga fusca": {
+"common": "Blackburnian Warbler",
+"lengthIn": 5,
+"shape": "songbird"
+},
 "setophaga magnolia": {
 "common": "Magnolia Warbler",
 "lengthIn": 5,
@@ -1777,6 +1802,11 @@
 "troglodytes aedon": {
 "common": "House Wren",
 "lengthIn": 4.75,
+"shape": "songbird"
+},
+"troglodytes hiemalis": {
+"common": "Winter Wren",
+"lengthIn": 4,
 "shape": "songbird"
 },
 "troglodytes pacificus": {
