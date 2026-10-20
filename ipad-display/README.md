@@ -348,13 +348,43 @@ python3 build_images.py --perched-only # skip the in-flight pose (half the work)
 
 Pick a provider (set `"image_provider"` in `config.json`, or let it auto-pick):
 
-- **`pollinations`** — **free, no key, no signup** (default when no key is set).
-  Uses the Flux model. Anonymous use is rate-limited to ~1 image / 15 s, so the
-  script throttles itself and a full nearby set takes a few minutes. Because Flux
-  can't do transparency, birds sit on a paper-matched tile rather than floating.
+- **`pollinations`** — was free with no key (and is still the default when no
+  key is set), but as of October 2026 anonymous requests come back
+  `402 Payment Required`, and the odd image that does get through carries a
+  watermark. Treat it as retired unless that changes; use `local` instead.
+  Uses the Flux model; birds sit on a paper-matched tile rather than floating.
 - **`openai`** — `"openai_api_key"`; gpt-image-1 with a true transparent
   background (cleanest float on the paper). A few cents per image.
 - **`gemini`** — `"gemini_api_key"` + `"image_provider": "gemini"`; Imagen 3.
+- **`local`** — Stable Diffusion XL running on this Mac's GPU, no key and no
+  network once the model is cached. One-time setup (about 10 GB of downloads):
+
+  ```
+  python3 -m venv .venv-sd
+  .venv-sd/bin/pip install torch diffusers transformers accelerate safetensors Pillow "rembg[cpu]"
+  .venv-sd/bin/python sd_local.py --download
+  ```
+  then set `"image_provider": "local"`. About a minute per image on Apple
+  Silicon. Each bird is cut out of its painted paper and cropped tight, so the
+  files are transparent like the woodblock set. Two honest limits of the base
+  model: it often leaves a branch under the feet (like the Audubon plates), and
+  it will not open the wings for the flight pose in this style, so use
+  `--perched-only` and review the results under ⚙ → Bird images, where a bad
+  one is a tap to delete. Field marks for a species go in `FIELD_MARKS` in
+  `build_images.py`; a name the model misreads (Pinyon Jay comes out as a Blue
+  Jay) gets a descriptive stand-in in `SD_NAME`.
+
+  **Better: give it a photo.** The base model invents plumage for birds it
+  doesn't know and ignores "no crest" or "in flight". Drop a reference photo
+  at `data/refs/<ebird-code>.jpg` (Wikimedia Commons has CC0/CC BY shots of
+  nearly everything; note the source in `data/refs/SOURCES.txt`) and the
+  script restyles that photo instead: the bird is cut out of the photo, set on
+  cream paper, and redrawn as a woodblock at strength 0.8, so pose and field
+  marks come from the photo and only the rendering is invented. This is what
+  finally produced a correct Pinyon Jay. The flight pose works the same way
+  from `data/refs/<ebird-code>_flight.jpg` and is only attempted when that
+  photo exists. One-offs:
+  `.venv-sd/bin/python sd_local.py --prompt "..." --init photo.jpg --strength 0.8 --out x.png`.
 
 It saves PNGs into `images/` and never regenerates them. The running app only
 *reads* those files, so it still makes no calls except eBird. Skip this entirely

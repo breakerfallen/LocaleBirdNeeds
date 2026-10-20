@@ -1,0 +1,31 @@
+pinjay: Wikimedia Commons, 'Gymnorhinus cyanocephalus, El Morro NM, Cibola Co., New Mexico 1.jpg', CC0
+norshr4: Wikimedia Commons, 'Lanius borealis 253272326.jpg', CC0
+mexduc: Wikimedia Commons, '029 - MEXICAN MALLARD (1-21-2017) male, patagonia lake, santa cruz co, az -01 (32360928371).jpg', CC0
+rorpar: Wikimedia Commons, 'Rose-ringed parakeet (51758831078).jpg', CC BY 2.0
+elfowl: Wikimedia Commons, 'ElfOwl (2) (50614313118).jpg', Public domain
+lbbgul: Wikimedia Commons, 'Larus fuscus intermedius IthacaNY.jpg', CC BY 2.0
+casfin: Wikimedia Commons, 'Carpodacus cassinii1.jpg', Public domain
+chclon: Wikimedia Commons, 'Chestnut-collared Longspur (male), Scott Somershoe (49717211526).jpg', Public domain
+mcclon: Wikimedia Commons, 'McCown's Longspur (male), Scott Somershoe (49716670938).jpg', Public domain
+sprpip: Wikimedia Commons, 'Anthus spragueii, Harlingen, Texas 2.jpg', CC BY 2.0
+plsvir: Wikimedia Commons, 'Plumbeous vireo (South Dakota).jpg', CC0
+nstspa: Wikimedia Commons, 'Nelson's Sparrow (52527821991).jpg', CC BY 2.0
+labwoo: Wikimedia Commons, 'Dryobates scalaris 532131322.jpg', CC BY 4.0
+rensap: Wikimedia Commons, 'Red-naped Sapsucker (33214043974).jpg', CC BY 2.0
+coukin: Wikimedia Commons, 'Couch's kingbird hugh ramsey park 4.9.23 DSC 9924-topaz-denoiseraw.jpg', CC BY 2.0
+virwar: Wikimedia Commons, 'Virginia's Warbler - Paradise Rd - AZ - 2015-08-02at11-08-00 (20124028604).jpg', CC BY 2.0
+lbbgul_flight: Wikimedia Commons, 'Larus fuscus - adult in flight - Stockholm.jpg', Public domain
+rorpar_flight: Wikimedia Commons, 'Periquito-de-colar, periquito-rabijunco, Rose-ringed parakeet (54239790360).jpg', CC BY 2.0
+pinjay_flight: Wikimedia Commons, 'Gymnorhinus cyanocephalus, Carson City, Nevada 1.jpg', CC BY 2.0
+mexduc_flight: iNaturalist observation https://www.inaturalist.org/observations/93608619, photo https://inaturalist-open-data.s3.amazonaws.com/photos/155168204/original.jpg (all rights reserved unless noted; personal-use style reference)
+coukin_flight: iNaturalist observation https://www.inaturalist.org/observations/9541646, photo https://inaturalist-open-data.s3.amazonaws.com/photos/13015832/original.jpg (all rights reserved unless noted; personal-use style reference)
+chclon_flight: iNaturalist observation https://www.inaturalist.org/observations/35176307, photo https://inaturalist-open-data.s3.amazonaws.com/photos/55766340/original.jpg (all rights reserved unless noted; personal-use style reference)
+rensap_flight: iNaturalist observation https://www.inaturalist.org/observations/164215919, photo https://inaturalist-open-data.s3.amazonaws.com/photos/284109703/original.jpeg (all rights reserved unless noted; personal-use style reference)
+virwar_flight: iNaturalist observation https://www.inaturalist.org/observations/254758239, photo https://static.inaturalist.org/photos/456393076/original.jpeg (all rights reserved unless noted; personal-use style reference)
+sprpip_flight: iNaturalist observation https://www.inaturalist.org/observations/8874348, photo https://inaturalist-open-data.s3.amazonaws.com/photos/11932981/original.jpg (all rights reserved unless noted; personal-use style reference)
+nstspa_flight: iNaturalist observation https://www.inaturalist.org/observations/405967275, photo https://static.inaturalist.org/photos/745778469/original.jpg (all rights reserved unless noted; personal-use style reference)
+labwoo_flight: iNaturalist observation https://www.inaturalist.org/observations/5807181, photo https://inaturalist-open-data.s3.amazonaws.com/photos/7219338/original.jpg (all rights reserved unless noted; personal-use style reference)
+casfin_flight: iNaturalist observation https://www.inaturalist.org/observations/224545384, photo https://inaturalist-open-data.s3.amazonaws.com/photos/397994186/original.jpg (all rights reserved unless noted; personal-use style reference)
+mcclon_flight: iNaturalist observation https://www.inaturalist.org/observations/4671573, photo https://inaturalist-open-data.s3.amazonaws.com/photos/5658875/original.jpg (all rights reserved unless noted; personal-use style reference)
+norshr4_flight: iNaturalist observation https://www.inaturalist.org/observations/68750090, photo https://inaturalist-open-data.s3.amazonaws.com/photos/111402760/original.jpg (all rights reserved unless noted; personal-use style reference)
+mcclon_flight: photo supplied by Kathryn in chat (replaces the iNaturalist pick)

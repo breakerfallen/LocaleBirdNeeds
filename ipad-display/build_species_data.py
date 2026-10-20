@@ -476,6 +476,13 @@ SPECIES = {
     "piranga olivacea":          ("Scarlet Tanager", 7, "songbird"),
     "rhynchophanes mccownii":    ("Thick-billed Longspur", 6, "songbird"),
     "empidonax flaviventris":    ("Yellow-bellied Flycatcher", 5.5, "songbird"),
+    # Oct 2026 audit: recorded here but drawing at the 8" default.
+    "setophaga fusca":           ("Blackburnian Warbler", 5, "songbird"),
+    "larus glaucoides":          ("Iceland Gull", 22, "gull"),
+    "calcarius lapponicus":      ("Lapland Longspur", 6.25, "songbird"),
+    "anthus spragueii":          ("Sprague's Pipit", 6.5, "songbird"),
+    "melanitta perspicillata":   ("Surf Scoter", 20, "waterfowl"),
+    "troglodytes hiemalis":      ("Winter Wren", 4, "songbird"),
 }
 
 

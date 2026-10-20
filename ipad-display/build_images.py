@@ -68,10 +68,27 @@ def load_cfg():
 FIELD_MARKS = {
     "dolichonyx oryzivorus": "Breeding male: mostly BLACK face and underparts, a large STRAW-YELLOW/buff patch across the back of the head and nape, white scapulars and white rump. Sparrow-sized, short conical finch bill.",
     "chlidonias niger": "Breeding: jet-black head and underparts, slate-gray back and wings, white undertail. Slender pointed black bill, short slightly forked tail. A small marsh tern.",
-    "psiloscops flammeolus": "A very small gray screech-owl with DARK eyes (not yellow), delicate rufous-and-gray bark-like facial pattern, tiny ear tufts.",
+    "psiloscops flammeolus": "A very small gray screech-owl with DARK brown eyes, delicate rufous-and-gray bark-like facial pattern, tiny ear tufts.",
     "calidris fuscicollis": "A small sandpiper (peep), long wings reaching past the tail, finely streaked brownish breast, rusty edges on crown and back, a WHITE rump band, thin straight black bill.",
     "spiza americana": "Male: gray head with a yellow eyebrow and yellow breast, a BLACK V-bib on the throat, chestnut shoulder patch, stout pale bill — like a tiny meadowlark.",
     "empidonax minimus": "A tiny olive-gray flycatcher with a bold white eyering, two white wingbars, pale throat, short bill; upright posture.",
+    # The 16 Front Range species neither bundled set covers.
+    "tyrannus couchii": "A large flycatcher: pale gray head, white throat, bright yellow belly, olive back, dark notched tail, heavy black bill.",
+    "larus fuscus": "A large gull with a slate-gray (dark charcoal) back and wings, white head and underparts, yellow legs, yellow bill with a red spot.",
+    "haemorhous cassinii": "A streaky brown finch; male with a bright rosy-red peaked crown, pink-washed face and breast, white belly, stout conical bill.",
+    "calcarius ornatus": "Breeding male: black belly and breast, chestnut nape, pale buff face and throat, short tail with white sides; a sparrow-sized ground bird.",
+    "rhynchophanes mccownii": "A pale gray-brown sparrow-like bird with a black crown and black chest crescent, chestnut shoulder patch, thick pale bill, mostly white tail.",
+    "lanius borealis": "A robin-sized gray bird with a narrow black mask, black wings with a white patch, black tail with white edges, pale barred breast, hooked bill.",
+    "gymnorhinus cyanocephalus": "A uniformly dusty blue jay with a smooth round crestless head, short tail, long straight black bill, paler streaked throat.",
+    "sphyrapicus nuchalis": "A woodpecker with red crown, red throat and a red nape patch, black-and-white striped face, long white wing stripe, pale yellow belly.",
+    "anthus spragueii": "A pale buffy pipit, finely streaked back, plain buff face with a large dark eye, thin bill, pale pink legs, white outer tail feathers.",
+    "anas diazi": "A mallard-shaped duck, both sexes mottled dark brown like a female mallard, plain olive-yellow bill, blue speculum bordered white.",
+    "vireo plumbeus": "A plain gray vireo with bold white spectacles, white throat, two white wingbars, no yellow; small hooked bill.",
+    "leiothlypis virginiae": "A small plain gray warbler with a white eyering, yellow breast patch, yellow undertail and rump, hidden rufous crown spot.",
+    "psittacula krameri": "A slender bright green parakeet with a very long pointed tail, red hooked bill; male with a thin black-and-rose neck ring.",
+    "ammospiza nelsoni": "A small sparrow with a bright orange-buff face and breast framing a gray cheek, gray nape, blurry streaks, short spiky tail.",
+    "micrathene whitneyi": "A tiny round gray-brown owl with a smooth round head, yellow eyes, white eyebrows, very short tail; sparrow-sized.",
+    "dryobates scalaris": "A small woodpecker with black-and-white barred (ladder) back, buffy-white underparts with spots, striped face; male with a red crown.",
 }
 
 
@@ -98,17 +115,30 @@ def prompt_for(common, sci, pose):
     )
 
 
+# Names Stable Diffusion gets wrong: "Pinyon Jay" draws a crested Blue Jay no
+# matter what the field marks say, so describe the bird instead of naming it.
+SD_NAME = {
+    "gymnorhinus cyanocephalus": "dusty-blue crestless corvid songbird",
+    "anas diazi": "mottled brown dabbling duck in female-mallard plumage",
+    "micrathene whitneyi": "tiny round-headed tuftless owlet",
+}
+
+
 def prompt_for_sd(common, sci, pose):
     """Short form of prompt_for() for Stable Diffusion, whose CLIP encoder keeps
-    only the first ~77 tokens; the exclusions live in sd_local.py's negative
-    prompt instead. Field marks come first so they survive the cut."""
-    marks = FIELD_MARKS.get(" ".join((sci or "").lower().split()[:2]), "")
-    pose_clause = "perched, wings folded" if pose == "perched" else "in flight, wings spread wide"
-    return (f"Edo-period Japanese kacho-e woodblock print of a single {common} ({sci}), "
-            f"{pose_clause}, {marks + ' ' if marks else ''}"
-            "flat color zones, bold sumi ink outlines, soft watercolor wash, "
-            "earthy umber ochre indigo palette, isolated on plain empty warm cream paper, "
-            "bird fills the frame, nothing else")
+    only the first ~77 tokens (~55 words); the exclusions live in sd_local.py's
+    negative prompt, and the branch SDXL loves to add is cut away afterwards by
+    its background-removal step. Style, bird, background, then field marks, so
+    the marks are what gets truncated if anything is."""
+    key = " ".join((sci or "").lower().split()[:2])
+    marks = FIELD_MARKS.get(key, "")
+    common = SD_NAME.get(key, common)
+    if pose == "perched":
+        head = f"Japanese kacho-e woodblock print of one {common} standing with wings folded. "
+    else:
+        head = (f"Japanese kacho-e woodblock print of one {common} soaring in open air, "
+                "spread-winged, both wings stretched wide open, full wingspan. ")
+    return (head + marks + " Flat color zones, bold sumi ink outlines, plain empty cream paper background.")
 
 
 def _slug(sci):
@@ -175,10 +205,13 @@ class LocalSD:
         if line != "ready":
             raise RuntimeError(f"worker did not start: {line!r}")
 
-    def __call__(self, prompt, _key):
+    def __call__(self, prompt, _key, init=None):
         import tempfile
         out = os.path.join(tempfile.gettempdir(), f"sd_{os.getpid()}.png")
-        self.proc.stdin.write(json.dumps({"prompt": prompt, "out": out}) + "\n")
+        job = {"prompt": prompt, "out": out}
+        if init:  # a reference photo: the bird is cut out and restyled
+            job.update(init=init, strength=0.8)
+        self.proc.stdin.write(json.dumps(job) + "\n")
         self.proc.stdin.flush()
         line = self.proc.stdout.readline().strip()
         if not line.startswith("ok "):
@@ -290,8 +323,22 @@ def main():
             out = os.path.join(IMAGES_DIR, f"{code}_{pose}.png")
             try:
                 print(f"  {common} — {pose}…")
-                mk = prompt_for_sd if provider == "local" else prompt_for
-                data = gen(mk(common, sci, pose), key)
+                if provider == "local":
+                    # data/refs/<code>.jpg is a reference photo of the perched
+                    # bird, data/refs/<code>_flight.jpg one in flight; with one,
+                    # the model restyles the photo instead of inventing the bird
+                    # from its name. The flight pose is only attempted from a
+                    # photo: text alone never opens the wings in this style.
+                    base = code + ("_flight" if pose == "flight" else "")
+                    ref = next((r for r in (os.path.join(ROOT, "data", "refs", base + e)
+                                            for e in (".jpg", ".jpeg", ".png")) if os.path.exists(r)), None)
+                    if pose == "flight" and not ref:
+                        print(f"    skipped: no data/refs/{code}_flight.jpg reference photo")
+                        skipped += 1
+                        continue
+                    data = gen(prompt_for_sd(common, sci, pose), key, init=ref)
+                else:
+                    data = gen(prompt_for(common, sci, pose), key)
                 with open(out, "wb") as f:
                     f.write(data)
                 made += 1
