@@ -514,8 +514,13 @@
 "lengthIn": 18,
 "shape": "raptor"
 },
+"cistothorus paludicola": {
+"common": "Western Marsh Wren",
+"lengthIn": 5,
+"shape": "songbird"
+},
 "cistothorus palustris": {
-"common": "Marsh Wren",
+"common": "Eastern Marsh Wren",
 "lengthIn": 5,
 "shape": "songbird"
 },
@@ -1138,6 +1143,16 @@
 "common": "Neotropic Cormorant",
 "lengthIn": 25,
 "shape": "wader"
+},
+"nannus hiemalis": {
+"common": "Winter Wren",
+"lengthIn": 4,
+"shape": "songbird"
+},
+"nannus pacificus": {
+"common": "Pacific Wren",
+"lengthIn": 4,
+"shape": "songbird"
 },
 "nucifraga columbiana": {
 "common": "Clark's Nutcracker",
@@ -1784,13 +1799,18 @@
 "lengthIn": 10.5,
 "shape": "shorebird"
 },
+"tringa inornata": {
+"common": "Prairie Willet",
+"lengthIn": 15,
+"shape": "shorebird"
+},
 "tringa melanoleuca": {
 "common": "Greater Yellowlegs",
 "lengthIn": 14,
 "shape": "shorebird"
 },
 "tringa semipalmata": {
-"common": "Willet",
+"common": "Saltmarsh Willet",
 "lengthIn": 15,
 "shape": "shorebird"
 },

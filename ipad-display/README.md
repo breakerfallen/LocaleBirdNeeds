@@ -159,11 +159,12 @@ controls in one place:
 - **Fill gaps from** — the library that stands in when the chosen one has no
   picture of a bird, before falling back to a silhouette. *None* keeps gaps as
   silhouettes. Ships as Birds of America once that library exists.
-- **Appearance** — Light (warm cream) or Dark. Dark uses a true-black
+- **Appearance** — Auto, Light (warm cream) or Dark. Auto follows the device's
+  own light/dark setting and flips with it. Dark uses a true-black
   background, which turns OLED pixels fully off to save battery on a tablet; text is a
   soft warm gray at AA contrast, silhouettes invert to light, and the detail
   map switches to a dark basemap (CARTO Dark Matter, built on OpenStreetMap
-  data — free, no key). Ships Light by default.
+  data — free, no key). Ships Auto by default.
 
 All persist (in `data/settings.json`), so a kiosk keeps them across refreshes.
 The day buttons on the atlas itself stay in sync with this.
@@ -219,6 +220,15 @@ Changes save to `data/life_<id>.json` immediately; the board picks them up on
 its next refresh. Works from the display device or the Mac. Until a person's list has
 been uploaded, the board shows **no** needs for them (and says so in the
 footer) rather than flagging every bird.
+
+**After an eBird taxonomy update** (each autumn), re-download and re-upload the
+life lists: when eBird splits a species — Willet into Saltmarsh and Prairie
+Willet, Marsh Wren into Eastern and Western in 2026 — it re-sorts your old
+records into the new species, and until the fresh export is uploaded the board
+can't know which half you've seen. Pure renames (the Pacific and Winter Wrens
+moving from *Troglodytes* to *Nannus*) are handled in `server.py` and need no
+re-upload. The taxonomy itself is cached in `data/taxonomy.json`; delete that
+file and restart to pull the current one.
 
 ## Images: libraries of art, silhouettes for the rest
 
@@ -436,6 +446,10 @@ deliberate pass rather than waiting to notice.
   design; the footer shows when the data was last pulled. Restarting the server
   does *not* force a refetch (the cache is on disk); delete
   `data/cache_nearby.json` if you really need an immediate pull.
+- **A bird shows as a silhouette that used to have art** — eBird renamed or
+  split it and the art still sits under the old name. Add the new slug to
+  `_SLUG_ALIASES` in `server.py` (only when the old illustration genuinely
+  depicts the new taxon).
 - **A bird renders at the wrong size** — its species is probably missing from
   `data/species_data.json` (rare vagrants fall back to a generic 8″ songbird).
   Add a row and re-run `python3 build_species_data.py`.

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <title>Lists &amp; settings</title>
-<script>try{if(localStorage.getItem("nn-theme")==="dark")document.documentElement.classList.add("dark");}catch(e){}</script>
+<script>try{var t=localStorage.getItem("nn-theme");if(t==="dark"||((!t||t==="auto")&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark");}catch(e){}</script>
 <style>
   :root {
     --paper: #f3ead2; --paper-edge: #e7d9b6; --ink: #2b271f; --ink-soft: #7c7161;
@@ -114,8 +114,9 @@
     </div>
   </div>
   <div class="setrow">
-    <div class="lab">Appearance<div class="sub">Dark uses a true-black background to save power on the display.</div></div>
+    <div class="lab">Appearance<div class="sub">Auto follows the device's own light/dark setting. Dark uses a true-black background to save power on the display.</div></div>
     <div class="pills" id="themePills">
+      <button data-theme="auto">Auto</button>
       <button data-theme="light">Light</button>
       <button data-theme="dark">Dark</button>
     </div>
@@ -401,7 +402,7 @@ document.getElementById("themePills").addEventListener("click", async (e) => {
   markPills(e.currentTarget, "theme", b.dataset.theme);
   applyTheme(b.dataset.theme);
   await postSettings({ theme: b.dataset.theme });
-  toast(`${b.dataset.theme === "dark" ? "Dark" : "Light"} mode`);
+  toast({ auto: "Follows the device", dark: "Dark mode", light: "Light mode" }[b.dataset.theme]);
 });
 
 // ---- CSV upload ----
