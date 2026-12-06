@@ -1221,7 +1221,12 @@ class Handler(BaseHTTPRequestHandler):
                 life_sets = load_life_sets()
                 active = {p: s for p, s in life_sets.items() if s}
                 table = load_species_table()
-                region = load_region_species()
+                # The page's default scope. The ABA Checklist, when it has
+                # been built (data/aba_codes.json), is the authority on what
+                # counts as an ABA-area bird: eBird's regional species lists
+                # also carry escapes and exotics (Common Ostrich, Emu) that
+                # the ABA doesn't recognise. Without it, eBird's lists stand in.
+                region = set(aba_codes().get("codes") or {}) or load_region_species()
                 out = []
                 flags = plate_flags()
                 for code, e in atlas.items():
@@ -1240,8 +1245,8 @@ class Handler(BaseHTTPRequestHandler):
                     # Recorded by somebody (here or on a life list), as opposed
                     # to a blank page from the regional checklist.
                     row["recorded"] = bool(lo or li)
-                    # On the configured regions' checklists (the page's default
-                    # scope); a bird someone has recorded is always shown.
+                    # In the default scope (the ABA Checklist, else the
+                    # configured regions' lists); a recorded bird always shows.
                     row["inRegion"] = region is None or code in region or bool(lo or li)
                     row["needs"] = need_status(e.get("sciName"), active)
                     row.update(enrich(e, table))
