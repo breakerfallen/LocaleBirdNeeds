@@ -574,8 +574,8 @@ function buildTaxonomy() {
   ORDERS.forEach((o, i) => { o.oi = i; });
   for (const o of ORDERS) for (const f of o.fams) { FAMS.push(f); f.sps.forEach(s => FLAT.push(s)); }
 }
-// Two families are too big to read as one list, so they are split into the
-// classical subgroups by genus. eBird's taxonomy stops at family; these are
+// The biggest families are too long to read as one list, so they are split
+// into the classical subgroups by genus. eBird's taxonomy stops at family; these are
 // the tribes a field guide uses. A genus not listed stays in the family.
 const SUBGROUPS = {
   Anatidae: {
@@ -594,6 +594,54 @@ const SUBGROUPS = {
     "Snipes, Dowitchers, and Woodcocks": ["Gallinago", "Lymnocryptes", "Limnodromus", "Scolopax"],
     "Shanks and Tattlers": ["Tringa", "Actitis", "Xenus"],
     "Phalaropes": ["Phalaropus"],
+  },
+  Laridae: {
+    "Gulls": ["Larus", "Chroicocephalus", "Leucophaeus", "Xema", "Ichthyaetus", "Rissa", "Pagophila", "Rhodostethia"],
+    "Terns": ["Sterna", "Chlidonias", "Hydroprogne", "Sternula", "Thalasseus", "Gelochelidon", "Onychoprion", "Anous"],
+    "Skimmers": ["Rynchops"],
+  },
+  Parulidae: {
+    "Ovenbird and Waterthrushes": ["Seiurus", "Parkesia"],
+    "Worm-eating, Black-and-white, and Prothonotary": ["Helmitheros", "Mniotilta", "Protonotaria", "Limnothlypis"],
+    "Vermivora and Leiothlypis Warblers": ["Vermivora", "Leiothlypis", "Oreothlypis"],
+    "Yellowthroats and Allies": ["Geothlypis", "Oporornis"],
+    "Setophaga Warblers": ["Setophaga"],
+    "Cardellina Warblers and Redstarts": ["Cardellina", "Myioborus", "Basileuterus"],
+  },
+  Passerellidae: {
+    "Towhees": ["Pipilo", "Melozone"],
+    "Aimophila and Peucaea Sparrows": ["Aimophila", "Peucaea", "Amphispiza", "Artemisiospiza"],
+    "Spizella Sparrows": ["Spizella", "Spizelloides"],
+    "Grassland and Marsh Sparrows": ["Passerculus", "Ammodramus", "Ammospiza", "Centronyx", "Chondestes", "Pooecetes", "Calamospiza"],
+    "Melospiza Sparrows": ["Melospiza"],
+    "Crowned Sparrows and Juncos": ["Zonotrichia", "Junco", "Passerella"],
+  },
+  Tyrannidae: {
+    "Pewees and Olive-sided Flycatcher": ["Contopus"],
+    "Empidonax Flycatchers": ["Empidonax"],
+    "Phoebes": ["Sayornis"],
+    "Vermilion Flycatcher": ["Pyrocephalus"],
+    "Myiarchus Flycatchers": ["Myiarchus"],
+    "Kingbirds": ["Tyrannus"],
+  },
+  Accipitridae: {
+    "Kites": ["Elanoides", "Elanus", "Ictinia", "Rostrhamus"],
+    "Eagles": ["Haliaeetus", "Aquila"],
+    "Harriers": ["Circus"],
+    "Accipiters": ["Accipiter", "Astur"],
+    "Buteos and Allies": ["Buteo", "Parabuteo", "Buteogallus", "Geranoaetus"],
+  },
+  Icteridae: {
+    "Yellow-breasted Chat": ["Icteria"],
+    "Bobolink and Meadowlarks": ["Dolichonyx", "Sturnella"],
+    "Orioles": ["Icterus"],
+    "Blackbirds and Grackles": ["Agelaius", "Xanthocephalus", "Euphagus", "Quiscalus"],
+    "Cowbirds": ["Molothrus"],
+  },
+  Corvidae: {
+    "Jays": ["Perisoreus", "Cyanocitta", "Gymnorhinus", "Aphelocoma", "Cyanocorax"],
+    "Magpies and Nutcrackers": ["Pica", "Nucifraga"],
+    "Crows and Ravens": ["Corvus", "Coloeus"],
   },
 };
 const GENUS_GROUP = {};
