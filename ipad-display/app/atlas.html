@@ -540,7 +540,8 @@ function buildTaxonomy() {
     const oKey = r.orderSciName || "Incertae sedis";
     if (!byOrder.has(oKey)) byOrder.set(oKey, new Map());
     const fams = byOrder.get(oKey);
-    const fKey = r.familySciName || (oKey + "-unplaced");
+    const sub = subgroupOf(r);
+    const fKey = (r.familySciName || (oKey + "-unplaced")) + (sub ? ":" + sub : "");
     if (!fams.has(fKey)) fams.set(fKey, []);
     fams.get(fKey).push(r);
   }
@@ -550,9 +551,10 @@ function buildTaxonomy() {
     const fams = [];
     for (const [fKey, sps] of famMap) {
       sps.sort((a, b) => (a.taxonOrder || 0) - (b.taxonOrder || 0));
+      const sub = subgroupOf(sps[0]);
       fams.push({
         key: fKey, sci: sps[0].familySciName || "—",
-        name: sps[0].familyComName || sps[0].familySciName || "Unplaced",
+        name: sub || sps[0].familyComName || sps[0].familySciName || "Unplaced",
         taxon: Math.min(...sps.map(s => s.taxonOrder || 0)), sps,
       });
     }
@@ -572,6 +574,32 @@ function buildTaxonomy() {
   ORDERS.forEach((o, i) => { o.oi = i; });
   for (const o of ORDERS) for (const f of o.fams) { FAMS.push(f); f.sps.forEach(s => FLAT.push(s)); }
 }
+// Two families are too big to read as one list, so they are split into the
+// classical subgroups by genus. eBird's taxonomy stops at family; these are
+// the tribes a field guide uses. A genus not listed stays in the family.
+const SUBGROUPS = {
+  Anatidae: {
+    "Whistling-Ducks": ["Dendrocygna"],
+    "Swans and Geese": ["Anser", "Branta", "Cygnus", "Chen"],
+    "Perching Ducks": ["Aix", "Cairina"],
+    "Dabbling Ducks": ["Anas", "Mareca", "Spatula", "Sibirionetta"],
+    "Diving Ducks": ["Aythya", "Netta"],
+    "Sea Ducks and Mergansers": ["Somateria", "Polysticta", "Histrionicus", "Melanitta", "Clangula",
+                                 "Bucephala", "Mergellus", "Lophodytes", "Mergus", "Camptorhynchus"],
+    "Stiff-tailed Ducks": ["Oxyura", "Nomonyx"],
+  },
+  Scolopacidae: {
+    "Curlews and Godwits": ["Numenius", "Limosa", "Bartramia"],
+    "Turnstones and Calidrine Sandpipers": ["Arenaria", "Calidris"],
+    "Snipes, Dowitchers, and Woodcocks": ["Gallinago", "Lymnocryptes", "Limnodromus", "Scolopax"],
+    "Shanks and Tattlers": ["Tringa", "Actitis", "Xenus"],
+    "Phalaropes": ["Phalaropus"],
+  },
+};
+const GENUS_GROUP = {};
+for (const fam in SUBGROUPS) for (const g in SUBGROUPS[fam]) SUBGROUPS[fam][g].forEach(gen => { GENUS_GROUP[fam + " " + gen] = g; });
+const subgroupOf = (r) => GENUS_GROUP[(r.familySciName || "") + " " + String(r.sciName || "").split(" ")[0]] || null;
+
 const curOrder = () => (S.oi != null ? ORDERS[S.oi] : null);
 const curFam = () => FAMS.find(f => f.key === S.famKey) || null;
 const curSp = () => FLAT.find(s => s.speciesCode === S.spId) || null;
