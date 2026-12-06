@@ -53,9 +53,12 @@ DEFAULT_CONFIG = {
     # (data/life_<id>.json) and settings values; set them in config.json.
     "people": {"kathryn": "Kathryn", "melissa": "Melissa"},
     # The Atlas gives every species on the AviList world checklist a page
-    # (data/atlas_species.json). Set eBird region codes here, e.g.
-    # ["US", "CA", "MX"], to narrow it to those regions' checklists.
-    "atlas_regions": [],
+    # (data/atlas_species.json), shown by default only for the species on
+    # these eBird regions' checklists — the ABA Area: the US, Canada, and
+    # St. Pierre and Miquelon — with a toggle to the whole world. [] shows
+    # the world only.
+    "atlas_regions": ["US", "CA", "PM"],
+    "atlas_region_label": "ABA area",
 }
 
 CC_BY_NC_SA = "CC BY-NC-SA 4.0"
@@ -208,6 +211,14 @@ def load_settings():
         flight_days = 1
     if flight_days not in (0, 1, 3, 7):
         flight_days = 1
+    # Mark ABA-Area rarities: 0 = off, otherwise the lowest ABA code (3 =
+    # annual in low numbers, 4 = casual, 5 = accidental) that gets marked.
+    try:
+        aba_highlight = int(s.get("aba_highlight", 3))
+    except (TypeError, ValueError):
+        aba_highlight = 3
+    if aba_highlight not in (0, 2, 3, 4, 5):
+        aba_highlight = 3
     # Which illustration library draws the board, and which fills its gaps.
     # Defaults: the woodblock set, backed by Birds of America once it's been
     # fetched. An empty fallback means silhouettes only.
@@ -220,6 +231,7 @@ def load_settings():
         fallback = ""
     return {"dist_miles": dist_mi, "days": days, "whose": whose, "theme": theme,
             "labels": labels, "flight_days": flight_days,
+            "aba_highlight": aba_highlight,
             "library": library, "fallback_library": fallback}
 
 
@@ -541,6 +553,23 @@ def _find_image(lib, base, suffix=""):
     return "/images/%s/%s?m=%d" % (lib, name, mt)
 
 
+# ABA rarity codes (data/aba_codes.json, built by build_aba_codes.py from the
+# ABA Checklist): {speciesCode: 1..6}. Absent file = no codes shown.
+ABA_CODES_PATH = os.path.join(DATA_DIR, "aba_codes.json")
+_aba_cache = {"mtime": None, "data": {}}
+
+
+def aba_codes():
+    try:
+        mt = os.path.getmtime(ABA_CODES_PATH)
+    except OSError:
+        mt = None
+    if _aba_cache["mtime"] != mt:
+        _aba_cache["data"] = (read_json(ABA_CODES_PATH, {}) if mt is not None else {}) or {}
+        _aba_cache["mtime"] = mt
+    return _aba_cache["data"]
+
+
 def enrich(obs, table):
     sci = (obs.get("sciName") or "").lower()
     row = table.get(sci) or table.get(binomial(sci)) or {}
@@ -586,6 +615,7 @@ def enrich(obs, table):
         "lengthIn": length_in, "shape": shape, "guessedSize": guessed,
         "img": img, "imgFlight": flight, "hasArt": bool(perched),
         "library": lib_used, "credit": _credit_for(perched), "art": art,
+        "abaCode": (aba_codes().get("codes") or {}).get(code),
     }
 
 
@@ -958,16 +988,15 @@ def load_region_species():
 
 
 def regional_atlas_entries():
-    """Blank pages for every species on the master list (within the regions,
-    if any are set). eBird's common name is used so it matches the life lists;
-    AviList's English name rides along as aviName."""
+    """Blank pages for every species on the master list. eBird's common name
+    is used so it matches the life lists; AviList's English name rides along
+    as aviName."""
     tax = taxonomy_by_code()
-    region = load_region_species()
     out = {}
     for sp in load_atlas_species():
         code = sp.get("speciesCode")
         t = tax.get(code)
-        if not t or (region is not None and code not in region):
+        if not t:
             continue
         out[code] = {
             "speciesCode": code,
@@ -1131,11 +1160,15 @@ class Handler(BaseHTTPRequestHandler):
                     "max_dist_miles": MAX_DIST_MI,
                     "days": st["days"], "whose": st["whose"], "theme": st["theme"],
                     "labels": st["labels"], "flight_days": st["flight_days"],
+                    "aba_highlight": st["aba_highlight"],
+                    "aba_version": aba_codes().get("version", ""),
                     "library": st["library"], "fallback_library": st["fallback_library"],
                     "libraries": self._libraries_payload(),
                     "back_days": CONFIG["back_days"],
                     "place_label": CONFIG.get("place_label", CONFIG.get("location_label", "")),
                     "has_key": bool(CONFIG.get("ebird_api_key")),
+                    "atlas_region_label": CONFIG.get("atlas_region_label") or "Region",
+                    "atlas_regions": CONFIG.get("atlas_regions") or [],
                     "people": [{"id": p, "label": PEOPLE_LABELS[p]} for p in PEOPLE],
                     "life_counts": counts,
                 })
@@ -1188,6 +1221,7 @@ class Handler(BaseHTTPRequestHandler):
                 life_sets = load_life_sets()
                 active = {p: s for p, s in life_sets.items() if s}
                 table = load_species_table()
+                region = load_region_species()
                 out = []
                 flags = plate_flags()
                 for code, e in atlas.items():
@@ -1206,6 +1240,9 @@ class Handler(BaseHTTPRequestHandler):
                     # Recorded by somebody (here or on a life list), as opposed
                     # to a blank page from the regional checklist.
                     row["recorded"] = bool(lo or li)
+                    # On the configured regions' checklists (the page's default
+                    # scope); a bird someone has recorded is always shown.
+                    row["inRegion"] = region is None or code in region or bool(lo or li)
                     row["needs"] = need_status(e.get("sciName"), active)
                     row.update(enrich(e, table))
                     row.update(taxonomy_fields(e.get("speciesCode")))
@@ -1636,6 +1673,8 @@ class Handler(BaseHTTPRequestHandler):
                     cur["labels"] = payload["labels"]
                 if payload.get("flight_days") in (0, 1, 3, 7):
                     cur["flight_days"] = payload["flight_days"]
+                if payload.get("aba_highlight") in (0, 2, 3, 4, 5):
+                    cur["aba_highlight"] = payload["aba_highlight"]
                 libs = list_libraries()
                 if payload.get("library") in libs:
                     cur["library"] = payload["library"]
