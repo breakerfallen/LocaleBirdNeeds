@@ -130,6 +130,12 @@
               font-family: var(--mono); font-size: 10px; letter-spacing: .05em; color: var(--ink-soft); }
   .statline .need { color: var(--accent); }
 
+  /* ---- ABA rarity codes ---- */
+  .aba { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 999px;
+         font-size: 9.5px; font-weight: 600; letter-spacing: .04em; vertical-align: middle;
+         border: 1px solid var(--paper-edge); color: var(--ink-soft); background: transparent; }
+  .aba.rare { border-color: var(--seal); color: var(--seal); }
+  .sprow.rare { box-shadow: inset 3px 0 0 var(--seal); }
   /* ---- order page ---- */
   .masthead { display: flex; gap: 16px; align-items: flex-start; padding: 16px 0;
               border-bottom: 1px solid var(--paper-edge); }
@@ -379,6 +385,7 @@
       <div class="t" id="crumbTitle">Atlas</div>
       <div class="s" id="crumbSub"></div>
     </div>
+    <button id="scopeBtn" class="pill on">ABA area</button>
     <button id="needsBtn" class="pill">All</button>
     <button id="themeBtn" class="iconbtn" aria-label="Theme">☾</button>
   </div>
@@ -419,6 +426,30 @@ const ORDER_META = {
   Gaviiformes: ["Loons", "Loons — heavy-boned pursuit divers with dagger bills and legs set at the very stern of the body, superb underwater and nearly helpless on land. Their wailing, yodeling calls carry for miles across open water.", "Common Loon"],
   Phoenicopteriformes: ["Flamingos", "Flamingos — improbable wading filter-feeders with a bent bill held upside down to strain tiny invertebrates from shallow saline water. The pink comes from carotenoids in the diet.", "American Flamingo"],
   Psittaciformes: ["Parrots", "Parrots — big-headed, hook-billed birds with zygodactyl feet used like hands. Intensely social and loud, long-lived, and among the best problem-solvers in the bird world; the ones here are established escapees.", "Monk Parakeet"],
+  Struthioniformes: ["Ostriches", "Ostriches — the largest living birds, flightless runners of African savanna with just two toes on each foot and a kick that can kill a lion.", "Common Ostrich"],
+  Rheiformes: ["Rheas", "Rheas — South America's flightless ratites of pampas and scrub, smaller than ostriches, with three toes and a male that incubates the eggs of several females.", "Greater Rhea"],
+  Apterygiformes: ["Kiwis", "Kiwis — nocturnal, nearly wingless birds of New Zealand with hair-like plumage, nostrils at the tip of a long probing bill, and an egg a quarter of the female's weight.", "Southern Brown Kiwi"],
+  Casuariiformes: ["Cassowaries and Emu", "Cassowaries and the Emu — large flightless birds of Australasia; cassowaries wear a bony casque and a dagger-like inner claw, the Emu roams open country in family bands.", "Emu"],
+  Tinamiformes: ["Tinamous", "Tinamous — secretive, partridge-like ground birds of Central and South America, more often heard than seen, that lay glossy porcelain-like eggs. Closest relatives of the ratites.", "Great Tinamou"],
+  Otidiformes: ["Bustards", "Bustards — large, long-legged birds of open steppe and savanna in the Old World, including the heaviest flying birds; males inflate throat sacs and fan white plumes in display.", "Kori Bustard"],
+  Musophagiformes: ["Turacos", "Turacos — crested, long-tailed fruit-eaters of African forest and savanna whose green and red pigments, unlike almost any other bird's, are true pigments rather than structural color.", "Great Blue Turaco"],
+  Mesitornithiformes: ["Mesites", "Mesites — three ground-dwelling, rail-like birds found only in Madagascar, walking through leaf litter in small family groups.", "White-breasted Mesite"],
+  Pterocliformes: ["Sandgrouse", "Sandgrouse — pigeon-like birds of desert and dry steppe that fly long distances to water each day and carry it back to their chicks soaked into specialised belly feathers.", "Pin-tailed Sandgrouse"],
+  Phaethontiformes: ["Tropicbirds", "Tropicbirds — white, tern-like seabirds of warm oceans with long central tail streamers, plunge-diving for fish and squid far from land.", "Red-billed Tropicbird"],
+  Eurypygiformes: ["Sunbittern and Kagu", "Sunbittern and Kagu — two odd relicts: a cryptic South American stream bird that flashes sunset-colored wings, and a flightless, crested bird of New Caledonia.", "Sunbittern"],
+  Opisthocomiformes: ["Hoatzin", "Hoatzin — a strange leaf-eating bird of Amazonian swamps with a crop that ferments foliage like a cow's rumen and chicks that climb with claws on their wings.", "Hoatzin"],
+  Cariamiformes: ["Seriemas", "Seriemas — long-legged, crested hunters of South American grassland, the closest living relatives of the extinct terror birds, that beat prey against the ground.", "Red-legged Seriema"],
+  Sphenisciformes: ["Penguins", "Penguins — flightless seabirds of the Southern Hemisphere that fly underwater on stiff flippers, with dense waterproof plumage and countershaded black and white.", "Emperor Penguin"],
+  Procellariiformes: ["Tubenoses", "Albatrosses, petrels, shearwaters and storm-petrels — ocean wanderers with tubular nostrils and a keen sense of smell, coming to land only to breed, often on remote islands.", "Black-footed Albatross"],
+  Ciconiiformes: ["Storks", "Storks — tall, long-billed wading birds that soar on broad wings and nest in bulky stick platforms, silent except for bill-clattering.", "Wood Stork"],
+  Steatornithiformes: ["Oilbird", "Oilbird — a nocturnal, fruit-eating cave dweller of northern South America that navigates in the dark by echolocation, using audible clicks.", "Oilbird"],
+  Nyctibiiformes: ["Potoos", "Potoos — nocturnal insect-hunters of the Neotropics that spend the day frozen upright on a stub, perfectly mimicking a broken branch.", "Common Potoo"],
+  Podargiformes: ["Frogmouths", "Frogmouths — wide-gaped, owl-like nightbirds of Australasia and Asia that sit motionless by day in a cryptic pose resembling bark.", "Tawny Frogmouth"],
+  Aegotheliformes: ["Owlet-nightjars", "Owlet-nightjars — small, big-eyed nocturnal birds of Australasia, like a cross between an owl and a nightjar, nesting in tree hollows.", "Australian Owlet-nightjar"],
+  Coliiformes: ["Mousebirds", "Mousebirds — small, long-tailed, crested fruit-eaters of sub-Saharan Africa that scurry and hang in flocks, all four toes able to point forward.", "Speckled Mousebird"],
+  Leptosomiformes: ["Cuckoo-roller", "Cuckoo-roller — a single species of Madagascar and the Comoros with no close relatives, a chameleon-eating forest bird with a rolling display flight.", "Cuckoo-Roller"],
+  Trogoniformes: ["Trogons", "Trogons and quetzals — brilliantly colored, soft-plumaged birds of tropical forest that sit still for long spells and nest in cavities; the only birds with heterodactyl feet.", "Elegant Trogon"],
+  Bucerotiformes: ["Hornbills and Hoopoes", "Hornbills, hoopoes and wood-hoopoes — large-billed birds of Africa and Asia; female hornbills seal themselves into a nest hole, fed by the male through a slit.", "Eurasian Hoopoe"],
   Passeriformes: ["Perching Birds", "Perching birds — more than half of all bird species on earth. Passerines generally have an anisodactyl arrangement of the toes, three forward and one back, which facilitates perching. Most are small, most sing, and nearly all build cup or cavity nests and raise helpless young.", "American Crow"],
 };
 
@@ -437,9 +468,16 @@ const ABOUT = {
 };
 
 /* ============================== state =================================== */
-let CFG = null, ROWS = [], ORDERS = [], FLAT = [], FAMS = [];
+let CFG = null, ROWS_ALL = [], ROWS = [], ORDERS = [], FLAT = [], FAMS = [];
+// The notebook's scope: the configured region's checklist (the ABA Area by
+// default) or the whole world. Birds anyone has recorded are always in.
+const regionLabel = () => (CFG && CFG.atlas_region_label) || "Region";
+const hasRegion = () => !!(CFG && CFG.atlas_regions && CFG.atlas_regions.length);
+function scopeRows() {
+  ROWS = (prefs.world || !hasRegion()) ? ROWS_ALL : ROWS_ALL.filter(r => r.inRegion !== false);
+}
 const PREFS_KEY = "nn-atlas-prefs";
-let prefs = { sort: "az", scale: false, collapsed: {} };
+let prefs = { sort: "az", scale: false, collapsed: {}, world: false };
 try { Object.assign(prefs, JSON.parse(localStorage.getItem(PREFS_KEY) || "{}")); } catch (e) {}
 const savePrefs = () => { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (e) {} };
 
@@ -498,6 +536,16 @@ const lenL = (n) => (n % 1 ? String(+n.toFixed(2)) : String(n)) + "″";
 const D2 = (n) => (n < 10 ? "0" : "") + n;
 const scalePx = (len) => Math.max(20, Math.min(140, 18 + len * 2.05));
 
+// ABA rarity: the code is always shown when known; a bird at or above the
+// ⚙ threshold is marked as a rarity.
+const abaMin = () => (CFG && CFG.aba_highlight != null) ? CFG.aba_highlight : 3;
+const isRare = (r) => !!(r.abaCode && abaMin() && r.abaCode >= abaMin());
+function abaBadge(r) {
+  if (!r.abaCode) return null;
+  const b = el("span", "aba" + (isRare(r) ? " rare" : ""), "ABA " + r.abaCode);
+  b.title = ["", "regular, common", "regular, less common", "annual in low numbers", "casual", "accidental", "extinct or extirpated"][r.abaCode] || "";
+  return b;
+}
 const needers = (r) => peopleOf(CFG).map((p, i) => ({ p, i })).filter(x => needsFor(r, x.p.id));
 const daysAgo = (iso) => { const d = parseISO(iso); return d ? Math.max(0, Math.round((Date.now() - d) / 864e5)) : null; };
 
@@ -533,6 +581,7 @@ function needDots(r) {
 
 /* ======================= taxonomy grouping ============================== */
 function buildTaxonomy() {
+  scopeRows();
   const byOrder = new Map();
   for (const r of ROWS) {
     const oKey = r.orderSciName || "Incertae sedis";
@@ -726,6 +775,9 @@ function speciesRow(s, opts) {
   const nm = el("span", "nm", s.comName);
   if (opts.big) nm.style.fontSize = "17px";
   const sci = el("span", "sci", s.sciName); sci.style.fontSize = "11.5px";
+  const badge = abaBadge(s);
+  if (badge) nm.appendChild(badge);
+  if (isRare(s)) row.classList.add("rare");
   const meta = el("span", "meta", s.lastSeen
     ? "last " + fmtD(s.lastSeen) + (s.lastLoc ? " · " + s.lastLoc : "")
     : (s.recorded ? "on the life list — no dated record" : (s.extinct ? "extinct" : "not yet seen")));
@@ -771,6 +823,10 @@ function renderHeader() {
     const scope = S.quiz && S.quiz.scopeName;
     title.textContent = "Quiz"; sub.textContent = (scope ? scope + " · " : "") + "name the plate";
   }
+  const sb = document.getElementById("scopeBtn");
+  sb.style.display = hasRegion() ? "" : "none";
+  sb.textContent = prefs.world ? "World" : regionLabel();
+  sb.classList.toggle("on", !prefs.world);
   const nb = document.getElementById("needsBtn");
   nb.textContent = S.needs ? "Needs" : "All";
   nb.classList.toggle("on", S.needs);
@@ -1179,6 +1235,7 @@ function renderAbout(panel, s) {
                           ["last here", fmtD(s.local.last, true) || "—"]);
   if (s.life) cells.push(["life list first", fmtD(s.life.first, true) || "—"],
                          ["life list last", fmtD(s.life.last, true) || "—"]);
+  if (s.abaCode) cells.push(["ABA code", s.abaCode + " · " + (abaBadge(s).title) + (isRare(s) ? " — rarity" : "")]);
   cells.push(["last hotspot", (s.local ? s.local.loc : s.life && s.life.loc) || s.lastLoc || "—"],
              ["still needed by", needBy]);
   cells.forEach(([k, v]) => {
@@ -1708,6 +1765,13 @@ function render() {
 mountViewToggle("atlas", { before: document.getElementById("needsBtn") });
 document.getElementById("backBtn").addEventListener("click", upLevel);
 document.getElementById("needsBtn").addEventListener("click", () => nav({ needs: !S.needs }, false));
+// Flipping scope rebuilds the notebook; step back to the contents so the
+// current order or family can't vanish from under the page.
+document.getElementById("scopeBtn").addEventListener("click", () => {
+  prefs.world = !prefs.world; savePrefs();
+  buildTaxonomy();
+  nav({ view: "contents", oi: null, famKey: null, spId: null, q: "" });
+});
 document.getElementById("themeBtn").addEventListener("click", () => {
   const dark = !document.documentElement.classList.contains("dark");
   applyTheme(dark ? "dark" : "light");
@@ -1727,7 +1791,7 @@ async function refreshRows() {
     const j = JSON.stringify(rows);
     if (j === lastRowsJSON && c.library === CFG.library && c.fallback_library === CFG.fallback_library) return;
     lastRowsJSON = j;
-    CFG = c; ROWS = rows;
+    CFG = c; ROWS_ALL = rows;
     buildTaxonomy();
     render();
   } catch (e) {}
@@ -1737,7 +1801,7 @@ window.addEventListener("pageshow", (e) => { if (e.persisted) refreshRows(); });
 
 Promise.all([
   getJSON("/api/config").then(c => { CFG = c; applyTheme(c.theme); }).catch(() => { CFG = { people: [] }; }),
-  getJSON("/api/atlas").then(rows => { ROWS = rows; lastRowsJSON = JSON.stringify(rows); }),
+  getJSON("/api/atlas").then(rows => { ROWS_ALL = rows; lastRowsJSON = JSON.stringify(rows); }),
 ]).then(() => {
   buildTaxonomy();
   try { history.replaceState(snapshot(), ""); } catch (e) {}

@@ -58,6 +58,16 @@
   /* A name under the bird, angled like a pencil note in a field notebook. The
      packer reserved this strip, so it never lands on a neighbour. Muted rather
      than full-ink so the birds still read first. */
+  /* ABA rarity: a small red seal with the code, like a stamp in the corner of
+     the plate, on birds at or above the threshold set in the cog. */
+  .tile .abaSeal {
+    position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px;
+    padding: 0 4px; border-radius: 999px; box-sizing: border-box;
+    font: 600 10px/16px "Hoefler Text", Georgia, serif; letter-spacing: .02em;
+    color: var(--paper); background: var(--seal); text-align: center;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.25); pointer-events: none;
+  }
+  .tile.rare .art img { filter: drop-shadow(0 0 6px var(--seal)); }
   .tile .name {
     position: absolute; top: 100%; left: 50%;
     transform: translateX(-50%) rotate(-2deg);
@@ -193,6 +203,10 @@ function agoLabel(obsDt) {
   return `${Math.round(days)} d ago`;
 }
 
+// ABA rarity: marked when the bird's ABA Checklist code is at or above the
+// threshold from the cog (0 = off).
+const isRare = (o) => !!(cfg && cfg.aba_highlight && o.abaCode && o.abaCode >= cfg.aba_highlight);
+
 function highlight(tileEl, o) {
   tileEl.classList.add("is-hover");
   const tip = document.getElementById("tip");
@@ -224,6 +238,7 @@ function highlight(tileEl, o) {
   if (mi != null) bits.push(`${mi < 10 ? mi.toFixed(1) : Math.round(mi)} mi`);
   const ago = agoLabel(o.obsDt);
   if (ago) bits.push(ago);
+  if (o.abaCode) bits.push(`ABA code ${o.abaCode}` + (isRare(o) ? " — rarity" : ""));
   if (bits.length) where.textContent = ` · ${bits.join(" · ")}`;
   tip.appendChild(where);
 
@@ -861,6 +876,14 @@ async function layout() {
     art.appendChild(img);
 
     a.append(art);
+    if (isRare(o)) {
+      a.classList.add("rare");
+      const seal = document.createElement("span");
+      seal.className = "abaSeal";
+      seal.textContent = String(o.abaCode);
+      seal.title = `ABA code ${o.abaCode}`;
+      a.appendChild(seal);
+    }
     if (it.label && it.label.mode === "nested") {
       // <textPath> sets each glyph on its own local tangent, so the name bends
       // with the bird's edge instead of standing on a chord through it.
