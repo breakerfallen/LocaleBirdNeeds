@@ -119,8 +119,11 @@ Each species is matched to eBird's taxonomy by its Cornell Lab code, so the
 name shown is eBird's (AviList's English name is kept alongside). To narrow the
 Atlas to a region, set `atlas_regions` in config.json to eBird region codes,
 e.g. `["US", "CA", "MX"]`; the regional checklists are fetched once into
-`data/region_species.json` (delete it to refresh). With the file absent and no
-regions set, the Atlas shows only what has been recorded.
+`data/region_species.json` (delete it to refresh). When the ABA Checklist codes
+have been built (`build_aba_codes.py`), that checklist is the default scope
+instead, since eBird's regional lists also carry escapes and exotics the ABA
+doesn't count. With neither file and no regions set, the Atlas shows only what
+has been recorded.
 
 The main collage stays deliberately clean by default — no heading, no badges,
 just birds (names are opt-in, see the ⚙ below); the who-needs-it chips live on
