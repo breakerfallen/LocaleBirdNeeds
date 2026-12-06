@@ -664,6 +664,22 @@ def _update_atlas(obs_list, fetched_at, prev_poll_at=0):
     write_json_atomic(ATLAS_PATH, atlas)
 
 
+def _real_species(obs_list):
+    """Only full species. eBird's nearby feed also carries hybrids
+    (Snow/Ross's x Cackling/Canada Goose), slashes, spuhs and subspecies
+    forms; none of those is a bird you can need, so they never reach the
+    board or the atlas. A code the taxonomy doesn't know is kept — better a
+    stray than a silently missing bird."""
+    tax = taxonomy_by_code()
+    out = []
+    for o in obs_list:
+        t = tax.get(o.get("speciesCode") or "")
+        if t and t.get("category") != "species":
+            continue
+        out.append(o)
+    return out
+
+
 def get_nearby_obs():
     """Raw eBird obs for the current radius, from the disk cache when it's
     less than an hour old. Life-list filtering happens per-request afterwards,
@@ -676,15 +692,16 @@ def get_nearby_obs():
         fresh = (cache.get("dist_km") == dist_km and
                  _time.time() - cache.get("fetched_at", 0) < NEARBY_TTL_S)
         if fresh:
-            return cache.get("obs", []), cache.get("fetched_at", 0)
+            return _real_species(cache.get("obs", [])), cache.get("fetched_at", 0)
         try:
             obs = ebird_get("/data/obs/geo/recent?" + q(
                 lat=CONFIG["lat"], lng=CONFIG["lng"], dist=dist_km,
                 back=CONFIG["back_days"], includeProvisional="true"))
         except Exception:
             if cache.get("obs"):  # eBird down -> serve stale rather than fail
-                return cache["obs"], cache.get("fetched_at", 0)
+                return _real_species(cache["obs"]), cache.get("fetched_at", 0)
             raise
+        obs = _real_species(obs)
         fetched_at = _time.time()
         write_json_atomic(NEARBY_CACHE_PATH, {
             "fetched_at": fetched_at, "dist_km": dist_km, "obs": obs})
