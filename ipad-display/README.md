@@ -105,6 +105,23 @@ per person, hover to see whose). Filter **Needs / All seen here**; sort **Most
 recent / A–Z / By size**. It accumulates in `data/atlas.json` with each fresh
 eBird pull. Tap a card for the species detail page.
 
+The Atlas also carries a page for **every species on the AviList world
+checklist** — the same list the household's photo classifier uses — so a
+family only reads *complete* once every one of its birds has actually been
+seen. Species nobody has recorded yet show as "not yet seen". The list lives in
+`data/atlas_species.json`; rebuild it from a new AviList release with
+
+```
+python3 build_atlas_species.py ~/Downloads/AviList-v2026-extended.xlsx
+```
+
+Each species is matched to eBird's taxonomy by its Cornell Lab code, so the
+name shown is eBird's (AviList's English name is kept alongside). To narrow the
+Atlas to a region, set `atlas_regions` in config.json to eBird region codes,
+e.g. `["US", "CA", "MX"]`; the regional checklists are fetched once into
+`data/region_species.json` (delete it to refresh). With the file absent and no
+regions set, the Atlas shows only what has been recorded.
+
 The main collage stays deliberately clean by default — no heading, no badges,
 just birds (names are opt-in, see the ⚙ below); the who-needs-it chips live on
 the species detail page and the Atlas.

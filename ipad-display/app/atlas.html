@@ -728,7 +728,7 @@ function speciesRow(s, opts) {
   const sci = el("span", "sci", s.sciName); sci.style.fontSize = "11.5px";
   const meta = el("span", "meta", s.lastSeen
     ? "last " + fmtD(s.lastSeen) + (s.lastLoc ? " · " + s.lastLoc : "")
-    : "on the life list — no dated record");
+    : (s.recorded ? "on the life list — no dated record" : (s.extinct ? "extinct" : "not yet seen")));
   body.append(nm, sci, meta);
   const right = el("span", "right");
   right.append(needDots(s), el("span", "chev", "›"));
@@ -757,7 +757,8 @@ function renderHeader() {
   back.title = S.view === "contents" ? "Back to the collage" : "Up one level";
   if (S.view === "contents") {
     title.textContent = "Atlas";
-    sub.textContent = FLAT.length + " species · " + totalNeed + " still needed";
+    const totalSeen = FLAT.filter(s => s.recorded).length;
+    sub.textContent = FLAT.length + " species · " + totalSeen + " recorded · " + totalNeed + " still needed";
   } else if (S.view === "order") {
     const o = curOrder(); title.textContent = o.name; sub.textContent = o.sci;
   } else if (S.view === "family") {
@@ -936,7 +937,14 @@ function renderWhoView(body) {
 }
 
 /* ============================ order page ================================ */
-function controlRow(showCollapse, scopeFams) {
+// With the whole world checklist aboard, an order like the perching birds
+// holds thousands of species; its families start folded so the page stays
+// light on the iPad, and a tap opens one. Small orders start open as before.
+const FOLD_ABOVE = 300;
+const famOpen = (f, orderSize) =>
+  prefs.collapsed[f.key] === undefined ? orderSize <= FOLD_ABOVE : !prefs.collapsed[f.key];
+
+function controlRow(showCollapse, scopeFams, orderSize) {
   const row = el("div", "controlrow");
   row.appendChild(el("span", "sortlbl", "sort"));
   row.appendChild(btn("pill" + (prefs.sort === "az" ? " on" : ""), "A–Z",
@@ -947,7 +955,7 @@ function controlRow(showCollapse, scopeFams) {
   row.appendChild(btn("pill" + (prefs.scale ? " on" : ""), "To scale",
     () => { prefs.scale = !prefs.scale; savePrefs(); render(); }));
   if (showCollapse) {
-    const anyOpen = scopeFams.some(f => !prefs.collapsed[f.key]);
+    const anyOpen = scopeFams.some(f => famOpen(f, orderSize));
     row.appendChild(btn("pill", anyOpen ? "Collapse all" : "Expand all", () => {
       scopeFams.forEach(f => { prefs.collapsed[f.key] = anyOpen; });
       savePrefs(); render();
@@ -978,7 +986,7 @@ function renderOrder(root) {
   wrap.appendChild(personPills());
 
   const shown = o.fams.filter(f => !S.needs || visible(f).length > 0);
-  wrap.appendChild(controlRow(true, shown));
+  wrap.appendChild(controlRow(true, shown, sps.length));
 
   for (const f of shown) {
     const list = sortList(visible(f));
@@ -988,7 +996,7 @@ function renderOrder(root) {
     const needText = person ? person.label + " needs"
       : (S.needs ? "still needed" : (fneed ? fneed + " needed" : "complete"));
     const head = famContainer(f, countText, needText);
-    const open = !prefs.collapsed[f.key];
+    const open = famOpen(f, sps.length);
     head.appendChild(btn("caret", open ? "⌃" : "⌄", () => {
       prefs.collapsed[f.key] = open; savePrefs(); render();
     }));
@@ -1105,7 +1113,7 @@ function renderSpecies(root) {
   if (s.life) tbody.appendChild(statLine("life list", s.life));
   if (!s.local && !s.life) {
     const stat = el("div", "statrow");
-    stat.appendChild(el("span", "", "on the life list — no dated record"));
+    stat.appendChild(el("span", "", s.recorded ? "on the life list — no dated record" : "not yet seen by anyone in the household"));
     tbody.appendChild(stat);
   }
   const stamp = el("div", "stamp");

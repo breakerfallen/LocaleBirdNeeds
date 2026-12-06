@@ -52,6 +52,10 @@ DEFAULT_CONFIG = {
     # The household: id -> display name. Ids become file names
     # (data/life_<id>.json) and settings values; set them in config.json.
     "people": {"kathryn": "Kathryn", "melissa": "Melissa"},
+    # The Atlas gives every species on the AviList world checklist a page
+    # (data/atlas_species.json). Set eBird region codes here, e.g.
+    # ["US", "CA", "MX"], to narrow it to those regions' checklists.
+    "atlas_regions": [],
 }
 
 CC_BY_NC_SA = "CC BY-NC-SA 4.0"
@@ -890,6 +894,94 @@ def seeded_atlas_entries():
     return out
 
 
+# Every species gets a page, seen or not. The master list is AviList, the
+# world checklist (data/atlas_species.json, built by build_atlas_species.py
+# from the AviList spreadsheet) — the same list the household's photo
+# classifier uses. Each entry is keyed by its eBird species code so names,
+# art and life lists line up. Optionally narrowed to the eBird regional
+# checklists in config.json's atlas_regions ([] = the whole world).
+ATLAS_SPECIES_PATH = os.path.join(DATA_DIR, "atlas_species.json")
+REGION_SPECIES_PATH = os.path.join(DATA_DIR, "region_species.json")
+_atlas_species_cache = {"mtime": None, "data": []}
+_region_cache = {"mtime": None, "data": None}
+
+
+def load_atlas_species():
+    try:
+        mt = os.path.getmtime(ATLAS_SPECIES_PATH)
+    except OSError:
+        mt = None
+    if _atlas_species_cache["mtime"] != mt:
+        data = read_json(ATLAS_SPECIES_PATH, {}) if mt is not None else {}
+        _atlas_species_cache["data"] = data.get("species") or []
+        _atlas_species_cache["mtime"] = mt
+    return _atlas_species_cache["data"]
+
+
+def fetch_region_species(regions):
+    tax = taxonomy_by_code()
+    codes = set()
+    for r in regions:
+        codes.update(ebird_get("/product/spplist/%s" % urllib.parse.quote(r)))
+    codes = sorted(c for c in codes if (tax.get(c) or {}).get("category") == "species")
+    out = {"regions": list(regions),
+           "fetched": datetime.date.today().isoformat(),
+           "codes": codes}
+    write_json_atomic(REGION_SPECIES_PATH, out)
+    return out
+
+
+def load_region_species():
+    """Species codes for the configured eBird regions, or None for no filter.
+    Fetched once from /product/spplist and kept on disk."""
+    regions = CONFIG.get("atlas_regions") or []
+    if not regions:
+        return None
+    try:
+        mt = os.path.getmtime(REGION_SPECIES_PATH)
+    except OSError:
+        mt = None
+    if mt is None or _region_cache["mtime"] != mt:
+        data = read_json(REGION_SPECIES_PATH, None)
+        if not data or sorted(data.get("regions") or []) != sorted(regions):
+            try:
+                data = fetch_region_species(regions)
+            except Exception as e:
+                print("WARNING: couldn't fetch the regional species list (%s)" % e)
+                data = data or {"codes": []}
+        _region_cache["data"] = set(data.get("codes") or [])
+        try:
+            _region_cache["mtime"] = os.path.getmtime(REGION_SPECIES_PATH)
+        except OSError:
+            _region_cache["mtime"] = None
+    return _region_cache["data"]
+
+
+def regional_atlas_entries():
+    """Blank pages for every species on the master list (within the regions,
+    if any are set). eBird's common name is used so it matches the life lists;
+    AviList's English name rides along as aviName."""
+    tax = taxonomy_by_code()
+    region = load_region_species()
+    out = {}
+    for sp in load_atlas_species():
+        code = sp.get("speciesCode")
+        t = tax.get(code)
+        if not t or (region is not None and code not in region):
+            continue
+        out[code] = {
+            "speciesCode": code,
+            "comName": t.get("comName") or sp.get("aviName") or "",
+            "sciName": t.get("sciName") or sp.get("sciName") or "",
+            "aviName": sp.get("aviName") or "",
+            "extinct": sp.get("extinct") or "",
+            "iucn": sp.get("iucn") or "",
+            "firstSeen": "", "lastSeen": "", "lastLoc": "",
+            "firstFetchedAt": 0, "regional": True,
+        }
+    return out
+
+
 def taxonomy_fields(code):
     t = taxonomy_by_code().get(code) or {}
     return {
@@ -1085,8 +1177,14 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/atlas":
                 life = seeded_atlas_entries()      # from the personal exports
                 local = read_json(ATLAS_PATH, {})  # recorded near home by polling
-                atlas = dict(life)
-                atlas.update(local)
+                base = regional_atlas_entries()    # the master checklist
+                atlas = dict(base)
+                # A recorded bird keeps the checklist's extra fields (aviName,
+                # extinct) under its own dated record.
+                for src in (life, local):
+                    for code, e in src.items():
+                        atlas[code] = dict(base.get(code) or {}, **e)
+                        atlas[code].pop("regional", None)
                 life_sets = load_life_sets()
                 active = {p: s for p, s in life_sets.items() if s}
                 table = load_species_table()
@@ -1105,6 +1203,9 @@ class Handler(BaseHTTPRequestHandler):
                         row["life"] = {"first": li.get("firstSeen") or "",
                                        "last": li.get("lastSeen") or "",
                                        "loc": li.get("lastLoc") or ""}
+                    # Recorded by somebody (here or on a life list), as opposed
+                    # to a blank page from the regional checklist.
+                    row["recorded"] = bool(lo or li)
                     row["needs"] = need_status(e.get("sciName"), active)
                     row.update(enrich(e, table))
                     row.update(taxonomy_fields(e.get("speciesCode")))
