@@ -55,11 +55,12 @@ DEFAULT_CONFIG = {
     # The Atlas gives every species on the AviList world checklist a page
     # (data/atlas_species.json) and rolls up the way eBird does: the home
     # region's checklist, the ABA Area, or the world. atlas_region is an
-    # eBird region code ("" = no regional scope); the ABA scope is the ABA
+    # eBird region code ("US-CO"; "" = no regional scope, the default); the
+    # ABA scope is the ABA
     # Checklist when data/aba_codes.json has been built, else the eBird
     # checklists of aba_regions ([] = no ABA scope).
-    "atlas_region": "US-CO",
-    "atlas_region_label": "Colorado",
+    "atlas_region": "",
+    "atlas_region_label": "",
     "aba_regions": ["US", "CA", "PM"],
 }
 

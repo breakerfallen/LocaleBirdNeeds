@@ -117,13 +117,13 @@ python3 build_atlas_species.py ~/Downloads/AviList-v2026-extended.xlsx
 
 Each species is matched to eBird's taxonomy by its Cornell Lab code, so the
 name shown is eBird's (AviList's English name is kept alongside). The Atlas
-rolls up the way eBird does, with a header pill that cycles through the home
-region, the ABA Area and the world. `atlas_region` in config.json is an eBird
-region code (`"US-CO"`, labelled by `atlas_region_label`); the ABA scope is the
-ABA Checklist once `build_aba_codes.py` has run, else the eBird checklists of
-`aba_regions` (default US, CA, PM). Each scope is strict: a bird is shown only
-if it is on that list. Checklists are fetched once into
-`data/region_species_<regions>.json` (delete one to refresh).
+rolls up the way eBird does, with a scope dropdown in the header: the ABA Area
+or the world, plus a home region if `atlas_region` in config.json names an
+eBird region code (`"US-CO"`, labelled by `atlas_region_label`; off by
+default). The ABA scope is the ABA Checklist once `build_aba_codes.py` has
+run, else the eBird checklists of `aba_regions` (default US, CA, PM). Each
+scope is strict: a bird is shown only if it is on that list. Checklists are
+fetched once into `data/region_species_<regions>.json` (delete one to refresh).
 
 The main collage stays deliberately clean by default — no heading, no badges,
 just birds (names are opt-in, see the ⚙ below); the who-needs-it chips live on
