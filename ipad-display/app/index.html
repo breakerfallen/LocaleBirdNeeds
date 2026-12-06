@@ -170,6 +170,8 @@
 <script>
 const BASE = 230;   // art side (px) of the largest bird
 const MIN = 78;     // smallest legible art side
+const RARE_MIN = 200; // floor for a marked ABA rarity: a small one is drawn at
+                      // least this big, a large one keeps its real size
 let ALL = [];       // full fetched+enriched list (30-day superset)
 let fetchedAt = 0;  // when the server last pulled from eBird
 let placed = [];    // rendered tiles for silhouette hit-testing
@@ -812,6 +814,7 @@ async function layout() {
   const maxLen = Math.max(...kept.map((o) => o.lengthIn));
   const items = kept.map((o) => {
     let s = BASE * Math.max(o.lengthIn / maxLen, MIN / BASE);
+    if (isRare(o)) s = Math.max(s, RARE_MIN);
     if (o.pose === "flight") s *= FLIGHT_SCALE;
     return { o, s };
   });
@@ -829,7 +832,9 @@ async function layout() {
     it.W = Math.round(it.s * rt);
     it.H = Math.round(it.s / rt);
   }));
-  items.sort((a, b) => b.s - a.s);
+  // Biggest first so the spiral grows from the centre — except that marked
+  // ABA rarities go first of all, so they sit at the heart of the flock.
+  items.sort((a, b) => (isRare(b.o) - isRare(a.o)) || (b.s - a.s));
 
   // Shape the flock to the screen: an oval that uses more width on a
   // landscape/panorama monitor, a circle when square, and a tall oval on a
