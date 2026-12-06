@@ -19,9 +19,8 @@
     --paper: #f3ead2; --paper-edge: #e7d9b6; --ink: #2b271f; --ink-soft: #7c7161;
     --seal: #a2402f; --you: #3f6f52; --mel: #6a4a7a;
     /* Notebook additions. --accent is the notebook's ochre — --seal stays an
-       alert color elsewhere in the app. --family-panel sits between the paper
-       and the card color so the hierarchy reads at a glance. */
-    --accent: #8a6512; --family-panel: #ece0c2; --card: #fbf6e8;
+       alert color elsewhere in the app. */
+    --accent: #8a6512; --card: #fbf6e8;
     --serif: "Hoefler Text", "Songti SC", "Yu Mincho", Georgia, "Times New Roman", serif;
     --hand: "Caveat", var(--serif);
     --mono: ui-monospace, Menlo, monospace;
@@ -29,7 +28,7 @@
   html.dark {
     --paper: #000000; --paper-edge: #262626; --ink: #cbc5b6; --ink-soft: #98917f;
     --seal: #e79a86; --you: #7fb894; --mel: #c0a6dd;
-    --accent: #d9a94e; --family-panel: #1a1a1a; --card: #111111;
+    --accent: #d9a94e; --card: #111111;
   }
   html.dark img[src*="/vendor/silhouettes/"] { filter: invert(0.82) brightness(1.05); }
   * { box-sizing: border-box; }
@@ -147,20 +146,19 @@
   .controlrow .sortlbl { font-family: var(--hand); font-size: 17px; color: var(--ink-soft); margin-right: 2px; }
   .controlrow .spacer { flex: 1; }
 
-  /* ---- family container ---- */
-  .famhead { display: flex; align-items: stretch; margin: 18px 0 8px;
-             padding: 11px 4px 11px 12px; background: var(--family-panel);
-             border: 1px solid var(--paper-edge); border-radius: 6px; }
-  .famhead .openbtn { flex: 1; min-width: 0; display: flex; gap: 13px;
-                      align-items: flex-start; text-align: left; }
-  .famhead img { object-fit: contain; border-radius: 4px; flex: none; }
-  .famhead .nm { display: block; font-size: 19px; line-height: 1.15; text-wrap: pretty; }
-  .famhead .repline { display: block; font-family: var(--hand); font-size: 15px;
-                      color: var(--ink-soft); margin-top: 4px; }
-  .famhead .counts { display: flex; gap: 12px; margin-top: 6px; font-family: var(--mono);
+  /* ---- family heading ----
+     A plain heading with a rule, as in the stamp atlas's by-family view: the
+     order masthead already shows a plate, so the family does not need another. */
+  .famhead { display: flex; align-items: center; gap: 11px; margin: 22px 0 6px; }
+  .famhead .openbtn { flex: 1; min-width: 0; display: flex; align-items: baseline;
+                      gap: 11px; text-align: left; }
+  .famhead .nm { flex: none; font-style: italic; font-size: 19px; line-height: 1.1;
+                 letter-spacing: .02em; text-wrap: pretty; }
+  .famhead .sci { flex: none; margin: 0; font-size: 12px; }
+  .famhead .rule { flex: 1; height: 1px; min-width: 24px; background: var(--paper-edge); }
+  .famhead .counts { flex: none; display: flex; gap: 12px; font-family: var(--mono);
                      font-size: 10px; letter-spacing: .05em; color: var(--ink-soft); }
-  .famhead .caret { flex: none; width: 44px; color: var(--ink-soft); font-size: 15px; }
-  .whohead .nm { font-size: 17px; }
+  .famhead .caret { flex: none; width: 36px; color: var(--ink-soft); font-size: 15px; }
 
   /* ---- species rows ---- */
   .spgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
@@ -664,20 +662,13 @@ function speciesRow(s, opts) {
   return row;
 }
 
-function famContainer(fam, plateSize, countText, needText) {
+function famContainer(fam, countText, needText) {
   const head = el("div", "famhead");
   const open = btn("openbtn", "", () => openFamily(fam));
-  const rep = famRep(fam);
-  const img = plateImg(rep, plateSize);
-  const body = el("span");
-  body.style.flex = "1"; body.style.minWidth = "0";
-  body.append(el("span", "nm", fam.name), el("span", "sci", fam.sci),
-              el("span", "repline", rep.comName));
   const counts = el("span", "counts");
   counts.appendChild(el("span", "", countText));
   if (needText) { const n = el("span", "", needText); n.style.color = "var(--accent)"; counts.appendChild(n); }
-  body.appendChild(counts);
-  open.append(img, body);
+  open.append(el("span", "nm", fam.name), el("span", "sci", fam.sci), el("span", "rule"), counts);
   head.appendChild(open);
   return head;
 }
@@ -859,7 +850,7 @@ function renderWhoView(body) {
     const os = el("span", "sci", o.sci); oh.appendChild(os);
     box.appendChild(oh);
     for (const { f, list } of fams) {
-      const head = famContainer(f, 64, list.length + " of " + f.sps.length + " needed", "");
+      const head = famContainer(f, list.length + " of " + f.sps.length + " needed", "");
       head.classList.add("whohead");
       box.appendChild(head);
       const grid = el("div", "spgrid");
@@ -932,7 +923,7 @@ function renderOrder(root) {
     const countText = list.length + ((S.needs || S.who) ? " of " + f.sps.length : " species");
     const needText = person ? person.label + " needs"
       : (S.needs ? "still needed" : (fneed ? fneed + " needed" : "complete"));
-    const head = famContainer(f, 84, countText, needText);
+    const head = famContainer(f, countText, needText);
     const open = !prefs.collapsed[f.key];
     head.appendChild(btn("caret", open ? "⌃" : "⌄", () => {
       prefs.collapsed[f.key] = open; savePrefs(); render();
