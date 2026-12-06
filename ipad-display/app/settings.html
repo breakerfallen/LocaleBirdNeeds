@@ -688,7 +688,9 @@ async function loadGaps() {
   gaps.innerHTML = "";
   let rows = [];
   try { rows = await getJSON("/api/atlas"); } catch { return; }
-  rows = rows.filter((r) => r.img && r.img.includes("/vendor/silhouettes/"));
+  // Only birds somebody has recorded — the regional checklist's blank pages
+  // would swamp this list with silhouettes nobody needs art for yet.
+  rows = rows.filter((r) => r.recorded && r.img && r.img.includes("/vendor/silhouettes/"));
   rows.sort((a, b) => needsAny(b) - needsAny(a) || a.comName.localeCompare(b.comName));
   document.getElementById("gapsHead").textContent =
     rows.length ? `Recorded here, still without art (${rows.length})` : "Every species recorded here has art.";
