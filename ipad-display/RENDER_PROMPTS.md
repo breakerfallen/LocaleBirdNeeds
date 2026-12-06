@@ -194,5 +194,45 @@ Create a square image with a fully transparent background of a single Yellow-thr
 
 ---
 
+## Field-mark checks
+
+Corrections the AvianVisitors project added to its own render notes after a
+generated image came out wrong. Each is a known failure mode for that species:
+paste the line after the main prompt, or use it to judge the result before
+uploading. The Bobolink and Chimney Swift prompts above already fold theirs in.
+
+- **Chimney Swift** — a cigar with wings: short cylindrical body, blunt at both
+  ends, no neck. Tail short, blunt and square, *never* forked or notched. Wings
+  uniformly narrow, long and sickle-curved, anchored close to the head. If at
+  rest, clinging vertically; swifts can't perch on a branch.
+- **Blackburnian Warbler** (male) — the fire-orange head and throat must be
+  among the brightest colors in the image, with the male's black pattern on
+  it: a black triangle behind the eye and a black stripe along the top of the
+  head framing an orange crown patch. Two orange-tinged wing bars, the upper
+  one prominent. White belly with bold dark flank streaks.
+- **Blackpoll Warbler** (breeding male) — solid black cap from forehead over
+  the crown to behind the eye, white cheek, a black malar stripe. White
+  underparts with bold black flank streaks, two white wing bars, dark legs.
+  No streaking on the cap or throat.
+- **Cape May Warbler** (breeding male) — chestnut cheek patch framed by a
+  yellow collar, under a dark crown. Thin, slightly decurved bill. Large
+  white wing patch. Black streaks on a yellow breast running down the flanks.
+- **Field Sparrow** — no dark face stripes at all: a plain gray face with a
+  white eye-ring, a pink bill, and a rufous crown with only a faint rufous
+  line behind the eye. Pale gray underparts with soft orange highlights.
+- **Bobolink** (male) — entirely black breast and belly, a straw-yellow nape
+  patch like a mullet, white on the shoulders and back.
+- **Cerulean Warbler** (male) — white chin, throat, breast and belly with a
+  thin blue necklace and blue flecks down the flanks. No blue bib.
+- **Eastern Kingbird** — white chin, throat and breast against a dark head.
+- **Canada Warbler** (male) — yellow chin and belly with a bold black
+  necklace of streaks draped around the neck and down the breast.
+- **Black-billed Cuckoo** — white lower face, chin, neck and breast.
+- **Eastern Wood-Pewee** — a distinctly peaked, crested outline to the head.
+- **European Starling** (winter) — abundant white spots across the entire
+  body, including the breast and belly, not a few sparse ones.
+
+---
+
 *Snapshot of the app's live "needs without art" list. The current list is always
 in the app at **⚙ → Bird images**.*

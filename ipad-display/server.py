@@ -184,9 +184,9 @@ def load_settings():
     whose = s.get("whose", "both")
     if whose != "both" and whose not in PEOPLE:
         whose = "both"
-    theme = s.get("theme", "light")
-    if theme not in ("light", "dark"):
-        theme = "light"
+    theme = s.get("theme", "auto")
+    if theme not in ("auto", "light", "dark"):
+        theme = "auto"
     # Names on the birds: off, a caption below, or set along the bird's own
     # outline. Off by default — the collage is meant to read as a picture first,
     # and you can always hover for the pill. Older installs stored a bool.
@@ -256,7 +256,10 @@ def load_life_sets():
             sci = (e.get("sci") or "").lower()
             if sci:
                 s.add(sci)
-                s.add(binomial(sci))
+                bino = binomial(sci)
+                s.add(bino)
+                if bino in _SCI_SYNONYMS:
+                    s.add(_SCI_SYNONYMS[bino])
         sets[person] = s
     return sets
 
@@ -437,7 +440,25 @@ def _img_slug(s):
 _SLUG_ALIASES = {
     "setophaga-aestiva": "setophaga-petechia",  # Yellow Warbler split (Northern)
     "vireo-swainsoni": "vireo-gilvus",          # Warbling Vireo split (Western)
+    # eBird 2026 taxonomy
+    "tringa-inornata": "tringa-semipalmata",        # Willet split (Prairie)
+    "cistothorus-paludicola": "cistothorus-palustris",  # Marsh Wren split (Western)
+    "nannus-pacificus": "troglodytes-pacificus",    # Pacific Wren moved to Nannus
+    "nannus-hiemalis": "troglodytes-hiemalis",      # Winter Wren moved to Nannus
+    "nannus-troglodytes": "troglodytes-troglodytes",  # Eurasian Wren moved to Nannus
 }
+
+# Same bird, renamed genus: a life list uploaded before the rename says
+# "Troglodytes hiemalis", the sighting now arrives as "Nannus hiemalis", and
+# without this the bird would show as needed. Only pure renames belong here —
+# a split (Willet, Marsh Wren) is a new claim about which bird was seen, and
+# the right fix there is re-uploading the export after eBird re-sorts it.
+_SCI_SYNONYMS = {
+    "nannus pacificus": "troglodytes pacificus",
+    "nannus hiemalis": "troglodytes hiemalis",
+    "nannus troglodytes": "troglodytes troglodytes",
+}
+_SCI_SYNONYMS.update({v: k for k, v in list(_SCI_SYNONYMS.items())})
 
 
 def _credit_for(url):
@@ -1491,7 +1512,7 @@ class Handler(BaseHTTPRequestHandler):
                     cur["days"] = payload["days"]
                 if payload.get("whose") == "both" or payload.get("whose") in PEOPLE:
                     cur["whose"] = payload["whose"]
-                if payload.get("theme") in ("light", "dark"):
+                if payload.get("theme") in ("auto", "light", "dark"):
                     cur["theme"] = payload["theme"]
                 if payload.get("labels") in ("off", "below", "nested"):
                     cur["labels"] = payload["labels"]

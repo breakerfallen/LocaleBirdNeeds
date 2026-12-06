@@ -15,13 +15,24 @@ const needsAny = (obj) => !!(obj && obj.needs && Object.values(obj.needs).some(B
 
 // Theme: applied instantly from localStorage by an inline <head> script on each
 // page (no flash); server settings.json is the source of truth and reconciles
-// here once /api/config loads.
+// here once /api/config loads. "auto" follows the device's own light/dark
+// setting and re-resolves when it flips; an explicit light/dark always wins.
+const DARK_MQ = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+let themePref = null;
+function resolveTheme(theme) {
+  if (theme === "auto") return DARK_MQ && DARK_MQ.matches ? "dark" : "light";
+  return theme;
+}
 function applyTheme(theme) {
   try {
     if (!theme) return;
+    themePref = theme;
     localStorage.setItem("nn-theme", theme);
-    document.documentElement.classList.toggle("dark", theme === "dark");
+    document.documentElement.classList.toggle("dark", resolveTheme(theme) === "dark");
   } catch (e) {}
+}
+if (DARK_MQ && DARK_MQ.addEventListener) {
+  DARK_MQ.addEventListener("change", () => { if (themePref === "auto") applyTheme("auto"); });
 }
 
 async function getJSON(url, opts) {

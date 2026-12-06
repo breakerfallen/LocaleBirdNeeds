@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <title>Needs Nearby</title>
-<script>try{if(localStorage.getItem("nn-theme")==="dark")document.documentElement.classList.add("dark");}catch(e){}</script>
+<script>try{var t=localStorage.getItem("nn-theme");if(t==="dark"||((!t||t==="auto")&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark");}catch(e){}</script>
 <style>
   :root {
     --paper: #f3ead2;
@@ -124,7 +124,16 @@
   }
   footer a { color: var(--ink-soft); text-decoration: none; border-bottom: 1px solid var(--paper-edge); }
   #empty, #error { position: absolute; top: 45%; left: 0; right: 0; text-align: center; padding: 0 30px; }
-  #empty { color: var(--ink-soft); font-size: 18px; }
+  /* No-birds state: an empty nest sits where the flock would be, the line
+     beneath it. Blooms in like a tile does. */
+  #empty { top: 50%; transform: translateY(-50%); color: var(--ink-soft); font-size: 18px;
+           display: none; flex-direction: column; align-items: center; gap: 22px; }
+  #empty.show { display: flex; }
+  #empty img { width: min(60vw, 420px); height: auto; }
+  #empty.show img { animation: nest-in 420ms cubic-bezier(.2,.7,.3,1) backwards; }
+  #empty.show p { margin: 0; animation: nest-in 420ms cubic-bezier(.2,.7,.3,1) 130ms backwards; }
+  @keyframes nest-in { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { #empty.show img, #empty.show p { animation: none; } }
   #error { color: var(--seal); font-size: 15px; white-space: pre-wrap; }
 </style>
 </head>
@@ -139,7 +148,7 @@
 <div id="stage">
   <div id="collage"></div>
 </div>
-<div id="empty" style="display:none;">Nothing needed has been reported nearby in this window.</div>
+<div id="empty"><img src="/vendor/images/nest.webp" alt="an empty nest" decoding="async"><p>Nothing needed has been reported nearby in this window.</p></div>
 <div id="error" style="display:none;"></div>
 <div id="tip" aria-hidden="true"></div>
 <footer>
@@ -740,11 +749,19 @@ function pack(items, aspect) {
 async function layout() {
   const collage = document.getElementById("collage");
   const emptyEl = document.getElementById("empty");
+  // Keep the outgoing render's bird images so tiles showing the same picture
+  // can take them over: a fresh <img> paints blank for a frame or two even
+  // from cache, which flashed the whole board on every re-layout. Only images
+  // that loaded (or are still loading) are kept; a failed one gets retried.
+  const reusable = {};
+  collage.querySelectorAll(".tile .art > img").forEach((el) => {
+    if (!el.complete || el.naturalWidth > 0) reusable[el.getAttribute("src")] = el;
+  });
   collage.innerHTML = "";
   placed = []; hovered = null;
   const tip = document.getElementById("tip");
   tip.classList.remove("show"); tip.setAttribute("aria-hidden", "true");
-  emptyEl.style.display = "none";
+  emptyEl.classList.remove("show");
 
   const windowDays = (cfg && cfg.days) || 30;
   const whose = (cfg && cfg.whose) || "both";
@@ -771,8 +788,8 @@ async function layout() {
   document.getElementById("status").textContent = status;
 
   if (!kept.length) {
-    emptyEl.textContent = `Nothing ${whoLabel} ${whoVerb} has been reported nearby in this window.`;
-    emptyEl.style.display = "block";
+    emptyEl.querySelector("p").textContent = `Nothing ${whoLabel} ${whoVerb} has been reported nearby in this window.`;
+    emptyEl.classList.add("show");
     return;
   }
 
@@ -836,8 +853,9 @@ async function layout() {
     const art = document.createElement("div");
     art.className = "art";
     art.style.height = `${it.H}px`;
-    const img = document.createElement("img");
-    img.src = o.img;
+    let img = reusable[o.img];
+    if (img) delete reusable[o.img];
+    else { img = document.createElement("img"); img.src = o.img; }
     img.alt = o.comName;
     img.onerror = () => { img.onerror = null; img.src = "/images/placeholder.svg"; };
     art.appendChild(img);

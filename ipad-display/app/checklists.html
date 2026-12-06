@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <title>Checklists</title>
-<script>try{if(localStorage.getItem("nn-theme")==="dark")document.documentElement.classList.add("dark");}catch(e){}</script>
+<script>try{var t=localStorage.getItem("nn-theme");if(t==="dark"||((!t||t==="auto")&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark");}catch(e){}</script>
 <style>
   :root {
     --paper: #f3ead2; --paper-edge: #e7d9b6; --ink: #2b271f; --ink-soft: #7c7161;
@@ -209,8 +209,9 @@ document.getElementById("backBtn").addEventListener("click", () => {
 });
 document.getElementById("themeBtn").addEventListener("click", () => {
   const dark = !document.documentElement.classList.contains("dark");
-  document.documentElement.classList.toggle("dark", dark);
-  try { localStorage.setItem("nn-theme", dark ? "dark" : "light"); } catch (e) {}
+  applyTheme(dark ? "dark" : "light");
+  getJSON("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ theme: dark ? "dark" : "light" }) }).catch(() => {});
   render();
 });
 window.addEventListener("popstate", (ev) => {

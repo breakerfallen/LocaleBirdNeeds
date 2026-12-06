@@ -222,7 +222,8 @@ SPECIES = {
     "salpinctes obsoletus":      ("Rock Wren", 6, "songbird"),
     "catherpes mexicanus":       ("Canyon Wren", 5.75, "songbird"),
     "troglodytes aedon":         ("House Wren", 4.75, "songbird"),
-    "cistothorus palustris":     ("Marsh Wren", 5, "songbird"),
+    "cistothorus palustris":     ("Eastern Marsh Wren", 5, "songbird"),
+    "cistothorus paludicola":    ("Western Marsh Wren", 5, "songbird"),
     "thryomanes bewickii":       ("Bewick's Wren", 5.25, "songbird"),
     "polioptila caerulea":       ("Blue-gray Gnatcatcher", 4.25, "songbird"),
     "regulus satrapa":           ("Golden-crowned Kinglet", 4, "songbird"),
@@ -447,8 +448,10 @@ SPECIES = {
     "strix occidentalis":        ("Spotted Owl", 17, "owl"),
     "thalasseus elegans":        ("Elegant Tern", 17, "gull"),
     "toxostoma redivivum":       ("California Thrasher", 12, "songbird"),
-    "tringa semipalmata":        ("Willet", 15, "shorebird"),
+    "tringa semipalmata":        ("Saltmarsh Willet", 15, "shorebird"),
+    "tringa inornata":           ("Prairie Willet", 15, "shorebird"),
     "troglodytes pacificus":     ("Pacific Wren", 4, "songbird"),
+    "nannus pacificus":          ("Pacific Wren", 4, "songbird"),
     "tyrannus vociferans":       ("Cassin's Kingbird", 9, "songbird"),
     "tyto alba":                 ("Barn Owl", 16, "owl"),
     "urile penicillatus":        ("Brandt's Cormorant", 34, "wader"),
@@ -483,6 +486,7 @@ SPECIES = {
     "anthus spragueii":          ("Sprague's Pipit", 6.5, "songbird"),
     "melanitta perspicillata":   ("Surf Scoter", 20, "waterfowl"),
     "troglodytes hiemalis":      ("Winter Wren", 4, "songbird"),
+    "nannus hiemalis":           ("Winter Wren", 4, "songbird"),
 }
 
 

@@ -24,6 +24,9 @@ required, non-commercial use only, share-alike.
   `corvus-corax_perched.png`) — from the **AvianVisitors** project by
   **Teddy Warner** (https://github.com/Twarner491/AvianVisitors), branch
   `avian-visitors`, `avian/assets/illustrations/`.
+  The empty-nest illustration shown when nothing is needed
+  (`app/vendor/images/nest.webp`) is from the same project
+  (`avian/frontend/nest.webp`), same license.
   `_illustration_sources.json` records the repo-slug → installed-slug mapping
   used at install time.
 - **eBird speciesCode-named files shipped with this branch** (e.g.
