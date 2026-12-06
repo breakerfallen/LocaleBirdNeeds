@@ -827,8 +827,17 @@ function renderHeader() {
   back.title = S.view === "contents" ? "Back to the collage" : "Up one level";
   if (S.view === "contents") {
     title.textContent = "Atlas";
-    const totalSeen = FLAT.filter(s => s.recorded).length;
-    sub.textContent = FLAT.length + " species · " + totalSeen + " recorded · " + totalNeed + " still needed";
+    // Total on the world list, how many the scope lets through, and each
+    // person's own life-list count within that scope.
+    const sc = curScope();
+    const fmt = (n) => n.toLocaleString();
+    const bits = [fmt(ROWS_ALL.length) + " species"];
+    if (sc.field) bits.push(fmt(FLAT.length) + " in " + sc.label);
+    for (const p of (CFG && CFG.people) || []) {
+      const seen = FLAT.filter(s => s.needs && s.needs[p.id] === false).length;
+      bits.push(p.label + " " + fmt(seen));
+    }
+    sub.textContent = bits.join(" · ");
   } else if (S.view === "order") {
     const o = curOrder(); title.textContent = o.name; sub.textContent = o.sci;
   } else if (S.view === "family") {
