@@ -13,6 +13,7 @@ data/atlas.json
 # Association — build it locally with build_aba_codes.py.
 data/aba_codes.json
 data/taxonomy.json
+data/region_species*.json
 data/*.bak
 *.bak
 *.tmp

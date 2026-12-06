@@ -469,16 +469,30 @@ const ABOUT = {
 
 /* ============================== state =================================== */
 let CFG = null, ROWS_ALL = [], ROWS = [], ORDERS = [], FLAT = [], FAMS = [];
-// The notebook's scope: the configured region's checklist (the ABA Area by
-// default) or the whole world. Birds anyone has recorded are always in.
+// The notebook rolls up the way eBird does: the home region's checklist,
+// the ABA Area, or the world. Each scope is strict — a bird is in only if it
+// is on that list — and the header pill cycles through whichever the server
+// offers (region, aba, world).
 const regionLabel = () => (CFG && CFG.atlas_region_label) || "Region";
-const hasRegion = () => !!(CFG && CFG.atlas_regions && CFG.atlas_regions.length);
+function scopeList() {
+  const out = [];
+  if (CFG && CFG.atlas_region) out.push({ id: "region", label: regionLabel(), field: "inRegion" });
+  if (CFG && CFG.has_aba) out.push({ id: "aba", label: "ABA area", field: "inAba" });
+  out.push({ id: "world", label: "World", field: null });
+  return out;
+}
+function curScope() {
+  const list = scopeList();
+  return list.find(x => x.id === prefs.scope) || list[0];
+}
 function scopeRows() {
-  ROWS = (prefs.world || !hasRegion()) ? ROWS_ALL : ROWS_ALL.filter(r => r.inRegion !== false);
+  const sc = curScope();
+  ROWS = sc.field ? ROWS_ALL.filter(r => r[sc.field] === true) : ROWS_ALL;
 }
 const PREFS_KEY = "nn-atlas-prefs";
-let prefs = { sort: "az", scale: false, collapsed: {}, world: false };
+let prefs = { sort: "az", scale: false, collapsed: {}, scope: "region" };
 try { Object.assign(prefs, JSON.parse(localStorage.getItem(PREFS_KEY) || "{}")); } catch (e) {}
+if (prefs.world) { prefs.scope = "world"; delete prefs.world; }   // pre-roll-up setting
 const savePrefs = () => { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (e) {} };
 
 const S = {
@@ -824,9 +838,11 @@ function renderHeader() {
     title.textContent = "Quiz"; sub.textContent = (scope ? scope + " · " : "") + "name the plate";
   }
   const sb = document.getElementById("scopeBtn");
-  sb.style.display = hasRegion() ? "" : "none";
-  sb.textContent = prefs.world ? "World" : regionLabel();
-  sb.classList.toggle("on", !prefs.world);
+  const sc = curScope();
+  sb.style.display = scopeList().length > 1 ? "" : "none";
+  sb.textContent = sc.label;
+  sb.title = "Scope: " + scopeList().map(x => x.label).join(" → ");
+  sb.classList.toggle("on", sc.id !== "world");
   const nb = document.getElementById("needsBtn");
   nb.textContent = S.needs ? "Needs" : "All";
   nb.classList.toggle("on", S.needs);
@@ -1768,7 +1784,9 @@ document.getElementById("needsBtn").addEventListener("click", () => nav({ needs:
 // Flipping scope rebuilds the notebook; step back to the contents so the
 // current order or family can't vanish from under the page.
 document.getElementById("scopeBtn").addEventListener("click", () => {
-  prefs.world = !prefs.world; savePrefs();
+  const list = scopeList();
+  const i = list.findIndex(x => x.id === curScope().id);
+  prefs.scope = list[(i + 1) % list.length].id; savePrefs();
   buildTaxonomy();
   nav({ view: "contents", oi: null, famKey: null, spId: null, q: "" });
 });

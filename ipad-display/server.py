@@ -53,12 +53,14 @@ DEFAULT_CONFIG = {
     # (data/life_<id>.json) and settings values; set them in config.json.
     "people": {"kathryn": "Kathryn", "melissa": "Melissa"},
     # The Atlas gives every species on the AviList world checklist a page
-    # (data/atlas_species.json), shown by default only for the species on
-    # these eBird regions' checklists — the ABA Area: the US, Canada, and
-    # St. Pierre and Miquelon — with a toggle to the whole world. [] shows
-    # the world only.
-    "atlas_regions": ["US", "CA", "PM"],
-    "atlas_region_label": "ABA area",
+    # (data/atlas_species.json) and rolls up the way eBird does: the home
+    # region's checklist, the ABA Area, or the world. atlas_region is an
+    # eBird region code ("" = no regional scope); the ABA scope is the ABA
+    # Checklist when data/aba_codes.json has been built, else the eBird
+    # checklists of aba_regions ([] = no ABA scope).
+    "atlas_region": "US-CO",
+    "atlas_region_label": "Colorado",
+    "aba_regions": ["US", "CA", "PM"],
 }
 
 CC_BY_NC_SA = "CC BY-NC-SA 4.0"
@@ -928,12 +930,16 @@ def seeded_atlas_entries():
 # world checklist (data/atlas_species.json, built by build_atlas_species.py
 # from the AviList spreadsheet) — the same list the household's photo
 # classifier uses. Each entry is keyed by its eBird species code so names,
-# art and life lists line up. Optionally narrowed to the eBird regional
-# checklists in config.json's atlas_regions ([] = the whole world).
+# art and life lists line up. The page's scopes (home region, ABA Area) are
+# sets of species codes from eBird's regional checklists, cached on disk as
+# data/region_species_<regions>.json.
 ATLAS_SPECIES_PATH = os.path.join(DATA_DIR, "atlas_species.json")
-REGION_SPECIES_PATH = os.path.join(DATA_DIR, "region_species.json")
 _atlas_species_cache = {"mtime": None, "data": []}
-_region_cache = {"mtime": None, "data": None}
+_region_cache = {}   # regions key -> {"mtime", "data"}
+
+
+def region_species_path(regions):
+    return os.path.join(DATA_DIR, "region_species_%s.json" % "-".join(regions))
 
 
 def load_atlas_species():
@@ -957,34 +963,51 @@ def fetch_region_species(regions):
     out = {"regions": list(regions),
            "fetched": datetime.date.today().isoformat(),
            "codes": codes}
-    write_json_atomic(REGION_SPECIES_PATH, out)
+    write_json_atomic(region_species_path(regions), out)
     return out
 
 
-def load_region_species():
-    """Species codes for the configured eBird regions, or None for no filter.
-    Fetched once from /product/spplist and kept on disk."""
-    regions = CONFIG.get("atlas_regions") or []
+def load_region_species(regions):
+    """Species codes on the eBird checklists of these regions, or None when
+    no regions are given. Fetched once from /product/spplist and kept on
+    disk (delete the file to refresh)."""
+    regions = [r for r in (regions or []) if r]
     if not regions:
         return None
+    key = "-".join(regions)
+    path = region_species_path(regions)
+    cache = _region_cache.setdefault(key, {"mtime": None, "data": None})
     try:
-        mt = os.path.getmtime(REGION_SPECIES_PATH)
+        mt = os.path.getmtime(path)
     except OSError:
         mt = None
-    if mt is None or _region_cache["mtime"] != mt:
-        data = read_json(REGION_SPECIES_PATH, None)
-        if not data or sorted(data.get("regions") or []) != sorted(regions):
+    if mt is None or cache["mtime"] != mt:
+        data = read_json(path, None)
+        if not data:
             try:
                 data = fetch_region_species(regions)
             except Exception as e:
-                print("WARNING: couldn't fetch the regional species list (%s)" % e)
-                data = data or {"codes": []}
-        _region_cache["data"] = set(data.get("codes") or [])
+                print("WARNING: couldn't fetch the species list for %s (%s)" % (key, e))
+                data = {"codes": []}
+        cache["data"] = set(data.get("codes") or [])
         try:
-            _region_cache["mtime"] = os.path.getmtime(REGION_SPECIES_PATH)
+            cache["mtime"] = os.path.getmtime(path)
         except OSError:
-            _region_cache["mtime"] = None
-    return _region_cache["data"]
+            cache["mtime"] = None
+    return cache["data"]
+
+
+def atlas_scopes():
+    """The Atlas's roll-up scopes as sets of species codes: ("region", set or
+    None) for the home region and ("aba", set or None) for the ABA Area. The
+    ABA Checklist is the authority when it has been built; eBird's regional
+    lists also carry escapes and exotics (Common Ostrich, Emu) the ABA
+    doesn't recognise, so they stand in only without it."""
+    region = load_region_species([CONFIG.get("atlas_region") or ""])
+    aba = set(aba_codes().get("codes") or {}) or None
+    if aba is None:
+        aba = load_region_species(CONFIG.get("aba_regions") or CONFIG.get("atlas_regions") or [])
+    return region, aba
 
 
 def regional_atlas_entries():
@@ -1167,8 +1190,10 @@ class Handler(BaseHTTPRequestHandler):
                     "back_days": CONFIG["back_days"],
                     "place_label": CONFIG.get("place_label", CONFIG.get("location_label", "")),
                     "has_key": bool(CONFIG.get("ebird_api_key")),
+                    "atlas_region": CONFIG.get("atlas_region") or "",
                     "atlas_region_label": CONFIG.get("atlas_region_label") or "Region",
-                    "atlas_regions": CONFIG.get("atlas_regions") or [],
+                    "has_aba": bool(aba_codes().get("codes") or CONFIG.get("aba_regions")
+                                    or CONFIG.get("atlas_regions")),
                     "people": [{"id": p, "label": PEOPLE_LABELS[p]} for p in PEOPLE],
                     "life_counts": counts,
                 })
@@ -1221,12 +1246,7 @@ class Handler(BaseHTTPRequestHandler):
                 life_sets = load_life_sets()
                 active = {p: s for p, s in life_sets.items() if s}
                 table = load_species_table()
-                # The page's default scope. The ABA Checklist, when it has
-                # been built (data/aba_codes.json), is the authority on what
-                # counts as an ABA-area bird: eBird's regional species lists
-                # also carry escapes and exotics (Common Ostrich, Emu) that
-                # the ABA doesn't recognise. Without it, eBird's lists stand in.
-                region = set(aba_codes().get("codes") or {}) or load_region_species()
+                region, aba = atlas_scopes()
                 out = []
                 flags = plate_flags()
                 for code, e in atlas.items():
@@ -1245,9 +1265,10 @@ class Handler(BaseHTTPRequestHandler):
                     # Recorded by somebody (here or on a life list), as opposed
                     # to a blank page from the regional checklist.
                     row["recorded"] = bool(lo or li)
-                    # In the default scope (the ABA Checklist, else the
-                    # configured regions' lists); a recorded bird always shows.
-                    row["inRegion"] = region is None or code in region or bool(lo or li)
+                    # Membership in each roll-up scope, strictly: a bird on a
+                    # life list but off the ABA Checklist is not an ABA bird.
+                    row["inRegion"] = code in region if region is not None else None
+                    row["inAba"] = code in aba if aba is not None else None
                     row["needs"] = need_status(e.get("sciName"), active)
                     row.update(enrich(e, table))
                     row.update(taxonomy_fields(e.get("speciesCode")))
