@@ -140,7 +140,6 @@
   .masthead .blurb { font-size: 13.5px; line-height: 1.6; text-wrap: pretty; }
   .masthead .stats { font-family: var(--mono); font-size: 10px; letter-spacing: .05em;
                      color: var(--ink-soft); margin-top: 10px; }
-  .famfilter { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 0 4px; }
   .controlrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
                 padding: 6px 0 2px; border-bottom: 1px solid var(--paper-edge); }
   .controlrow .sortlbl { font-family: var(--hand); font-size: 17px; color: var(--ink-soft); margin-right: 2px; }
@@ -452,7 +451,6 @@ const S = {
   tab: "about",
   needs: false,
   who: null,          // person id or null
-  famPick: null,
   plates: false,     // contents: show the plates-to-redo list
   q: "",
   pose: "perched",
@@ -680,7 +678,7 @@ function nav(next, push) {
 }
 function snapshot() {
   return { view: S.view, oi: S.oi, famKey: S.famKey, spId: S.spId, tab: S.tab,
-           needs: S.needs, who: S.who, famPick: S.famPick };
+           needs: S.needs, who: S.who };
 }
 window.addEventListener("popstate", (e) => {
   if (e.state) { Object.assign(S, e.state, { q: "", quiz: null }); render(); }
@@ -698,13 +696,13 @@ function upLevel() {
 const openSpecies = (s) => nav({ view: "species", spId: s.speciesCode, famKey: s._fam.key,
                                  oi: s._order.oi, tab: "about", pose: "perched", art: "", q: "" });
 const openFamily = (f) => nav({ view: "family", famKey: f.key, oi: f.order.oi });
-const openOrder = (o) => nav({ view: "order", oi: o.oi, famPick: null });
+const openOrder = (o) => nav({ view: "order", oi: o.oi });
 
 /* ======================== shared fragments ============================== */
 function personPills() {
   const row = el("div", "whorow");
   peopleOf(CFG).forEach((p, i) => {
-    const b = btn("whopill", "", () => nav({ who: S.who === p.id ? null : p.id, famPick: null, plates: false }, false));
+    const b = btn("whopill", "", () => nav({ who: S.who === p.id ? null : p.id, plates: false }, false));
     const dot = el("span", "dot"); dot.style.background = personColor(i);
     b.append(dot, document.createTextNode(p.label + " needs"));
     if (S.who === p.id) {
@@ -979,17 +977,7 @@ function renderOrder(root) {
 
   wrap.appendChild(personPills());
 
-  const all = o.fams.filter(f => !S.needs || visible(f).length > 0);
-  // Family pills only when the order has more than one family.
-  if (all.length > 1) {
-    const fr = el("div", "famfilter");
-    fr.appendChild(btn("pill" + (!S.famPick ? " on" : ""), "All families", () => nav({ famPick: null }, false)));
-    all.forEach(f => fr.appendChild(
-      btn("pill" + (S.famPick === f.key ? " on" : ""), f.name, () => nav({ famPick: f.key }, false))));
-    wrap.appendChild(fr);
-  }
-
-  const shown = all.filter(f => !S.famPick || f.key === S.famPick);
+  const shown = o.fams.filter(f => !S.needs || visible(f).length > 0);
   wrap.appendChild(controlRow(true, shown));
 
   for (const f of shown) {
