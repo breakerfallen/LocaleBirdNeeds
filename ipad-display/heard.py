@@ -33,7 +33,7 @@ ALL_HOURS = 1000000  # the "ALL" window
 DEFAULTS = {
     # The PUC's public station number: the digits in https://app.birdweather.com/stations/<id>
     "station_id": "",
-    "backfill_days": 30,      # history to pull on first run
+    "backfill_days": "all",   # history to pull on first run: "all" (from the station's first detection) or a number of days
     "poll_seconds": 120,      # how often to ask BirdWeather for new detections
     "min_confidence": 0.0,    # drop detections below this (0..1)
     "timezone": "",           # blank: use the station's timezone from BirdWeather
@@ -60,7 +60,10 @@ def configure(raw, data_dir):
                 "PUC's BirdWeather page URL, https://app.birdweather.com/stations/<id>")
     try:
         cfg["station_id"] = sid
-        cfg["backfill_days"] = max(1, min(365, int(cfg["backfill_days"])))
+        if str(cfg["backfill_days"]).strip().lower() == "all":
+            cfg["backfill_days"] = "all"
+        else:
+            cfg["backfill_days"] = max(1, min(3650, int(cfg["backfill_days"])))
         cfg["poll_seconds"] = max(30, int(cfg["poll_seconds"]))
         cfg["min_confidence"] = max(0.0, min(1.0, float(cfg["min_confidence"])))
         cfg["timezone"] = str(cfg["timezone"] or "")
@@ -253,6 +256,22 @@ def sync_period(conn, days, stop_when_known=False, log=print):
     return total_new
 
 
+def backfill_span(conn):
+    """Days of history to pull: the configured number, or for "all" every day
+    back to the station's first detection (the Stats page's ALL and First
+    Detections need the whole history)."""
+    if CFG["backfill_days"] != "all":
+        return CFG["backfill_days"]
+    try:
+        first = datetime.datetime.fromisoformat(meta_get(conn, "earliest") or "")
+        if first.tzinfo is None:
+            first = first.replace(tzinfo=datetime.timezone.utc)
+        span = (datetime.datetime.now(datetime.timezone.utc) - first).days + 2
+        return max(1, min(3650, span))
+    except ValueError:
+        return 3650
+
+
 def sync_loop():
     conn = db_connect()
     first = True
@@ -262,9 +281,10 @@ def sync_loop():
             if first:
                 done = meta_get(conn, "backfill_days")
                 if done != str(CFG["backfill_days"]):
+                    days = backfill_span(conn)
                     print("  Heard: backfilling %d days from BirdWeather station %s ..." % (
-                        CFG["backfill_days"], CFG["station_id"]))
-                    n = sync_period(conn, CFG["backfill_days"])
+                        days, CFG["station_id"]))
+                    n = sync_period(conn, days)
                     with conn:
                         meta_set(conn, "backfill_days", CFG["backfill_days"])
                     print("  Heard: stored %d new detections" % n)

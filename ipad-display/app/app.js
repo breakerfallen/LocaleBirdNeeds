@@ -89,8 +89,8 @@ function speciesLinkParams(obs, source) {
 // notebook (everything ever recorded). Every page mounts this fixed footer
 // toggle so either is one tap away. opts.bottom lifts it above a page's own
 // fixed furniture; opts.noPad skips the body padding for fixed-layout pages.
-// The Heard / eBird / Atlas switcher; Heard and eBird only while that source
-// is on. Two placements:
+// The Heard / eBird / Stats / Atlas switcher; Heard and Stats only while the
+// Heard source is on, eBird only while it is. Two placements:
 //  - floating (the collage): a pill at the bottom that fades out after
 //    `autoHide` ms without any pointer movement and comes back on a move, a
 //    tap or a key — the picture should not have a menu sitting on it;
@@ -122,7 +122,7 @@ function mountViewToggle(current, opts) {
   bar.setAttribute("aria-label", "View");
   const tabs = {};
   [["heard", "Heard", "index.html?source=heard"], ["needs", "eBird", "index.html?source=needs"],
-   ["atlas", "Atlas", "atlas.html"]].forEach(([id, label, href]) => {
+   ["stats", "Stats", "stats.html"], ["atlas", "Atlas", "atlas.html"]].forEach(([id, label, href]) => {
     const a = document.createElement("a");
     a.textContent = label;
     if (id === current) { a.className = "on"; a.setAttribute("aria-current", "page"); }
@@ -132,6 +132,7 @@ function mountViewToggle(current, opts) {
   });
   const showSources = (sources) => {
     tabs.heard.hidden = !sources.heard;
+    tabs.stats.hidden = !sources.heard;
     tabs.needs.hidden = !sources.needs;
   };
   showSources(cachedSources());

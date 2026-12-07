@@ -8,9 +8,9 @@ NN = Needs Nearby (LocaleBirdNeeds/ipad-display). AV = AvianVisitors as the PUC 
 - **Simple mode:** what it hides gets decided after the merge.
 
 ## Navigation
-- The NN nav pill (Collage / Atlas / Checklists) becomes **Heard / eBird / Atlas**. Heard and eBird are each a collage of their own source.
+- The NN nav pill (Collage / Atlas / Checklists) becomes **Heard / eBird / Stats / Atlas**. Heard and eBird are each a collage of their own source; Stats is the Heard station's (phase 6).
 - Checklists comes out of the pill and is dropped (see Bird detail).
-- A tab only shows when its source is on (e.g. Heard-only install: Heard / Atlas).
+- A tab only shows when its source is on (e.g. Heard-only install: Heard / Stats / Atlas; eBird-only: eBird / Atlas).
 
 ## Collage
 - **Layout:** NN to-scale spiral (birds sized by body length).
@@ -132,8 +132,13 @@ Each phase ends with the app running and checked in the browser, then a commit. 
 - Checked: look-alikes (Carolina Chickadee → Black-capped on the Heard collage while the chosen and fill-gaps libraries lack it; its page also offers the Florida bundle's own Carolina Chickadee), all 12 libraries on the ⚙ page (pickers now wrap), European Robin drawn from the England bundle, Atlas load time unchanged (~2 s).
 - Not done: `build_species_data.py --audit` for sizes of the newly illustrated species (fetch_boa_art suggests it).
 
-### 6. Stats page
-- Heard only, shown when Heard is on. This is the largest move: Teddy's stats code is spread through the 15,000-line `apt.js`, not a separate file.
+### 6. Stats page — done
+- **Where:** a Stats tab in the nav pill, where PUC had it: Heard / eBird / Stats / Atlas. Hidden (and the page sends you to the collage) while Heard is off.
+- **What:** all of PUC's Stats page, in `app/stats.html`: the timeline (one column per bird, height = times heard) with its switch to the by-hour table; By Period, Top Species and First Detections; the Rhythm line over last week's average; and, in ALL, the date pager and calendar for past days. Hover highlights a bird across the page; a tap opens its Atlas page on the Heard tab (the Atlas now also takes `?sci=`).
+- **Window:** the same 1H / 12H / 24H / 7D / ALL picker as the Heard collage, sharing the saved `heard_hours`. Refreshes every 2 minutes, except on a past day.
+- **Look:** PUC's layout and charts in NN's paper, ink, fonts and themes. PUC's printed-dot overlay on the page was left out. Timeline y-axis numbers use the short form (20.0k) so they fit.
+- **History:** the Heard mirror now pulls the station's whole history on first run (`backfill_days` defaults to `"all"`: back to BirdWeather's first detection for the station; a number still works), so ALL and First Detections are true. Station 18183 went from 30 days (844 detections) to Oct 15, 2025 onward (79,896).
+- Checked in headless Chrome on the test server: 24H and ALL, a past day with the calendar open, the by-hour table, light and dark, a 390 px phone width, and a timeline column opening Purple Martin's Heard tab. No console errors.
 
 ### 7. Settings page
 - Extend the NN ⚙ page with the source switches and PUC settings (station ID, minimum confidence, photos folder).

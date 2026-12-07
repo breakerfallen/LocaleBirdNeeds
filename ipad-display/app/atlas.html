@@ -2074,10 +2074,12 @@ Promise.all([
   buildTaxonomy();
   try { history.replaceState(snapshot(), ""); } catch (e) {}
   // Deep link from the collage: ?code=<speciesCode>&tab=<tab> opens that bird
-  // directly. The contents state stays underneath it, so back still steps up
-  // through the notebook rather than dumping straight out.
+  // directly (the Stats page, which only knows scientific names, sends
+  // ?sci=<name> instead). The contents state stays underneath it, so back
+  // still steps up through the notebook rather than dumping straight out.
   const qp = new URLSearchParams(location.search);
-  const target = qp.get("code") && FLAT.find(s => s.speciesCode === qp.get("code"));
+  const target = (qp.get("code") && FLAT.find(s => s.speciesCode === qp.get("code")))
+    || (qp.get("sci") && FLAT.find(s => s.sciName === qp.get("sci")));
   if (target) {
     const tab = ["about", "id", "notes", "photos", "heard", "where"].includes(qp.get("tab")) ? qp.get("tab") : "about";
     Object.assign(S, { view: "species", spId: target.speciesCode, famKey: target._fam.key,

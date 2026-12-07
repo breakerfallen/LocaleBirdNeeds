@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<title>Stats</title>
+<script>try{var t=localStorage.getItem("nn-theme");if(t==="dark"||((!t||t==="auto")&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark");}catch(e){}</script>
+<!--
+  The Heard station's Stats page, moved from the AvianVisitors PUC build
+  (avian/frontend: index.html's Stats view, its code in apt.js and styles in
+  styles.css). Same layout and charts, drawn in this app's paper and ink.
+  Shown only while the Heard source is on; every number is from the Heard
+  mirror (/api/heard/<action>), never eBird.
+-->
+<style>
+  @font-face {
+    font-family: "Caveat";
+    src: url("vendor/fonts/Caveat.ttf") format("truetype");
+    font-display: swap;
+  }
+  :root {
+    --paper: #f3ead2; --paper-edge: #e7d9b6; --ink: #2b271f; --ink-soft: #7c7161;
+    --seal: #a2402f; --accent: #8a6512; --card: #fbf6e8;
+    --serif: "Hoefler Text", "Songti SC", "Yu Mincho", Georgia, "Times New Roman", serif;
+    --hand: "Caveat", var(--serif);
+    --mono: ui-monospace, Menlo, monospace;
+    /* PUC's names for the same jobs. */
+    --hairline: var(--paper-edge); --paper-2: var(--card); --accent-2: var(--seal);
+    --shadow: 0 2px 6px rgba(60,45,20,0.12);
+  }
+  html.dark {
+    --paper: #000000; --paper-edge: #262626; --ink: #cbc5b6; --ink-soft: #98917f;
+    --seal: #e79a86; --accent: #d9a94e; --card: #111111;
+    --shadow: 0 0 0 1px var(--paper-edge);
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--paper); -webkit-text-size-adjust: 100%; }
+  body { margin: 0; min-height: 100vh; background: var(--paper); color: var(--ink); font-family: var(--serif); }
+  button { font-family: inherit; color: inherit; background: none; border: 0; cursor: pointer;
+           -webkit-tap-highlight-color: transparent; padding: 0; }
+  a { color: var(--accent); text-decoration: none; }
+
+  /* ---- header (as the Atlas's) ---- */
+  header { position: sticky; top: 0; z-index: 20; background: var(--paper);
+           border-bottom: 1px solid var(--paper-edge); }
+  header .inner { max-width: 1160px; margin: 0 auto; padding: 6px 10px;
+                  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .iconbtn { min-width: 42px; min-height: 42px; color: var(--ink-soft); font-size: 17px; flex: none; }
+  .crumb { flex: 1; min-width: 140px; }
+  .crumb .t { font-family: var(--hand); font-size: 26px; line-height: 1.05; }
+  .crumb .s { font-size: 11px; color: var(--ink-soft); letter-spacing: .02em;
+              white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* The Heard window picker, the same five windows as the Heard collage and
+     the same saved setting (heard_hours). */
+  #winPick { display: inline-flex; border: 1px solid var(--paper-edge); border-radius: 999px;
+             overflow: hidden; font-size: 12px; flex: none; }
+  #winPick button { font: inherit; letter-spacing: .04em; min-height: 30px; padding: 0 12px; color: var(--ink-soft); }
+  #winPick button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
+  main { max-width: 1160px; margin: 0 auto; padding: 26px 18px 0; }
+  #error { display: none; color: var(--seal); white-space: pre-wrap; padding: 20px; text-align: center; }
+
+  /* ---- date pager (ALL only) ---- */
+  .stats-date-nav { position: absolute; top: 3px; right: 0; z-index: 8;
+    display: inline-flex; align-items: center; gap: 2px; color: var(--ink-soft); }
+  .stats-date-nav[hidden] { display: none; }
+  .stats-date-nav button { display: inline-flex; align-items: center; justify-content: center;
+    min-width: 24px; height: 24px; color: inherit; transition: color 140ms ease; }
+  .stats-date-nav button svg { width: 12px; height: 12px; display: block; }
+  .stats-date-nav .stats-date-label { min-width: 68px; padding: 0 3px;
+    font: 600 13px/1.2 var(--serif); color: var(--ink); letter-spacing: .015em; }
+  .stats-date-nav button:disabled { opacity: .24; cursor: default; }
+  .stats-calendar { position: absolute; top: calc(100% + 7px); right: 0; width: 252px; padding: 12px;
+    color: var(--ink); background: var(--paper); border: 1px solid var(--paper-edge); border-radius: 9px;
+    box-shadow: var(--shadow); opacity: 0; transform: translateY(-2px) scale(.98); transform-origin: 100% 0;
+    visibility: hidden; pointer-events: none;
+    transition: opacity 160ms ease-out, transform 160ms cubic-bezier(.23,1,.32,1), visibility 0s linear 160ms; }
+  .stats-calendar[aria-hidden="false"] { opacity: 1; transform: none; visibility: visible; pointer-events: auto;
+    transition: opacity 160ms ease-out, transform 160ms cubic-bezier(.23,1,.32,1); }
+  .stats-calendar.no-motion { transition: none; }
+  .stats-calendar-head { display: grid; grid-template-columns: 26px 1fr 26px; align-items: center; margin-bottom: 9px; }
+  .stats-calendar-head button { width: 26px; height: 26px; }
+  .stats-calendar-head > span { text-align: center; font: 500 10px/1.2 var(--mono); letter-spacing: .03em; }
+  .stats-calendar-week, .stats-calendar-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+  .stats-calendar-days { justify-items: center; }
+  .stats-calendar-week { margin-bottom: 3px; }
+  .stats-calendar-week span { text-align: center; font: 7.5px/1 var(--mono); color: var(--ink-soft); letter-spacing: .08em; }
+  .stats-calendar-days span { height: 28px; }
+  .stats-calendar-days button { position: relative; width: 28px; height: 28px; border-radius: 50%;
+    color: var(--ink); font: 500 9.5px/1 var(--mono); font-variant-numeric: tabular-nums; }
+  .stats-calendar-days button.has-data::after { content: ''; position: absolute; left: 50%; bottom: 3px;
+    width: 2px; height: 2px; margin-left: -1px; border-radius: 50%; background: var(--accent-2); }
+  .stats-calendar-days button.is-today { box-shadow: inset 0 0 0 1px var(--hairline); }
+  .stats-calendar-days button[aria-selected="true"] { background: var(--ink); color: var(--paper); }
+  .stats-calendar-days button[aria-selected="true"]::after { background: var(--paper); }
+  .stats-calendar-days button:disabled { opacity: .2; cursor: default; }
+  .stats-calendar-foot { display: flex; justify-content: space-between; align-items: center;
+    margin-top: 9px; padding-top: 8px; box-shadow: inset 0 1px 0 var(--hairline); }
+  .stats-calendar-foot button { height: 22px; padding: 0 2px; font: 8px/1 var(--mono); color: var(--ink-soft); letter-spacing: .08em; }
+  @media (hover: hover) and (pointer: fine) {
+    .stats-date-nav button:hover:not(:disabled) { color: var(--ink); }
+    .stats-calendar-days button:hover:not(:disabled):not([aria-selected="true"]) { background: var(--paper-2); }
+  }
+
+  /* ---- grid: chart on the left, lists on the right, rhythm across ---- */
+  .stats-grid { position: relative; display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 80px;
+    max-width: 1100px; margin: 0 auto; width: 100%; align-items: stretch; }
+  @media (max-width: 900px) {
+    .stats-grid { grid-template-columns: 1fr; gap: 40px; }
+    .stats-date-nav { position: relative; top: auto; right: auto; grid-column: 1 / -1; justify-self: end; margin-bottom: -31px; }
+    .stats-grid .stats-side { padding-top: 6px; }
+    .stats-timeline { height: clamp(260px, 44vh, 420px); }
+  }
+  @media (max-width: 700px) {
+    .stats-calendar { width: min(252px, calc(100vw - 40px)); }
+    .stats-timeline { overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; }
+    .stats-tl-label { font-size: 11px; }
+    .stats-tl-label .sci { font-size: 9px; }
+    .stats-tl-xtick { font-size: 8px; }
+  }
+
+  .stats-chart { position: relative; display: flex; flex-direction: column; min-width: 0; height: var(--chart-h, 420px); }
+  #statsTimeline, #statsHeatmap { height: 100%; min-height: 0; }
+  .chart-pick { position: absolute; top: 0; right: 0; z-index: 6; display: inline-flex; padding: 3px;
+    background: var(--paper-2); border: 1px solid var(--paper-edge); border-radius: 999px; }
+  .chart-pick button { color: var(--ink-soft); width: 30px; height: 26px; border-radius: 999px;
+    position: relative; display: inline-flex; align-items: center; justify-content: center; transition: color 200ms ease; }
+  .chart-pick button svg { width: 15px; height: 15px; display: block; }
+  .chart-pick button[aria-current="true"] { color: var(--paper); background: var(--ink); }
+  .chart-pick button .tip { position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+    white-space: nowrap; font: 9px var(--mono); letter-spacing: 0.14em; color: var(--ink-soft);
+    background: var(--paper); padding: 3px 8px; border-radius: 4px; box-shadow: var(--shadow);
+    opacity: 0; pointer-events: none; transition: opacity 160ms ease; }
+  .chart-pick button:hover .tip { opacity: 1; }
+  #statsHeatmap { display: none; }
+
+  /* Detection timeline: one column per bird, oldest to newest by its last
+     detection; the square's height is how often it was heard. */
+  .stats-timeline { position: relative; flex: 1 1 auto; min-height: 0; padding: 0 0 28px 32px; }
+  .stats-tl-yaxis { position: absolute; left: 0; top: 0; bottom: 28px; width: 28px; border-right: 1px solid var(--hairline); }
+  .stats-tl-ytick { position: absolute; right: 5px; font: 8px/1 var(--mono); color: var(--ink-soft); transform: translateY(50%); }
+  .stats-tl-ytick::after { content: ''; position: absolute; right: -5px; top: 50%; width: 4px; height: 1px; background: var(--hairline); }
+  .stats-tl-plot { position: relative; height: 100%; }
+  .stats-tl-col { position: absolute; top: 0; bottom: 0; transform: translateX(-50%); cursor: pointer; }
+  .stats-tl-gridline { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--hairline); pointer-events: none; }
+  .stats-tl-gridline.pick-clear { top: 42px; }
+  .stats-tl-gridline.pick-approach { top: 18px; }
+  .stats-tl-square { position: absolute; left: 50%; transform: translateX(-50%); background: var(--ink);
+    border-left: 1px solid var(--paper); border-right: 1px solid var(--paper);
+    transition: background 140ms ease, transform 140ms ease; }
+  .stats-tl-col.sync-hi .stats-tl-square { background: var(--accent); transform: translateX(-50%) scale(1.18); }
+  .stats-tl-col.sync-hi .stats-tl-label { transform: rotate(-90deg) translateY(55%) scale(1.1); }
+  .stats-tl-col.sync-hi .stats-tl-label .com, .stats-tl-col.sync-hi .stats-tl-label .sci { color: var(--accent); }
+  .stats-tl-label { position: absolute; left: 50%; transform-origin: 0% 100%; transform: rotate(-90deg) translateY(50%);
+    white-space: nowrap; font: 11px/1.15 var(--serif); color: var(--ink); transition: transform 130ms ease; }
+  .stats-tl-label .com { display: block; font-weight: 600; transition: color 130ms ease; }
+  .stats-tl-label .sci { display: block; font-style: italic; color: var(--ink-soft); font-size: 9px; transition: color 130ms ease; }
+  .stats-tl-xtick { position: absolute; bottom: -19px; transform: translateX(-50%); font: 7.5px/1 var(--mono); color: var(--ink-soft); white-space: nowrap; }
+  .stats-data-empty { display: flex; align-items: center; justify-content: center; min-height: 100%; }
+  .stats-data-empty, .window-empty { text-align: center; font: 11px/1.4 var(--mono); color: var(--ink-soft);
+    text-transform: lowercase; letter-spacing: 0.18em; white-space: nowrap; }
+  .stats-timeline > .stats-data-empty { position: absolute; inset: 0; }
+  .stats-tl-cap { position: absolute; top: 40px; right: 0; z-index: 2; background: var(--paper); padding: 1px 0 3px 8px;
+    font: 8.5px/1 var(--mono); color: var(--ink-soft); letter-spacing: 0.04em; }
+
+  /* ---- side lists ---- */
+  .stats-side { display: flex; flex-direction: column; justify-content: flex-start; align-self: stretch; padding: 46px 0 6px; }
+  .stats-side h3, .stats-rhythm h3 { font: 700 10px var(--mono); color: var(--ink); letter-spacing: 0.18em;
+    text-transform: uppercase; margin: 0 0 1px; border-left: 2px solid var(--accent); padding-left: 10px; }
+  .stats-side .grp { flex: 0 0 auto; }
+  .stats-side .grp + .grp { margin-top: 22px; }
+  .stats-side .grp small, .stats-rhythm small { display: block; font: 9px var(--mono); color: var(--ink-soft);
+    letter-spacing: 0.06em; margin: 0 0 3px 12px; }
+  .stats-side ol { list-style: none; padding: 0; margin: 0; }
+  .stats-side li { display: grid; grid-template-columns: 62px 1fr auto; gap: 10px; padding: 2px 0;
+    box-shadow: inset 0 -1px 0 var(--hairline); font: 14px/1.3 var(--serif); color: var(--ink);
+    align-items: baseline; transition: background 140ms ease, color 140ms ease; }
+  .stats-side li.stats-window-empty { grid-template-columns: 1fr; padding: 4px 0; }
+  .stats-side li.stats-window-empty .window-empty { display: block; margin-left: 12px; text-align: left; }
+  .stats-side li[data-sci] { cursor: pointer; }
+  .stats-side li[data-sci]:hover, .stats-side li.sync-hi { background: var(--paper-2); }
+  .stats-side li.sync-hi span:not(.yr):not(.ct) { color: var(--accent); }
+  .stats-side li .yr { font: 9.5px var(--mono); white-space: nowrap; color: var(--accent-2); letter-spacing: 0.04em; }
+  .stats-side li .ct { font: 11px var(--mono); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+
+  /* ---- rhythm ---- */
+  .stats-rhythm { grid-column: 1 / -1; padding-bottom: 120px; }
+  .rh-plot { position: relative; margin-top: 14px; height: 150px; touch-action: pan-y; }
+  .rh-svg { position: absolute; left: 26px; right: 0; top: 0; bottom: 18px; width: calc(100% - 26px); height: calc(100% - 18px); overflow: visible; }
+  .rh-svg .grid { stroke: var(--hairline); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .rh-svg .ln-today { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .rh-svg .ln-avg { fill: none; stroke: var(--ink-soft); stroke-width: 1.1; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+  .rh-ytick, .rh-xtick { position: absolute; font: 400 8px var(--mono); color: var(--ink-soft); letter-spacing: 0.04em; }
+  .rh-ytick { left: 0; transform: translateY(50%); }
+  .rh-xtick { bottom: 0; transform: translateX(-50%); white-space: nowrap; }
+  .rh-plot > .stats-data-empty { height: 100%; }
+  .rh-xhair { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+  .rh-xhair.on { opacity: 1; }
+  .rh-xh-v { position: absolute; top: 0; width: 0; height: 0; border-left: 1px dashed var(--ink-soft); }
+  .rh-xh-h { position: absolute; left: 0; width: 0; height: 0; border-top: 1px dashed var(--ink-soft); }
+  .rh-xh-dot { position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%;
+    background: var(--paper); border: 1.5px solid var(--ink); }
+  .rh-xh-rx, .rh-xh-ry { position: absolute; font: 500 10px/1 var(--mono); color: var(--ink); background: var(--paper);
+    padding: 2px 4px; border-radius: 4px; white-space: nowrap; box-shadow: 0 0 0 1px var(--paper-edge); }
+  .rh-xh-rx { bottom: 0; }
+  .rh-xh-ry { left: 0; }
+  .rh-plot.rh-live .rh-ytick, .rh-plot.rh-live .rh-xtick { opacity: 0.32; }
+
+  /* ---- hourly ledger ---- */
+  .stats-heatmap { min-width: 0; width: 100%; padding-top: 46px; flex-direction: column; }
+  .heatmap-wrap { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+  .stats-chart.rh-grow { align-self: start; height: auto; min-height: var(--chart-h, 420px); }
+  .stats-chart.rh-grow #statsHeatmap { height: auto; }
+  .stats-chart.rh-grow .stats-heatmap { flex: 0 0 auto; }
+  .stats-chart.rh-grow .heatmap-wrap { flex: 0 0 auto; overflow: visible; }
+  .stats-chart.rh-anim, .stats-chart.rh-anim .heatmap-wrap { overflow: hidden; }
+  .heatmap-table { border-collapse: collapse; white-space: nowrap; width: 100%; table-layout: fixed; }
+  .heatmap-corner { width: 30%; min-width: 150px; }
+  .heatmap-table th { font: 400 9.5px var(--mono); color: var(--ink-soft); text-align: center; padding: 0 1px 8px; overflow: visible; }
+  .heatmap-table th.heatmap-total, .heatmap-table td.heatmap-total { width: 46px; text-align: right; padding-right: 0; }
+  .heatmap-table td { font: 400 11px var(--mono); color: var(--ink); text-align: center; letter-spacing: 0.02em;
+    padding: 3px 4px; border-bottom: 1px solid var(--hairline); }
+  .heatmap-row[data-sci] { cursor: pointer; }
+  .heatmap-row[data-sci]:hover { background: var(--paper-2); }
+  .heatmap-table td.heatmap-name { text-align: left; white-space: nowrap; padding-right: 12px; overflow: hidden; text-overflow: ellipsis; }
+  .heatmap-name .com { display: block; font: 600 13px/1.3 var(--serif); color: var(--ink); }
+  .heatmap-name .sci { display: block; font: italic 10.5px/1.2 var(--serif); color: var(--ink-soft); }
+  .heatmap-total { font-variant-numeric: tabular-nums; color: var(--ink-soft); padding-left: 10px; }
+  .heatmap-wrap > .stats-data-empty { height: 100%; }
+  .heatmap-trim { align-self: flex-start; margin-top: 10px; padding: 2px 0 2px 4px; color: var(--ink-soft);
+    font: italic 12px/1.3 var(--serif); letter-spacing: 0.01em; transition: color 140ms ease; }
+  .heatmap-trim:hover { color: var(--ink); text-decoration: underline; }
+  .heatmap-wrap[data-more] .heatmap-table {
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 34px), transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 34px), transparent 100%); }
+  @media (max-width: 700px) {
+    .rh-plot { height: 120px; }
+    .heatmap-table th.heatmap-hour:not(.heatmap-hour-major) { color: transparent; font-size: 0; }
+    .heatmap-table th.heatmap-hour-major { font-size: 8px; }
+    .heatmap-table.heatmap-compressed td:not(.heatmap-name):not(.heatmap-total) { color: transparent; font-size: 0; }
+  }
+
+  /* The chart populates left to right as it arrives, the lists top to bottom. */
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes stats-fade-in { from { opacity: 0; } to { opacity: 1; } }
+    .stats-tl-col.entering, .stats-tl-gridline.entering, .stats-tl-xtick.entering, .stats-tl-yaxis.entering,
+    .stats-side h3.entering, .stats-side small.entering, .stats-side li.entering,
+    .stats-rhythm h3.entering, .stats-rhythm small.entering, .rh-plot.entering {
+      animation: stats-fade-in 340ms ease backwards; }
+  }
+</style>
+<script src="app.js"></script>
+</head>
+<body>
+<header>
+  <div class="inner">
+    <div class="crumb">
+      <div class="t">Stats</div>
+      <div class="s" id="crumbSub">heard at the station</div>
+    </div>
+    <div id="winPick" role="group" aria-label="How far back"></div>
+    <button id="themeBtn" class="iconbtn" aria-label="Theme">☾</button>
+  </div>
+</header>
+<div id="error"></div>
+<main>
+  <div class="stats-grid" id="statsGrid">
+    <div class="stats-date-nav" id="statsDateNav" aria-label="Stats date" hidden>
+      <button type="button" id="statsDatePrev" aria-label="Previous day">
+        <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5"/></svg>
+      </button>
+      <button type="button" class="stats-date-label" id="statsDateLabel" aria-label="Choose stats date" aria-expanded="false" aria-controls="statsCalendar">today</button>
+      <button type="button" id="statsDateNext" aria-label="Next day" disabled>
+        <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 2.5 3.5 3.5-3.5 3.5"/></svg>
+      </button>
+      <div class="stats-calendar" id="statsCalendar" role="dialog" aria-label="Choose stats date" aria-hidden="true">
+        <div class="stats-calendar-head">
+          <button type="button" id="statsMonthPrev" aria-label="Previous month">
+            <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5"/></svg>
+          </button>
+          <span id="statsMonthTitle"></span>
+          <button type="button" id="statsMonthNext" aria-label="Next month">
+            <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 2.5 3.5 3.5-3.5 3.5"/></svg>
+          </button>
+        </div>
+        <div class="stats-calendar-week" aria-hidden="true"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
+        <div class="stats-calendar-days" id="statsCalendarDays" role="grid"></div>
+        <div class="stats-calendar-foot">
+          <button type="button" id="statsLatestDate">latest heard</button>
+          <button type="button" id="statsTodayDate">today</button>
+        </div>
+      </div>
+    </div>
+    <div class="stats-chart">
+      <div class="chart-pick" id="chartPick" role="tablist" aria-label="chart">
+        <!-- Material Symbols Outlined (Apache 2.0), path data verbatim, as in PUC. -->
+        <button data-chart="timeline" type="button" aria-current="true" aria-label="detection timeline">
+          <svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M640-160v-280h160v280H640Zm-240 0v-640h160v640H400Zm-240 0v-440h160v440H160Z"/></svg>
+          <span class="tip">timeline</span>
+        </button>
+        <button data-chart="hourly" type="button" aria-label="by hour">
+          <svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M760-200v-120H200v120h560Zm0-200v-160H200v160h560Zm0-240v-120H200v120h560ZM200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v560q0 33-23.5 56.5T760-120H200Z"/></svg>
+          <span class="tip">by hour</span>
+        </button>
+      </div>
+      <div class="stats-timeline" id="statsTimeline"></div>
+      <div class="stats-heatmap" id="statsHeatmap"><div class="heatmap-wrap" id="heatmapWrap"></div></div>
+    </div>
+    <aside class="stats-side">
+      <div class="grp">
+        <h3>By Period</h3>
+        <small id="statsByPeriodCap">detections, grouped by recency</small>
+        <ol id="statsByPeriod"></ol>
+      </div>
+      <div class="grp">
+        <h3>Top Species</h3>
+        <small id="statsTopSpecCap">most-heard, current window</small>
+        <ol id="statsTopSpec"></ol>
+      </div>
+      <div class="grp">
+        <h3>First Detections</h3>
+        <small id="statsFirstSeenCap">newest additions to the life list</small>
+        <ol id="statsFirstSeen"></ol>
+      </div>
+    </aside>
+    <div class="grp stats-rhythm">
+      <h3 id="statsRhythmTitle">Today's Rhythm</h3>
+      <small id="statsRhythmCap">detections through the day, over last week's average</small>
+      <div class="rh-plot" id="statsRhythm"></div>
+    </div>
+  </div>
+</main>
+<script>mountViewToggle("stats", { before: document.getElementById("themeBtn") });</script>
+<script>
+"use strict";
+// Ported from AvianVisitors' apt.js (Stats view). Changes from PUC: no
+// educator scope; data from /api/heard/<action>; the window is the saved
+// heard_hours shared with the Heard collage; a bird opens its Atlas page on
+// the Heard tab; drawn in this app's colors and type.
+
+const ALL = 1000000;
+const HEARD_WINDOWS = [
+  { h: 1, label: "1H" }, { h: 12, label: "12H" }, { h: 24, label: "24H" },
+  { h: 168, label: "7D" }, { h: ALL, label: "ALL" },
+];
+const EMPTY_WINDOW_COPY = "no detections heard in this window";
+const REFRESH_MS = 2 * 60 * 1000;   // as the Heard collage
+
+let currentHours = 24;
+let hourlyDate = null;     // a past day picked in ALL; null = live
+let hourlyExpanded = false;
+let statsSeq = 0;
+const DATA = { stats: null, firstseen: null, recent: null, rhythm: null, hourly: null, calendar: null };
+
+const pad = (n) => (n < 10 ? "0" + n : "" + n);
+function fmtN(n) {
+  if (n == null) return "-";
+  if (n >= 10000) return (n / 1000).toFixed(1) + "k";
+  return n.toLocaleString();
+}
+function escHtml(s) {
+  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function liRow(yr, label, ct, sci) {
+  const attr = sci ? ' data-sci="' + escHtml(sci) + '"' : "";
+  return "<li" + attr + '><span class="yr">' + yr + "</span><span>" + escHtml(label) +
+    '</span><span class="ct">' + (ct == null ? "-" : ct) + "</span></li>";
+}
+function heardApi(action, params) {
+  const q = new URLSearchParams();
+  Object.entries(params || {}).forEach(([k, v]) => { if (v != null) q.set(k, v); });
+  return getJSON("/api/heard/" + action + (q.toString() ? "?" + q : ""));
+}
+
+// ---- window picker --------------------------------------------------------
+function renderPicker() {
+  const pick = document.getElementById("winPick");
+  pick.innerHTML = "";
+  HEARD_WINDOWS.forEach((w) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = w.label;
+    b.setAttribute("aria-pressed", w.h === currentHours ? "true" : "false");
+    b.addEventListener("click", async () => {
+      if (w.h === currentHours) return;
+      try {
+        await getJSON("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ heard_hours: w.h }) });
+      } catch (e) { return; }
+      currentHours = w.h;
+      if (currentHours < ALL) hourlyDate = null;
+      hourlyExpanded = false;
+      renderPicker();
+      refreshStats(true);
+    });
+    pick.appendChild(b);
+  });
+}
+
+function windowLabel(h) {
+  if (h <= 1) return "this hour";
+  if (h <= 12) return "past 12h";
+  if (h <= 24) return "past 24h";
+  if (h <= 168) return "past 7d";
+  return "all time";
+}
+function statsWindowLabel(h) {
+  if (!hourlyDate) return windowLabel(h);
+  if (h <= 1) return "selected hour";
+  if (h <= 12) return "final 12h";
+  if (h <= 24) return "selected day";
+  if (h <= 168) return "selected 7 days";
+  return "through selected day";
+}
+
+// ---- timeline -------------------------------------------------------------
+function drawHistograms(animate) {
+  const tl = document.getElementById("statsTimeline");
+  const all = ((DATA.recent && DATA.recent.species) || []).slice();
+  if (!all.length) {
+    tl.innerHTML = '<div class="stats-data-empty window-empty">' + EMPTY_WINDOW_COPY + "</div>";
+    return;
+  }
+  const isMobile = (window.innerWidth || 800) <= 700;
+  const containerW = Math.max(140, (tl.clientWidth || window.innerWidth || 800) - 34);
+  const MIN_COL = isMobile ? 52 : 22;
+  const cap = isMobile ? all.length : Math.max(3, Math.floor(containerW / MIN_COL));
+  const trimmed = all.length > cap;
+  let species = all.slice();
+  if (trimmed) {
+    species.sort((a, b) => (+b.n || 0) - (+a.n || 0));
+    species = species.slice(0, cap);
+  }
+  const parseTs = (s) => (s ? Date.parse(s.replace(" ", "T")) : NaN);
+  species.sort((a, b) => {
+    const ta = parseTs(a.last_seen), tb = parseTs(b.last_seen);
+    if (isNaN(ta)) return 1;
+    if (isNaN(tb)) return -1;
+    return ta - tb;
+  });
+  const C = species.length;
+  const maxN = species.reduce((m, s) => Math.max(m, +s.n || 0), 1);
+  const colW = isMobile ? MIN_COL : containerW / C;
+  const plotW = isMobile ? Math.max(containerW, C * colW) : containerW;
+  const sq = Math.max(6, Math.min(colW, isMobile ? 60 : 48));
+  const LABEL_GAP = 6, SPAN = 0.55;
+  const ticks = [];
+  if (maxN <= 8) { for (let v = 0; v <= maxN; v++) ticks.push(v); }
+  else {
+    for (let di = 0; di <= 4; di++) ticks.push(Math.round(maxN * di / 4));
+    ticks[ticks.length - 1] = maxN;
+  }
+  const yaxis = ticks.map((v) => '<span class="stats-tl-ytick" style="bottom:' +
+    ((v / maxN) * SPAN * 100).toFixed(1) + '%">' + fmtN(v) + "</span>").join("");
+  function fmtTs(ms) {
+    if (isNaN(ms)) return "";
+    const d = new Date(ms);
+    if (currentHours <= 36) return pad(d.getHours()) + ":" + pad(d.getMinutes());
+    if (currentHours <= 75 * 24) return (d.getMonth() + 1) + "/" + d.getDate();
+    return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  }
+  let gridlines = "";
+  for (let gi = 1; gi <= C; gi++) {
+    const pickClass = gi > C - 3 ? " pick-clear" : (gi === C - 3 ? " pick-approach" : "");
+    gridlines += '<i class="stats-tl-gridline' + pickClass + '" style="left:' + (gi / C * 100).toFixed(3) + '%"></i>';
+  }
+  const stampW = currentHours <= 36 ? 42 : 38;
+  const fits = Math.max(2, Math.floor(plotW / stampW));
+  const stride = Math.max(1, Math.ceil(C / fits));
+  let cols = "", xaxis = "";
+  species.forEach((s, i) => {
+    const centerPct = (i + 0.5) / C * 100;
+    const bottomPct = ((+s.n || 0) / maxN) * SPAN * 100;
+    cols += '<div class="stats-tl-col" data-sci="' + escHtml(s.sci) + '" style="left:' + centerPct.toFixed(3) +
+      "%;width:" + colW.toFixed(2) + 'px"><div class="stats-tl-square" style="bottom:' + bottomPct.toFixed(1) +
+      "%;width:" + sq.toFixed(1) + "px;height:" + sq.toFixed(1) + 'px"></div><div class="stats-tl-label" style="bottom:calc(' +
+      bottomPct.toFixed(1) + "% + " + (sq + LABEL_GAP) + 'px)"><span class="com">' + escHtml(s.com || s.sci) +
+      '</span><span class="sci">' + escHtml(s.sci) + "</span></div></div>";
+    const lab = (i % stride === 0 || i === C - 1) ? fmtTs(parseTs(s.last_seen)) : "";
+    if (lab) xaxis += '<span class="stats-tl-xtick" style="left:' + centerPct.toFixed(3) + '%">' + lab + "</span>";
+  });
+  const note = trimmed ? '<div class="stats-tl-cap">' + C + " most-heard of " + all.length + "</div>" : "";
+  tl.innerHTML = '<div class="stats-tl-yaxis">' + yaxis + '</div><div class="stats-tl-plot"' +
+    (isMobile ? ' style="width:' + Math.round(plotW) + 'px"' : "") + ">" + gridlines + cols + xaxis + "</div>" + note;
+  if (animate) playStatsEntrance();
+}
+
+function playStatsEntrance() {
+  const plot = document.querySelector(".stats-tl-plot");
+  if (!plot) return;
+  const SPREAD = 460;
+  const items = [...plot.querySelectorAll(".stats-tl-col, .stats-tl-gridline, .stats-tl-xtick")]
+    .map((el) => ({ el, d: ((parseFloat(el.style.left) || 0) / 100) * SPREAD }));
+  const yaxis = document.querySelector(".stats-tl-yaxis");
+  if (yaxis) items.push({ el: yaxis, d: 0 });
+  const side = document.querySelector(".stats-side");
+  side.querySelectorAll("h3, small").forEach((el) => items.push({ el, d: 40 }));
+  const rows = [...side.querySelectorAll("li")];
+  rows.forEach((el, i) => items.push({ el, d: 80 + (i / Math.max(1, rows.length - 1)) * SPREAD }));
+  const rhy = document.querySelector(".stats-rhythm");
+  rhy.querySelectorAll("h3, small").forEach((el) => items.push({ el, d: 40 }));
+  items.push({ el: rhy.querySelector(".rh-plot"), d: 140 });
+  items.forEach((o) => { o.el.classList.remove("entering"); o.el.style.animationDelay = Math.round(o.d) + "ms"; });
+  void plot.offsetWidth;
+  items.forEach((o) => o.el.classList.add("entering"));
+  setTimeout(() => items.forEach((o) => { o.el.classList.remove("entering"); o.el.style.animationDelay = ""; }), SPREAD + 600);
+}
+
+// Cross-highlight a bird between the timeline, the lists and the ledger;
+// a tap opens its Atlas page on the Heard tab.
+(function wireStatsHighlight() {
+  const grid = document.getElementById("statsGrid");
+  function setHi(sci, on) {
+    if (!sci) return;
+    grid.querySelectorAll("[data-sci]").forEach((el) => {
+      if (el.getAttribute("data-sci") === sci && !el.matches(".heatmap-row")) el.classList.toggle("sync-hi", on);
+    });
+  }
+  grid.addEventListener("mouseover", (ev) => {
+    const el = ev.target.closest && ev.target.closest("[data-sci]");
+    if (el) setHi(el.getAttribute("data-sci"), true);
+  });
+  grid.addEventListener("mouseout", (ev) => {
+    const el = ev.target.closest && ev.target.closest("[data-sci]");
+    if (!el || (ev.relatedTarget && el.contains(ev.relatedTarget))) return;
+    setHi(el.getAttribute("data-sci"), false);
+  });
+  grid.addEventListener("click", (ev) => {
+    const el = ev.target.closest && ev.target.closest("li[data-sci], .stats-tl-col[data-sci], .heatmap-row[data-sci]");
+    if (el) location.href = "atlas.html?" + new URLSearchParams({ sci: el.getAttribute("data-sci"), tab: "heard" });
+  });
+})();
+
+// ---- side lists -------------------------------------------------------------
+function shortStatsDate(s) {
+  const d = parseLocalDate(s);
+  if (!d || isNaN(d.getTime())) return String(s || "today");
+  const opts = { month: "short", day: "numeric" };
+  if (d.getFullYear() !== new Date().getFullYear()) opts.year = "numeric";
+  return d.toLocaleDateString(undefined, opts);
+}
+function renderStatsLists() {
+  const stats = DATA.stats || {};
+  const recent = DATA.recent || { species: [] };
+  const firstseen = DATA.firstseen || { species: [] };
+  const past = stats.is_today === false;
+  document.getElementById("statsByPeriodCap").textContent = past
+    ? "detections through " + shortStatsDate(stats.date) : "detections, grouped by recency";
+  document.getElementById("statsFirstSeenCap").textContent = past
+    ? "life list as of " + shortStatsDate(stats.date) : "newest additions to the life list";
+  const n = (o) => (o && o.detections) || 0;
+  document.getElementById("statsByPeriod").innerHTML =
+    liRow(past ? "HOUR" : "NOW", past ? "final hour" : "last hour", fmtN(n(stats.last_hour))) +
+    liRow(past ? "DAY" : "TODAY", past ? "selected date" : "today", fmtN(n(stats.today))) +
+    liRow("7D", past ? "through this date" : "last 7 days", fmtN(n(stats.week))) +
+    liRow("ALL", past ? "through this date" : "all time", fmtN(n(stats.totals)));
+  const ranked = (recent.species || []).slice().sort((a, b) => (+b.n) - (+a.n)).slice(0, 5);
+  document.getElementById("statsTopSpec").innerHTML = ranked.length
+    ? ranked.map((s, i) => liRow(pad(i + 1), s.com, fmtN(+s.n), s.sci)).join("")
+    : '<li class="stats-window-empty"><span class="window-empty">' + EMPTY_WINDOW_COPY + "</span></li>";
+  document.getElementById("statsTopSpecCap").textContent = "most-heard, " + statsWindowLabel(currentHours);
+  const fs = (firstseen.species || []).slice(0, 5);
+  const anchor = stats.anchor ? Date.parse(stats.anchor.replace(" ", "T")) : Date.now();
+  const now = isNaN(anchor) ? Date.now() : anchor;
+  document.getElementById("statsFirstSeen").innerHTML = fs.length
+    ? fs.map((s) => {
+      const t = Date.parse((s.first_seen || "").replace(" ", "T"));
+      let label = "-";
+      if (!isNaN(t)) {
+        const daysAgo = Math.floor((now - t) / 86400000);
+        label = daysAgo === 0 ? (past ? "that day" : "today") : daysAgo + (past ? "d prior" : "d ago");
+      }
+      return liRow(label, s.com, "", s.sci);
+    }).join("")
+    : liRow("-", "no detections yet", "");
+}
+
+// ---- rhythm -----------------------------------------------------------------
+function rhPath(pts) {
+  return pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(2) + " " + p[1].toFixed(2)).join(" ");
+}
+function rhLineChart(host, series, xLabels, yMax) {
+  const W = 100, H = 42, PADB = 2;
+  let grid = "", yt = "", xt = "";
+  const step = Math.max(1, Math.ceil(yMax / 4));
+  for (let v = step; v <= yMax; v += step) {
+    const f = v / yMax;
+    grid += '<path class="grid" d="M0 ' + ((H - PADB) * (1 - f)).toFixed(2) + " H" + W + '"/>';
+    yt += '<span class="rh-ytick" style="bottom:calc(18px + (100% - 18px) * ' +
+      ((PADB + f * (H - PADB)) / H).toFixed(4) + ')">' + fmtN(v) + "</span>";
+  }
+  let snap = null, trackY = fmtN;
+  const paths = series.map((s) => {
+    const span = s.span || 1;
+    const pts = s.vals.map((v, i) => {
+      const fx = s.vals.length > 1 ? i / (s.vals.length - 1) : 0;
+      return [fx * W * span, (H - PADB) * (1 - Math.min(1, v / yMax))];
+    });
+    if (s.track) {
+      trackY = s.fmtY || fmtN;
+      snap = s.vals.map((v, i) => {
+        const fx = s.vals.length > 1 ? i / (s.vals.length - 1) : 0;
+        return { x: fx * span, v, xLabel: s.fmtX(i) };
+      });
+    }
+    return '<path class="' + s.cls + '" d="' + rhPath(pts) + '"/>';
+  }).join("");
+  xLabels.forEach((l) => {
+    xt += '<span class="rh-xtick" style="left:calc(26px + (100% - 26px) * ' + l.f.toFixed(3) + ')">' + l.text + "</span>";
+  });
+  host.innerHTML = '<svg class="rh-svg" viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none" aria-hidden="true">' +
+    grid + paths + "</svg>" + yt + xt;
+  if (snap) attachCrosshair(host, { svg: host.querySelector(".rh-svg"), points: snap, yMax, H, PADB, fmtY: trackY });
+}
+// Hover/scrub crosshair that snaps to the nearest real point (PUC's).
+function attachCrosshair(host, model) {
+  let st = host._xh;
+  if (!st) {
+    st = host._xh = { model, box: null, raf: 0, px: 0, last: -1, els: {} };
+    const yPix = (v) => {
+      const m = st.model, b = st.box;
+      return b.top + (((m.H - m.PADB) * (1 - Math.min(1, v / m.yMax))) / m.H) * b.h;
+    };
+    const measure = () => {
+      const pr = st.els.svg.getBoundingClientRect(), hr = host.getBoundingClientRect();
+      st.box = { left: pr.left - hr.left, top: pr.top - hr.top, w: pr.width, h: pr.height, hostVX: hr.left };
+      st.last = -1;
+    };
+    const place = (clientX) => {
+      if (!st.box) measure();
+      const m = st.model, b = st.box, e = st.els;
+      const frac = Math.max(0, Math.min(1, (clientX - b.hostVX - b.left) / b.w));
+      let best = 0, bd = 2;
+      for (let i = 0; i < m.points.length; i++) {
+        const d = Math.abs(m.points[i].x - frac);
+        if (d < bd) { bd = d; best = i; }
+      }
+      if (best === st.last) return;
+      st.last = best;
+      const p = m.points[best], px = b.left + p.x * b.w, py = yPix(p.v);
+      e.v.style.transform = "translate(" + px + "px," + py + "px)";
+      e.v.style.height = (b.top + b.h - py) + "px";
+      e.h.style.transform = "translate(" + b.left + "px," + py + "px)";
+      e.h.style.width = (px - b.left) + "px";
+      e.dot.style.transform = "translate(" + px + "px," + py + "px)";
+      e.rx.style.transform = "translate(calc(" + px + "px - 50%), 2px)";
+      e.ry.style.transform = "translate(0px, calc(" + py + "px - 50%))";
+      e.rx.textContent = p.xLabel;
+      e.ry.textContent = st.model.fmtY(p.v);
+    };
+    const onMove = (ev) => {
+      st.px = ev.clientX;
+      if (st.raf) return;
+      st.raf = requestAnimationFrame(() => { st.raf = 0; place(st.px); });
+    };
+    const arm = (ev) => {
+      if (!st.els.ov) return;
+      measure(); host.classList.add("rh-live"); st.els.ov.classList.add("on"); onMove(ev);
+    };
+    const disarm = () => { host.classList.remove("rh-live"); if (st.els.ov) st.els.ov.classList.remove("on"); };
+    host.addEventListener("pointerenter", arm);
+    host.addEventListener("pointerdown", arm);
+    host.addEventListener("pointermove", onMove);
+    host.addEventListener("pointerleave", disarm);
+    host.addEventListener("pointercancel", disarm);
+    window.addEventListener("resize", () => { st.box = null; });
+  }
+  st.model = model;
+  st.box = null;
+  const ov = document.createElement("div");
+  ov.className = "rh-xhair";
+  ov.innerHTML = '<div class="rh-xh-h"></div><div class="rh-xh-v"></div><div class="rh-xh-dot"></div>' +
+    '<div class="rh-xh-rx"></div><div class="rh-xh-ry"></div>';
+  host.appendChild(ov);
+  Object.assign(st.els, { ov, svg: model.svg, v: ov.querySelector(".rh-xh-v"), h: ov.querySelector(".rh-xh-h"),
+    dot: ov.querySelector(".rh-xh-dot"), rx: ov.querySelector(".rh-xh-rx"), ry: ov.querySelector(".rh-xh-ry") });
+}
+// Per-minute counts, Gaussian-smoothed into a rate per hour.
+const rhKernels = {};
+function rhSmooth(a, sigma) {
+  const n = a.length, sig = sigma || 18, rad = Math.ceil(sig * 3);
+  let k = rhKernels[sig];
+  if (!k) {
+    k = rhKernels[sig] = [];
+    for (let i = -rad; i <= rad; i++) k.push(Math.exp(-(i * i) / (2 * sig * sig)));
+  }
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    let acc = 0, w = 0;
+    for (let j = -rad; j <= rad; j++) {
+      const idx = i + j;
+      if (idx < 0 || idx >= n) continue;
+      acc += a[idx] * k[j + rad]; w += k[j + rad];
+    }
+    out[i] = w ? (acc / w) * 60 : 0;
+  }
+  return out;
+}
+function renderRhythm() {
+  const host = document.getElementById("statsRhythm");
+  const r = DATA.rhythm;
+  const title = document.getElementById("statsRhythmTitle");
+  const cap = document.getElementById("statsRhythmCap");
+  if (r && r.mode === "week") {
+    title.textContent = "Week's Rhythm";
+    cap.textContent = "average day in this 7-day window, over the previous 7 days";
+  } else if (currentHours <= 1) {
+    title.textContent = "Hour's Rhythm";
+    cap.textContent = "detections through the selected hour, over the prior week's average";
+  } else if (!hourlyDate && DATA.stats && DATA.stats.is_today && currentHours < ALL) {
+    title.textContent = "Today's Rhythm";
+    cap.textContent = currentHours <= 12
+      ? "detections through the current 12-hour window, over last week's average"
+      : "detections through the day, over last week's average";
+  } else {
+    title.textContent = "Day's Rhythm";
+    cap.textContent = "detections on the selected date, over the prior week's average";
+  }
+  if (!r || (!(r.today || []).length && !(r.avg || []).length)) {
+    host.innerHTML = '<div class="stats-data-empty window-empty">' + EMPTY_WINDOW_COPY + "</div>";
+    return;
+  }
+  const SLOTS = r.slots || 1440, LAST = SLOTS - 1;
+  const rawToday = new Array(SLOTS).fill(0), rawAvg = new Array(SLOTS).fill(0);
+  (r.today || []).forEach((x) => { rawToday[x.slot] = x.detections; });
+  (r.avg || []).forEach((x) => { rawAvg[x.slot] = x.avg; });
+  const startS = Math.max(0, Math.min(LAST, +r.range_start_slot || 0));
+  const endS = Math.max(startS, Math.min(LAST, typeof r.range_end_slot === "number" ? r.range_end_slot : LAST));
+  const sigma = currentHours <= 1 ? 4 : currentHours <= 12 ? 12 : 18;
+  const todayRaw = rawToday.slice(startS, endS + 1);
+  const todaySum = todayRaw.reduce((a, b) => a + b, 0);
+  const today = rhSmooth(todayRaw, sigma), avg = rhSmooth(rawAvg.slice(startS, endS + 1), sigma);
+  const yMax = Math.max(1, Math.max.apply(null, today.concat(avg)));
+  const nowS = Math.max(startS, Math.min(endS, typeof r.now_slot === "number" ? r.now_slot : endS));
+  const domainLast = Math.max(1, endS - startS);
+  const fmtMin = (i) => { const slot = startS + i; return pad(Math.floor(slot / 60)) + ":" + pad(slot % 60); };
+  const fmtRate = (v) => Math.round(v) + "/hr";
+  const ticks = [], tickCount = Math.min(4, domainLast);
+  for (let ti = 0; ti <= tickCount; ti++) {
+    const sl = startS + Math.round(domainLast * ti / tickCount);
+    ticks.push({ f: (sl - startS) / domainLast, text: pad(Math.floor(sl / 60)) + ":" + pad(sl % 60) });
+  }
+  rhLineChart(host,
+    [{ cls: "ln-avg", vals: avg, track: todaySum === 0, fmtX: fmtMin, fmtY: fmtRate },
+     { cls: "ln-today", vals: today.slice(0, nowS - startS + 1), span: Math.max(0.001, (nowS - startS) / domainLast),
+       track: todaySum > 0, fmtX: fmtMin, fmtY: fmtRate }],
+    ticks, yMax);
+}
+
+// ---- hourly ledger ----------------------------------------------------------
+function hourlyRange() {
+  const now = (DATA.hourly && typeof DATA.hourly.anchor_hour === "number") ? DATA.hourly.anchor_hour
+    : ((DATA.rhythm && typeof DATA.rhythm.now_hour === "number") ? DATA.rhythm.now_hour : new Date().getHours());
+  if (currentHours >= 24) return { from: 0, to: 23 };
+  const span = Math.max(1, Math.min(24, currentHours));
+  return { from: Math.max(0, now - span + 1), to: now };
+}
+const statsHeatmapEl = document.getElementById("statsHeatmap");
+function renderHourly() {
+  const wrap = document.getElementById("heatmapWrap");
+  const rng = hourlyRange();
+  const list = (DATA.hourly && DATA.hourly.species) || [];
+  let maxN = 1;
+  const rowsArr = list.map((s) => {
+    const hours = new Array(24).fill(0);
+    (s.hours || []).forEach((x) => { hours[x.hour] = x.n; });
+    let shown = 0;
+    for (let h = rng.from; h <= rng.to; h++) { shown += hours[h]; if (hours[h] > maxN) maxN = hours[h]; }
+    return { sci: s.sci, com: s.com, total: shown, hours };
+  }).filter((s) => s.total > 0).sort((a, b) => b.total - a.total);
+  if (!rowsArr.length) {
+    wrap.innerHTML = '<div class="stats-data-empty window-empty">' + EMPTY_WINDOW_COPY + "</div>";
+    return;
+  }
+  const total = rowsArr.length, hourCount = rng.to - rng.from + 1;
+  let html = '<table class="heatmap-table' + (hourCount > 8 ? " heatmap-compressed" : "") +
+    '"><thead><tr><th class="heatmap-corner" aria-label="species"></th>';
+  for (let hh = rng.from; hh <= rng.to; hh++) {
+    const major = hourCount <= 12 || hh % 3 === 0 || hh === rng.to;
+    html += '<th class="heatmap-hour' + (major ? " heatmap-hour-major" : "") + '">' + pad(hh) + "</th>";
+  }
+  html += '<th class="heatmap-total">total</th></tr></thead><tbody>';
+  rowsArr.forEach((s) => {
+    html += '<tr class="heatmap-row" data-sci="' + escHtml(s.sci) + '"><td class="heatmap-name"><span class="com">' +
+      escHtml(s.com) + '</span><span class="sci">' + escHtml(s.sci) + "</span></td>";
+    for (let h = rng.from; h <= rng.to; h++) {
+      const c = s.hours[h];
+      html += c > 0
+        ? '<td style="background:color-mix(in srgb, var(--ink) ' + Math.round(6 + 39 * (c / maxN)) + '%, transparent)">' + c + "</td>"
+        : "<td></td>";
+    }
+    html += '<td class="heatmap-total">' + fmtN(s.total) + "</td></tr>";
+  });
+  html += '</tbody></table><button type="button" class="heatmap-trim" hidden></button>';
+  wrap.innerHTML = html;
+  const chart = wrap.closest(".stats-chart");
+  const note = wrap.querySelector(".heatmap-trim");
+  if (hourlyExpanded) {
+    note.hidden = false;
+    note.textContent = "Show less";
+    wrap.removeAttribute("data-more");
+    chart.classList.add("rh-grow");
+    const probe = wrap.querySelector(".heatmap-row");
+    let rowH = probe ? probe.getBoundingClientRect().height : 0;
+    if (rowH < 22) rowH = 30;
+    chart.style.height = Math.ceil(46 + 40 + rowH * total + 26) + "px";
+  } else {
+    chart.classList.remove("rh-grow");
+    chart.style.height = "";
+    fitRows(wrap, total);
+  }
+}
+// The ledger fits its slot and shows the rest on demand.
+function fitRows(wrap, total) {
+  const body = wrap.querySelector("tbody");
+  const note = wrap.querySelector(".heatmap-trim");
+  if (!body) return;
+  const chart = wrap.closest(".stats-chart");
+  const slotH = chart ? chart.getBoundingClientRect().height : (wrap.clientHeight || 320);
+  const probe = body.rows[0];
+  let rowH = probe ? probe.getBoundingClientRect().height : 0;
+  if (rowH < 22) rowH = 30;
+  const fit = Math.max(3, Math.floor((slotH - 46 - 40 - 26) / rowH));
+  if (fit >= total) { note.hidden = true; wrap.removeAttribute("data-more"); return; }
+  while (body.rows.length > fit && body.rows.length > 1) body.deleteRow(body.rows.length - 1);
+  note.hidden = false;
+  note.textContent = "Show more";
+  wrap.setAttribute("data-more", "1");
+}
+let hourlyAnim = null;
+function animateHourlyToggle() {
+  const wrap = document.getElementById("heatmapWrap");
+  const chart = wrap.closest(".stats-chart");
+  if (hourlyAnim) { hourlyAnim.cancel(); hourlyAnim = null; }
+  const fromH = chart.getBoundingClientRect().height;
+  hourlyExpanded = !hourlyExpanded;
+  renderHourly();
+  const toH = chart.getBoundingClientRect().height;
+  const settle = () => {
+    hourlyAnim = null;
+    chart.classList.remove("rh-anim");
+    chart.style.height = hourlyExpanded ? toH + "px" : "";
+  };
+  if (Math.abs(toH - fromH) < 2 || typeof chart.animate !== "function") { settle(); return; }
+  chart.classList.add("rh-anim");
+  hourlyAnim = chart.animate([{ height: fromH + "px" }, { height: toH + "px" }],
+    { duration: 340, easing: "cubic-bezier(0.22, 0.61, 0.36, 1)" });
+  hourlyAnim.onfinish = settle;
+  hourlyAnim.oncancel = () => chart.classList.remove("rh-anim");
+}
+
+// ---- timeline / by-hour switch (remembered on this device) ------------------
+const chartPickEl = document.getElementById("chartPick");
+const statsTimelineEl = document.getElementById("statsTimeline");
+function setChart(name, save) {
+  chartPickEl.querySelectorAll("button").forEach((b) => b.setAttribute("aria-current", b.dataset.chart === name ? "true" : "false"));
+  statsTimelineEl.style.display = name === "hourly" ? "none" : "";
+  statsHeatmapEl.style.display = name === "hourly" ? "flex" : "none";
+  if (save) { try { localStorage.setItem("nn-stats-chart", name); } catch (e) {} }
+  if (name !== "hourly") {
+    const chart = statsHeatmapEl.closest(".stats-chart");
+    chart.classList.remove("rh-grow", "rh-anim");
+    chart.style.height = "";
+    drawHistograms(false);
+  } else renderHourly();
+}
+chartPickEl.addEventListener("click", (ev) => {
+  const b = ev.target.closest("button");
+  if (b) setChart(b.dataset.chart, true);
+});
+
+// ---- date pager and calendar (ALL only) -------------------------------------
+function parseLocalDate(s) {
+  const p = String(s || "").split("-");
+  return p.length === 3 ? new Date(+p[0], +p[1] - 1, +p[2]) : null;
+}
+function isoLocalDate(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+function stationToday() {
+  return (DATA.stats && DATA.stats.station_date) || (DATA.hourly && DATA.hourly.station_date) || isoLocalDate(new Date());
+}
+function statsDateOnScreen() {
+  return hourlyDate || (DATA.stats && DATA.stats.date) || stationToday();
+}
+function updateStatsDateNav() {
+  const nav = document.getElementById("statsDateNav");
+  const label = document.getElementById("statsDateLabel");
+  const next = document.getElementById("statsDateNext");
+  const isAll = currentHours >= ALL;
+  nav.hidden = !isAll;
+  if (!isAll) { closeStatsCalendar(false); return; }
+  const date = statsDateOnScreen(), today = stationToday();
+  label.textContent = date === today && !hourlyDate ? "today" : shortStatsDate(date);
+  label.setAttribute("aria-label", "Choose stats date, " + (date === today ? "today" : shortStatsDate(date)));
+  next.disabled = !hourlyDate || date >= today;
+}
+function shiftStatsDate(date, days) {
+  let d = parseLocalDate(date);
+  if (!d || isNaN(d.getTime())) d = parseLocalDate(stationToday());
+  d.setDate(d.getDate() + days);
+  return isoLocalDate(d);
+}
+function chooseStatsDate(date, returnFocus) {
+  if (currentHours < ALL || !date || date > stationToday()) return;
+  const first = DATA.calendar && DATA.calendar.first_date;
+  if (first && date < first) return;
+  hourlyExpanded = false;
+  hourlyDate = date >= stationToday() ? null : date;
+  updateStatsDateNav();
+  closeStatsCalendar(!!returnFocus);
+  refreshStats(true);
+}
+let statsCalendarMonth = null;
+function statsDateCounts() {
+  const map = {};
+  (((DATA.calendar || {}).days) || []).forEach((row) => { map[row.date] = +row.detections || 0; });
+  if (DATA.stats && DATA.stats.is_today && DATA.stats.today && DATA.stats.today.detections) {
+    map[stationToday()] = +DATA.stats.today.detections;
+  }
+  return map;
+}
+function renderStatsCalendar() {
+  const days = document.getElementById("statsCalendarDays");
+  const monthPrev = document.getElementById("statsMonthPrev");
+  const monthNext = document.getElementById("statsMonthNext");
+  const latest = document.getElementById("statsLatestDate");
+  const selected = statsDateOnScreen();
+  const sel = parseLocalDate(selected);
+  if (!statsCalendarMonth || isNaN(statsCalendarMonth.getTime())) statsCalendarMonth = new Date(sel.getFullYear(), sel.getMonth(), 1);
+  const year = statsCalendarMonth.getFullYear(), month = statsCalendarMonth.getMonth();
+  const first = new Date(year, month, 1), total = new Date(year, month + 1, 0).getDate();
+  const today = stationToday();
+  const firstHeard = (DATA.calendar || {}).first_date || null;
+  const lastHeard = (DATA.calendar || {}).last_date || null;
+  const counts = statsDateCounts();
+  document.getElementById("statsMonthTitle").textContent = first.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  let html = "";
+  for (let b = 0; b < first.getDay(); b++) html += '<span aria-hidden="true"></span>';
+  for (let day = 1; day <= total; day++) {
+    const date = isoLocalDate(new Date(year, month, day));
+    const count = counts[date] || 0;
+    const disabled = date > today || (firstHeard && date < firstHeard);
+    const readable = new Date(year, month, day).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+    const aria = readable + (count ? ", " + count + " detection" + (count === 1 ? "" : "s") : ", no detections");
+    const cls = [count ? "has-data" : "", date === today ? "is-today" : ""].filter(Boolean).join(" ");
+    html += '<button type="button" role="gridcell" data-date="' + date + '"' + (cls ? ' class="' + cls + '"' : "") +
+      ' aria-label="' + aria + '" aria-selected="' + (date === selected ? "true" : "false") + '"' +
+      (disabled ? " disabled" : "") + ">" + day + "</button>";
+  }
+  days.innerHTML = html;
+  const monthKey = year * 12 + month;
+  const td = parseLocalDate(today), todayKey = td.getFullYear() * 12 + td.getMonth();
+  const fd = firstHeard ? parseLocalDate(firstHeard) : null;
+  const firstKey = fd ? fd.getFullYear() * 12 + fd.getMonth() : todayKey;
+  monthPrev.disabled = monthKey <= firstKey;
+  monthNext.disabled = monthKey >= todayKey;
+  latest.hidden = !lastHeard;
+  latest.dataset.date = lastHeard || "";
+}
+function openStatsCalendar(withMotion) {
+  const cal = document.getElementById("statsCalendar");
+  const sel = parseLocalDate(statsDateOnScreen());
+  statsCalendarMonth = new Date(sel.getFullYear(), sel.getMonth(), 1);
+  renderStatsCalendar();
+  cal.classList.toggle("no-motion", !withMotion);
+  cal.setAttribute("aria-hidden", "false");
+  document.getElementById("statsDateLabel").setAttribute("aria-expanded", "true");
+  requestAnimationFrame(() => {
+    const chosen = cal.querySelector('[aria-selected="true"]');
+    if (chosen) chosen.focus({ preventScroll: true });
+  });
+}
+function closeStatsCalendar(returnFocus) {
+  const cal = document.getElementById("statsCalendar");
+  const label = document.getElementById("statsDateLabel");
+  if (cal.getAttribute("aria-hidden") === "true") return;
+  cal.setAttribute("aria-hidden", "true");
+  label.setAttribute("aria-expanded", "false");
+  if (returnFocus) label.focus({ preventScroll: true });
+}
+function focusStatsCalendarDate(date) {
+  const d = parseLocalDate(date);
+  if (!d || isNaN(d.getTime()) || date > stationToday()) return;
+  statsCalendarMonth = new Date(d.getFullYear(), d.getMonth(), 1);
+  renderStatsCalendar();
+  requestAnimationFrame(() => {
+    const t = document.querySelector('#statsCalendarDays [data-date="' + date + '"]');
+    if (t && !t.disabled) t.focus();
+  });
+}
+(function wireStatsDatePager() {
+  const cal = document.getElementById("statsCalendar");
+  const next = document.getElementById("statsDateNext");
+  const monthPrev = document.getElementById("statsMonthPrev");
+  const monthNext = document.getElementById("statsMonthNext");
+  const latest = document.getElementById("statsLatestDate");
+  const days = document.getElementById("statsCalendarDays");
+  document.getElementById("statsDatePrev").addEventListener("click", () => chooseStatsDate(shiftStatsDate(statsDateOnScreen(), -1)));
+  next.addEventListener("click", () => { if (!next.disabled) chooseStatsDate(shiftStatsDate(statsDateOnScreen(), 1)); });
+  document.getElementById("statsDateLabel").addEventListener("click", (ev) => {
+    if (cal.getAttribute("aria-hidden") === "false") closeStatsCalendar(false);
+    else openStatsCalendar(ev.detail !== 0);
+  });
+  monthPrev.addEventListener("click", () => {
+    if (monthPrev.disabled) return;
+    statsCalendarMonth.setMonth(statsCalendarMonth.getMonth() - 1);
+    renderStatsCalendar();
+  });
+  monthNext.addEventListener("click", () => {
+    if (monthNext.disabled) return;
+    statsCalendarMonth.setMonth(statsCalendarMonth.getMonth() + 1);
+    renderStatsCalendar();
+  });
+  days.addEventListener("click", (ev) => {
+    const day = ev.target.closest("[data-date]");
+    if (day && !day.disabled) chooseStatsDate(day.dataset.date, ev.detail === 0);
+  });
+  days.addEventListener("keydown", (ev) => {
+    const day = ev.target.closest("[data-date]");
+    const off = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[ev.key];
+    if (!day || !off) return;
+    ev.preventDefault();
+    focusStatsCalendarDate(shiftStatsDate(day.dataset.date, off));
+  });
+  latest.addEventListener("click", (ev) => chooseStatsDate(latest.dataset.date, ev.detail === 0));
+  document.getElementById("statsTodayDate").addEventListener("click", (ev) => chooseStatsDate(stationToday(), ev.detail === 0));
+  document.addEventListener("pointerdown", (ev) => {
+    if (cal.getAttribute("aria-hidden") === "false" && !ev.target.closest("#statsDateNav")) closeStatsCalendar(false);
+  });
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape" && cal.getAttribute("aria-hidden") === "false") { ev.preventDefault(); closeStatsCalendar(true); }
+  });
+  document.getElementById("heatmapWrap").addEventListener("click", (ev) => {
+    if (ev.target.closest(".heatmap-trim")) animateHourlyToggle();
+  });
+  if (window.ResizeObserver) {
+    let raf = 0;
+    new ResizeObserver(() => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        if (statsHeatmapEl.style.display !== "none" && !hourlyExpanded) renderHourly();
+      });
+    }).observe(document.getElementById("heatmapWrap"));
+  }
+})();
+
+// The chart column is as tall as the lists beside it.
+function syncChartHeight() {
+  const side = document.querySelector(".stats-side");
+  if (window.matchMedia("(max-width: 900px)").matches) {
+    document.documentElement.style.removeProperty("--chart-h");
+    return;
+  }
+  if (hourlyExpanded) return;
+  const h = side.offsetHeight;
+  if (h > 200) document.documentElement.style.setProperty("--chart-h", h + "px");
+  if (statsHeatmapEl.style.display !== "none" && !hourlyExpanded) renderHourly();
+}
+window.addEventListener("resize", () => { syncChartHeight(); drawHistograms(false); });
+
+// ---- data -------------------------------------------------------------------
+function renderStatsContext(animate) {
+  hourlyExpanded = false;
+  renderStatsLists();
+  syncChartHeight();
+  drawHistograms(animate);
+  renderRhythm();
+  renderHourly();
+  updateStatsDateNav();
+}
+function refreshStats(animate) {
+  const seq = ++statsSeq;
+  const forDate = currentHours >= ALL ? hourlyDate : null;
+  const forHours = currentHours;
+  return Promise.all([
+    heardApi("stats", { date: forDate }),
+    heardApi("firstseen", { limit: 10, date: forDate }),
+    heardApi("recent", { hours: forHours, date: forDate }),
+    heardApi("rhythm", { hours: forHours, date: forDate }),
+    heardApi("hourly", { date: forDate }),
+    DATA.calendar ? Promise.resolve(DATA.calendar) : heardApi("calendar"),
+  ]).then((parts) => {
+    if (seq !== statsSeq) return;
+    [DATA.stats, DATA.firstseen, DATA.recent, DATA.rhythm, DATA.hourly, DATA.calendar] = parts;
+    document.getElementById("error").style.display = "none";
+    renderStatsContext(animate);
+  }).catch((e) => {
+    const err = document.getElementById("error");
+    err.textContent = "Couldn't load the station's stats: " + e.message;
+    err.style.display = "block";
+  });
+}
+
+document.getElementById("themeBtn").addEventListener("click", () => {
+  const dark = !document.documentElement.classList.contains("dark");
+  applyTheme(dark ? "dark" : "light");
+  document.getElementById("themeBtn").textContent = dark ? "☾" : "☀";
+  getJSON("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ theme: dark ? "dark" : "light" }) }).catch(() => {});
+});
+
+(async function start() {
+  let cfg;
+  try { cfg = await fetchConfig(); } catch (e) { cfg = null; }
+  if (cfg && cfg.sources) {
+    rememberSources(cfg.sources);
+    // Stats are the Heard station's; without Heard there is nothing to show.
+    if (!cfg.sources.heard) { location.replace("index.html"); return; }
+  }
+  if (cfg) {
+    applyTheme(cfg.theme);
+    if (typeof cfg.heard_hours === "number") currentHours = cfg.heard_hours;
+  }
+  document.getElementById("themeBtn").textContent = document.documentElement.classList.contains("dark") ? "☾" : "☀";
+  renderPicker();
+  let saved = "timeline";
+  try { saved = localStorage.getItem("nn-stats-chart") || "timeline"; } catch (e) {}
+  setChart(saved === "hourly" ? "hourly" : "timeline", false);
+  try {
+    const st = await getJSON("/api/heard/collage");
+    if (st && st.status && st.status.station_name) document.getElementById("crumbSub").textContent = "heard at " + st.status.station_name;
+  } catch (e) {}
+  await refreshStats(true);
+  // Live like the Heard collage; a past day stays as it is.
+  setInterval(() => { if (!document.hidden && !hourlyDate) refreshStats(false); }, REFRESH_MS);
+})();
+</script>
+</body>
+</html>
