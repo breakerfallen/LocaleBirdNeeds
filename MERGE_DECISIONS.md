@@ -1,0 +1,102 @@
+# Merge decisions: Needs Nearby + AvianVisitors PUC → one app
+
+NN = Needs Nearby (LocaleBirdNeeds/ipad-display). AV = AvianVisitors as the PUC build runs it.
+
+## Overall
+- **Base:** the Needs Nearby code in the LocaleBirdNeeds repo (breakerfallen/LocaleBirdNeeds). The PUC server and the chosen AV pieces move in; AvianVisitorsPUC is retired after.
+- **Data sources:** both, as separate settings that can be on together on one install: `needs` (eBird sightings filtered by life lists) and `heard` (BirdWeather PUC detections).
+- **Simple mode:** what it hides gets decided after the merge.
+
+## Navigation
+- The NN nav pill (Collage / Atlas / Checklists) becomes **Heard / eBird / Atlas**. Heard and eBird are each a collage of their own source.
+- Checklists comes out of the pill and is dropped (see Bird detail).
+- A tab only shows when its source is on (e.g. Heard-only install: Heard / Atlas).
+
+## Collage
+- **Layout:** NN to-scale spiral (birds sized by body length).
+- **Bird names:** NN Off / Below / Nested handwritten lettering.
+- **Flying birds:** NN rule (fresh arrivals fly for a set window: Never / 24 h / 3 d / 7 d).
+- **Hover / tap:** NN behaviour: info pill first, second tap opens the detail.
+  - Pill always shows the common name. The rest depends on the source:
+  - `needs`: who needs it, when last seen, hotspot name, distance.
+  - `heard`: when last heard, times heard today, confidence.
+- **Theme:** NN Auto / Light / true-black Dark.
+
+## Rule: your own eBird data
+- Life lists and the sightings export are snapshots from your last upload; the app doesn't update when you change eBird. Nothing in the app may look like it has your latest eBird data.
+- (Nearby sightings are different: they come from eBird's public API every hour.)
+
+## Bird detail
+- **One species page for every bird:** the NN species page, the same whichever source is on. Each section shows only when its setting is on (both can be on together).
+  - **eBird section** (when eBird is on): map + table of nearby sightings.
+  - **Heard section** (when Heard is on): recordings with spectrograms, detection history, first/last heard, confidence.
+- **Description:** NN bundled descriptions (offline, no Wikipedia).
+- **Your own records:** both the NN Mine tab (sightings export + notes) and the AV Photos section (household photos).
+- **Checklists page:** dropped. Each Mine sighting links to its checklist on ebird.org (the export's Submission ID). No as-of labels.
+  - _Being checked by you:_ whether ebird.org checklist links open signed out (test link: https://ebird.org/checklist/S90754952).
+
+## Atlas
+- **Contents:** the full AviList world checklist, seen or not (as NN).
+- **Look:** NN card grid (scientific name, first/last seen, need dots, sorting), but each card's picture is a **polaroid** of the newest household photo when the species has photos, and an **AV stamp** when it doesn't.
+- **Scope dropdown:** kept as is (ABA Area / World / optional home region from config).
+- **Filters:** Needs · Seen nearby (eBird) · Heard · Photographed. Sorting stays Most recent / A–Z / By size.
+
+## Settings, art, hosting
+- **Settings:** one NN ⚙ page, extended with the Heard and eBird switches and the PUC settings (station ID, minimum confidence, …). Simple mode decides later what it hides.
+- **Art:** NN libraries, gap filler, uploader and silhouettes, plus AV's look-alike art (91a68c1c) as a step before falling back to a silhouette.
+- **From AV, also bring over:** illustration bundles, and the Stats page (heard detections only; the page shows only when Heard is on).
+- **Not bringing over:** educators mode, correcting detections, live audio, AV admin/system/log pages.
+- **Hosting:** decide later.
+
+## Open questions (other than the build-order calls below)
+1. Do ebird.org checklist links open signed out? (you're checking)
+2. Simple mode: what it hides (after the merge).
+3. Hosting (after simple mode).
+
+## Build order
+
+Each phase ends with the app running and checked in the browser, then a commit. Phases are in dependency order: later ones need the earlier ones.
+
+### 0. Prepare the repo — done
+- Branch `one-app` off `needs-nearby` in LocaleBirdNeeds.
+- `CLAUDE.md` files: here (the rules), in `eBirdStatus/` (open sessions in LocaleBirdNeeds), and in AvianVisitorsPUC (read-only; kept out of that repo's git).
+- This file moved into the repo.
+- `ipad-display.retired` zipped to `eBirdStatus/archive/ipad-display.retired.zip` (all 806 files checked) and the folder moved to the Trash.
+- Descriptions snapshot (9,665 species) and art previews committed as `db0799c9`. `build_descriptions.py` is still running; commit the rest when it finishes.
+
+### 1. Sources on the server
+- Config gains the two source switches (`needs`, `heard`); until phase 7 they're set in `config.json`.
+- Move the BirdWeather mirror from `puc/server.py` (1,000 lines: SQLite mirror, 2-minute polling, 30-day backfill, recording proxy, status endpoint) into the NN server as its own module.
+- Check: Heard-only, eBird-only, and both on, all start and serve data.
+
+### 2. Navigation and the Heard collage
+- Nav pill becomes Heard / eBird / Atlas, tabs showing only for sources that are on.
+- The NN collage draws either source; the info pill shows the per-source contents.
+- Drop the Checklists page and its two API routes; Mine sightings link to ebird.org.
+- Heard birds use the same fresh-arrival rule as eBird: first heard ever, or heard again after 14+ days of silence.
+
+### 3. Species page
+- Heard section: recordings with spectrograms (moved from AV's client-side spectrogram code), detection history, first/last heard, confidence.
+- Photos section: household photos folder + `photos.json` (from PUC commits 448d87aa, f04b93f6).
+
+### 4. Atlas
+- Heard and Photographed filters.
+- Card pictures: polaroid when photographed, AV stamp otherwise. The stamp system (`stamps.js` + CSS and three batch files, ~330 KB) is mostly self-contained and picks a design by bird family.
+
+### 5. Art
+- Look-alike fallback before silhouettes (the table in `puc/server.py`, from 91a68c1c).
+- Illustration bundles: installing a bundle from the avianvisitors.com catalog adds it as an NN image library, picked on the ⚙ page. This is new code (the PUC build had no bundle installer to move).
+
+### 6. Stats page
+- Heard only, shown when Heard is on. This is the largest move: Teddy's stats code is spread through the 15,000-line `apt.js`, not a separate file.
+
+### 7. Settings page
+- Extend the NN ⚙ page with the source switches and PUC settings (station ID, minimum confidence, photos folder).
+
+### 8. Retire the old copies
+- Archive AvianVisitorsPUC once every piece above is in.
+- Rename `ipad-display/` to `app/`, updating paths, README and launch configs. Wait until `build_descriptions.py` has finished, since it runs from that folder.
+  - _To settle when we get there:_ the web files already live in `ipad-display/app/`, so the rename gives `app/app/` unless that inner folder is renamed too (e.g. `app/web/`).
+
+### After the merge
+- Simple mode (what it hides), then hosting.
