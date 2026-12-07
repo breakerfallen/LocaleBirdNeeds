@@ -396,6 +396,15 @@ SPECIES = {
     "ardea ibis":                ("Cattle Egret", 20, "wader"),
     "leiothlypis luciae":        ("Lucy's Warbler", 4.25, "songbird"),
     "leiothlypis ruficapilla":   ("Nashville Warbler", 4.75, "songbird"),
+    "melanitta americana":       ("Black Scoter", 19, "waterfowl"),
+    "melanitta deglandi":        ("White-winged Scoter", 21, "waterfowl"),
+    "clangula hyemalis":         ("Long-tailed Duck", 17, "waterfowl"),
+    "gavia pacifica":            ("Pacific Loon", 25, "waterfowl"),
+    "larus brachyrhynchus":      ("Short-billed Gull", 16, "gull"),
+    "schoeniclus pusillus":      ("Little Bunting", 5.5, "songbird"),
+    "setophaga pinus":           ("Pine Warbler", 5.5, "songbird"),
+    "euphagus carolinus":        ("Rusty Blackbird", 9, "songbird"),
+    "plectrophenax nivalis":     ("Snow Bunting", 6.75, "songbird"),
     "aphelocoma californica":    ("California Scrub-Jay", 11.5, "corvid"),
     "artemisiospiza belli":      ("Bell's Sparrow", 5, "songbird"),
     "baeolophus inornatus":      ("Oak Titmouse", 5.75, "songbird"),
@@ -521,6 +530,29 @@ def audit(here):
     return 1
 
 
+_SHAPE_BY_FAMILY = {
+    "Laridae": "gull", "Stercorariidae": "gull", "Rynchopidae": "gull", "Alcidae": "waterfowl",
+    "Rallidae": "wader", "Gruidae": "wader", "Heliornithidae": "wader", "Aramidae": "wader",
+    "Phalacrocoracidae": "waterfowl", "Sulidae": "waterfowl", "Anhingidae": "waterfowl",
+    "Fregatidae": "gull", "Hirundinidae": "swallow", "Apodidae": "swallow",
+    "Hemiprocnidae": "swallow", "Trochilidae": "hummingbird", "Corvidae": "corvid",
+    "Picidae": "woodpecker", "Pandionidae": "raptor",
+}
+_SHAPE_BY_ORDER = {
+    "Anseriformes": "waterfowl", "Gaviiformes": "waterfowl", "Podicipediformes": "waterfowl",
+    "Sphenisciformes": "waterfowl", "Galliformes": "gamebird", "Tinamiformes": "gamebird",
+    "Columbiformes": "dove", "Charadriiformes": "shorebird", "Pelecaniformes": "wader",
+    "Ciconiiformes": "wader", "Phoenicopteriformes": "wader", "Gruiformes": "wader",
+    "Suliformes": "waterfowl", "Procellariiformes": "gull", "Accipitriformes": "raptor",
+    "Cathartiformes": "raptor", "Falconiformes": "falcon", "Strigiformes": "owl",
+}
+
+
+def shape_for(order, family):
+    """Best built-in silhouette for a taxon; songbird is the generic fallback."""
+    return _SHAPE_BY_FAMILY.get(family) or _SHAPE_BY_ORDER.get(order) or "songbird"
+
+
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
     if "--audit" in sys.argv:
@@ -530,6 +562,55 @@ def main():
         sci: {"common": common, "lengthIn": length, "shape": shape}
         for sci, (common, length, shape) in SPECIES.items()
     }
+    # Fill the rest of the AviList checklist from data/wiki_sizes.json (built by
+    # build_wiki_sizes.py). Curated rows above always win; the range is kept.
+    wiki_path = os.path.join(here, "data", "wiki_sizes.json")
+    atlas_sp = os.path.join(here, "data", "atlas_species.json")
+    if os.path.exists(wiki_path) and os.path.exists(atlas_sp):
+        wiki = json.load(open(wiki_path))
+        added = 0
+        for e in json.load(open(atlas_sp)).get("species", []):
+            key = " ".join((e.get("sciName") or "").lower().split()[:2])
+            w = wiki.get(key)
+            if key in table:
+                if w and "none" not in w:
+                    table[key]["minIn"], table[key]["maxIn"] = w["minIn"], w["maxIn"]
+                continue
+            if not w or "none" in w:
+                continue
+            table[key] = {"common": e.get("aviName") or "", "lengthIn": w["lengthIn"],
+                          "minIn": w["minIn"], "maxIn": w["maxIn"],
+                          "shape": shape_for(e.get("order"), e.get("family")), "src": "wikipedia"}
+            added += 1
+        print(f"Added {added} species from Wikipedia lengths")
+
+        # Species whose article states no length: estimate from relatives — the
+        # median of known lengths in the same genus, else the same family. Flagged
+        # "src": "estimate-genus" / "estimate-family"; no range is given.
+        import statistics
+        from collections import defaultdict
+        atlas_list = json.load(open(atlas_sp)).get("species", [])
+        info = {" ".join((e.get("sciName") or "").lower().split()[:2]): e for e in atlas_list}
+        by_genus, by_family = defaultdict(list), defaultdict(list)
+        for key, row in table.items():
+            e = info.get(key)
+            if e and e.get("family"):
+                by_genus[key.split()[0]].append(row)
+                by_family[e["family"]].append(row)
+        est = 0
+        for key, e in info.items():
+            if key in table or e.get("extinct") or not key or " x " in key or "/" in key:
+                continue
+            for scope, pool, tag in (("g", by_genus.get(key.split()[0]), "estimate-genus"),
+                                     ("f", by_family.get(e.get("family")), "estimate-family")):
+                if pool and (scope == "g" or len(pool) >= 3):
+                    shapes = [r["shape"] for r in pool]
+                    table[key] = {"common": e.get("aviName") or "",
+                                  "lengthIn": round(statistics.median(r["lengthIn"] for r in pool), 1),
+                                  "shape": max(set(shapes), key=shapes.count), "src": tag}
+                    est += 1
+                    break
+        print(f"Estimated {est} more from relatives (genus, then family)")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w") as f:
         json.dump(table, f, indent=0, sort_keys=True)
