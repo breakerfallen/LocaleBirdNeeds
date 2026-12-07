@@ -120,8 +120,10 @@
     background: var(--paper); border: 1px solid var(--paper-edge);
     box-shadow: 0 6px 18px rgba(26,22,18,0.15);
     font-size: 14px; color: var(--ink);
-    opacity: 0; transition: opacity 0.15s ease; pointer-events: none;
+    opacity: 0; transition: opacity 0.15s ease, bottom 0.3s ease; pointer-events: none;
   }
+  /* While the nav pill is showing (bottom 28px, ~36px tall), sit above it. */
+  #tip.above-nav { bottom: 76px; }
   html.dark #tip { background: #111111; box-shadow: 0 6px 18px rgba(0,0,0,0.6); }
   #tip.show { opacity: 1; }
   #tip .nm { font-weight: 600; }
@@ -1112,9 +1114,13 @@ function renderPicker() {
 
 // The picker fades with the nav pill.
 if (NAV && "MutationObserver" in window) {
-  new MutationObserver(() => {
-    document.getElementById("winPick").classList.toggle("hidden", NAV.classList.contains("hidden"));
-  }).observe(NAV, { attributes: true, attributeFilter: ["class"] });
+  const syncWithNav = () => {
+    const navHidden = NAV.classList.contains("hidden");
+    document.getElementById("winPick").classList.toggle("hidden", navHidden);
+    document.getElementById("tip").classList.toggle("above-nav", !navHidden);
+  };
+  new MutationObserver(syncWithNav).observe(NAV, { attributes: true, attributeFilter: ["class"] });
+  syncWithNav();
 }
 
 async function refresh() {
