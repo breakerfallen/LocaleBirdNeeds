@@ -75,11 +75,12 @@ function fmtDate(iso) {
 }
 
 // A bird on the collage opens its page in the atlas notebook, landing on the
-// Where tab — the collage question is "it's here, where do I go see it".
-function speciesLinkParams(obs) {
+// tab for the collage it came from: Where for eBird ("it's here, where do I
+// go see it"), Heard for the station.
+function speciesLinkParams(obs, source) {
   const p = new URLSearchParams({
     code: obs.speciesCode || "",
-    tab: "where",
+    tab: source === "heard" ? "heard" : "where",
   });
   return `atlas.html?${p.toString()}`;
 }

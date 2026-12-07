@@ -928,7 +928,7 @@ async function layout() {
     const left = Math.round(it.cx - it.W / 2 - minX), top = Math.round(it.cy - it.H / 2 - minY);
     const a = document.createElement("a");
     a.className = "tile";
-    a.href = speciesLinkParams(o);
+    a.href = speciesLinkParams(o, SOURCE);
     a.style.left = `${left}px`;
     a.style.top = `${top}px`;
     a.style.width = `${it.W}px`;
@@ -1073,7 +1073,7 @@ function hitTest(clientX, clientY) {
         return;
       }
     }
-    if (hit) location.href = speciesLinkParams(hit.o);
+    if (hit) location.href = speciesLinkParams(hit.o, SOURCE);
   });
 })();
 

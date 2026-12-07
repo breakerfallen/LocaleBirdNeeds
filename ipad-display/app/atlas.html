@@ -329,6 +329,19 @@
   .photocap { font-size: 12px; color: var(--ink-soft); margin-top: 11px;
               line-height: 1.5; text-wrap: pretty; }
 
+  .heardchart { display: flex; align-items: flex-end; gap: 2px; height: 74px; margin: 6px 0 4px;
+                border-bottom: 1px solid var(--paper-edge); }
+  .heardchart .bar { flex: 1 1 0; min-width: 0; background: var(--ink); opacity: .78; border-radius: 1px 1px 0 0; }
+  .heardchart .bar.zero { background: transparent; }
+  .heardaxis { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10px;
+               color: var(--ink-soft); letter-spacing: .03em; margin-bottom: 4px; }
+  .hphoto { margin: 0; min-width: 0; }
+  .hphoto a { display: block; }
+  .hphoto img { width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block;
+                border-radius: 4px; border: 1px solid var(--paper-edge); }
+  .hphoto figcaption { margin-top: 4px; font-size: 12px; line-height: 1.3; color: var(--ink-soft);
+                       display: flex; flex-direction: column; }
+  .hphoto .by { font-style: italic; }
   #wheremap { height: 190px; border-radius: 5px; border: 1px solid var(--paper-edge); z-index: 1; }
   .sightrow { display: flex; gap: 12px; align-items: baseline; padding: 10px 0;
               border-top: 1px dotted var(--paper-edge); }
@@ -401,6 +414,7 @@
 
 <script src="app.js"></script>
 <script src="vendor/leaflet.js"></script>
+<script src="recordings.js"></script>
 <script>
 "use strict";
 
@@ -518,6 +532,8 @@ const S = {
 const notesCache = {};     // code -> {field:[], id:[]}
 const photosCache = {};    // code -> [urls]
 const mySightCache = {};   // code -> {people, sightings} from /api/my-sightings
+const heardCache = {};     // sci -> /api/heard/species answer (Heard tab)
+const householdCache = {}; // sci -> household photos (Photos tab), [] when none
 const whereCache = {};     // code -> sightings[]
 let whereMap = null;
 
@@ -1210,8 +1226,18 @@ function renderSpecies(root) {
   tr.append(tbody, stamp);
   right.appendChild(tr);
 
-  const tabs = [["about", "About"], ["id", "Notes"], ["notes", "Sightings"], ["where", "Where"]];
-  if (S.tab === "photos") S.tab = "notes";   // photos live inside Field notes now
+  // Heard shows while the Heard source is on, Where while eBird is on, and
+  // Photos when the household photo folder has this bird.
+  const src = (CFG && CFG.sources) || { needs: true, heard: false };
+  const house = householdPhotos(s);
+  const tabs = [["about", "About"], ["id", "Notes"], ["notes", "Sightings"]];
+  if (house && house.length) tabs.push(["photos", "Photos"]);
+  if (src.heard) tabs.push(["heard", "Heard"]);
+  if (src.needs) tabs.push(["where", "Where"]);
+  // A tab that isn't offered falls back: an old Photos link (photos used to
+  // mean the + photo uploads) to Sightings, anything else to About.
+  if (S.tab === "photos" && house && !house.length) S.tab = "notes";
+  if ((S.tab === "heard" && !src.heard) || (S.tab === "where" && !src.needs)) S.tab = "about";
   const bar = el("div", "tabbar");
   tabs.forEach(([key, label]) =>
     bar.appendChild(btn("tab" + (S.tab === key ? " on" : ""), label, () => nav({ tab: key }, false))));
@@ -1221,6 +1247,8 @@ function renderSpecies(root) {
   if (S.tab === "about") renderAbout(panel, s);
   else if (S.tab === "id") renderIdTab(panel, s);
   else if (S.tab === "notes") renderFieldTab(panel, s);
+  else if (S.tab === "photos") renderPhotosTab(panel, s);
+  else if (S.tab === "heard") renderHeardTab(panel, s);
   else renderWhereTab(panel, s);
   right.appendChild(panel);
 
@@ -1565,6 +1593,106 @@ function renderFieldTab(panel, s) {
     "Photos attach to a sighting with its + photo button; anything imported here just belongs to the bird. The plate teaches the shape, the photo teaches the bird you'll actually see."));
 }
 
+// ---- household photos (the PUC build's photo folder) ------------------------
+// Returns the cached list, or null while it loads (then re-renders).
+function householdPhotos(s) {
+  const sci = s.sciName || "";
+  if (householdCache[sci]) return householdCache[sci];
+  if (householdCache[sci] === undefined) {
+    householdCache[sci] = null;   // loading
+    getJSON("/api/household-photos?sci=" + encodeURIComponent(sci))
+      .then(r => { householdCache[sci] = r.photos || []; })
+      .catch(() => { householdCache[sci] = []; })
+      .then(() => { if (S.view === "species" && S.spId === s.speciesCode) render(); });
+  }
+  return null;
+}
+
+function renderPhotosTab(panel, s) {
+  const photos = householdPhotos(s);
+  panel.appendChild(el("div", "sechead", "Photos"));
+  if (!photos) { panel.appendChild(el("div", "photocap", "Loading…")); return; }
+  const grid = el("div", "photogrid");
+  photos.forEach(p => {
+    const fig = el("figure", "hphoto");
+    const img = el("img"); img.src = p.url; img.alt = p.title || s.comName; img.loading = "lazy";
+    if (p.link && /^https?:\/\//.test(p.link)) {
+      const a = el("a"); a.href = p.link; a.target = "_blank"; a.rel = "noopener";
+      a.title = [p.title, p.camera].filter(Boolean).join(" · ");
+      a.appendChild(img); fig.appendChild(a);
+    } else fig.appendChild(img);
+    const cap = el("figcaption");
+    const when = [fmtD(p.date, true), p.place].filter(Boolean).join(" · ");
+    if (when) cap.appendChild(el("span", "", when));
+    if (p.by) cap.appendChild(el("span", "by", p.by));
+    fig.appendChild(cap);
+    grid.appendChild(fig);
+  });
+  panel.appendChild(grid);
+}
+
+// ---- Heard: this bird at the BirdWeather station ----------------------------
+function renderHeardTab(panel, s) {
+  const sci = s.sciName || "";
+  const r = heardCache[sci];
+  if (!r) {
+    panel.appendChild(el("div", "sechead", "Heard"));
+    const wait = el("div", "photocap", "Loading…");
+    panel.appendChild(wait);
+    getJSON("/api/heard/species?sci=" + encodeURIComponent(sci))
+      .then(j => { heardCache[sci] = j; if (S.tab === "heard" && S.spId === s.speciesCode) render(); })
+      .catch(e => { wait.textContent = "Couldn't load detections: " + e.message; });
+    return;
+  }
+  const sum = r.summary || {};
+  const total = +sum.total || 0;
+  panel.appendChild(el("div", "sechead", "Heard"));
+  if (!total) {
+    panel.appendChild(el("div", "emptybox", "Not heard at the station yet."));
+    return;
+  }
+  const stat = el("div", "statrow");
+  const part = (b, rest) => { const sp = el("span"); sp.append(el("b", "", b), document.createTextNode(rest)); stat.appendChild(sp); };
+  part(total.toLocaleString(), total === 1 ? " detection" : " detections");
+  part(HeardRecordings.rarityLabel(total, sum.first_seen), "");
+  part(fmtD((sum.first_seen || "").slice(0, 10), true) || "—", " first heard");
+  part(HeardRecordings.fmtRecTime((sum.last_seen || "").slice(0, 10), (sum.last_seen || "").slice(11)), " last heard");
+  part(Math.round((+sum.best_conf || 0) * 100) + "%", " best confidence");
+  panel.appendChild(stat);
+
+  // Detections per day, last 30 station days, oldest on the left.
+  panel.appendChild(el("div", "sechead later", "Last 30 days"));
+  const byDay = {};
+  (r.daily || []).forEach(d => { byDay[d.date] = +d.detections || 0; });
+  const end = parseISO(r.today) || new Date();
+  const days = [];
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date(end); d.setDate(d.getDate() - i);
+    const key = d.getFullYear() + "-" + D2(d.getMonth() + 1) + "-" + D2(d.getDate());
+    days.push([key, byDay[key] || 0]);
+  }
+  const peak = Math.max(1, ...days.map(d => d[1]));
+  const chart = el("div", "heardchart");
+  days.forEach(([key, n]) => {
+    const bar = el("div", "bar" + (n ? "" : " zero"));
+    bar.style.height = (n ? Math.max(4, n / peak * 100) : 0) + "%";
+    bar.title = fmtD(key, true) + ": " + n + (n === 1 ? " detection" : " detections");
+    chart.appendChild(bar);
+  });
+  panel.appendChild(chart);
+  const axis = el("div", "heardaxis");
+  axis.append(el("span", "", fmtD(days[0][0])), el("span", "", "peak " + peak + " a day"), el("span", "", "today"));
+  panel.appendChild(axis);
+
+  const dets = r.detections || [];
+  const more = r.page && total > dets.length ? " (newest " + dets.length + ")" : "";
+  panel.appendChild(el("div", "sechead later", "Recordings" + more));
+  const ol = el("ol");
+  HeardRecordings.renderList(ol, dets,
+    d => "/api/heard/recording?detection=" + encodeURIComponent(d.detection_id));
+  panel.appendChild(ol);
+}
+
 function renderWhereTab(panel, s) {
   const mapDiv = el("div"); mapDiv.id = "wheremap";
   panel.appendChild(mapDiv);
@@ -1788,6 +1916,7 @@ function renderPager() {
 
 /* ============================== render ================================== */
 function render() {
+  if (window.HeardRecordings) HeardRecordings.stop();
   const root = document.getElementById("view");
   root.textContent = "";
   renderHeader();
@@ -1849,7 +1978,7 @@ Promise.all([
   const qp = new URLSearchParams(location.search);
   const target = qp.get("code") && FLAT.find(s => s.speciesCode === qp.get("code"));
   if (target) {
-    const tab = ["about", "id", "notes", "photos", "where"].includes(qp.get("tab")) ? qp.get("tab") : "about";
+    const tab = ["about", "id", "notes", "photos", "heard", "where"].includes(qp.get("tab")) ? qp.get("tab") : "about";
     Object.assign(S, { view: "species", spId: target.speciesCode, famKey: target._fam.key,
                        oi: target._order.oi, tab });
     try {

@@ -448,7 +448,14 @@ def api_species(conn, params):
         "SELECT Com_Name AS com, COUNT(*) AS total, MIN(Date||' '||Time) AS first_seen, "
         "MAX(Date||' '||Time) AS last_seen, MAX(Confidence) AS best_conf FROM detections WHERE Sci_Name = ?",
         (sci,))
-    return {"sci": sci, "summary": summary, "detections": dets,
+    # One row per station day over the last 30 days (missing days have none),
+    # for the species page's daily chart.
+    anchor = station_now().strftime("%Y-%m-%d")
+    daily = q_rows(conn,
+        "SELECT Date AS date, COUNT(*) AS detections FROM detections "
+        "WHERE Sci_Name = :s AND Date >= DATE(:a,'-29 day') AND Date <= :a GROUP BY Date ORDER BY Date",
+        {"s": sci, "a": anchor})
+    return {"sci": sci, "summary": summary, "detections": dets, "daily": daily, "today": anchor,
             "page": {"limit": limit, "offset": offset, "returned": len(dets)}}
 
 

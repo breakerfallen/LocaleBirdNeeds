@@ -88,9 +88,17 @@ Each phase ends with the app running and checked in the browser, then a commit. 
 - Checked in headless Chrome: both sources, each alone, old links redirecting, the 7D Heard window saving, the Heard pill, and the eBird links on a bird's Sightings tab.
 - Not changed: on hover, the nav pill sits on top of the info pill, as it already did before this phase.
 
-### 3. Species page
-- Heard section: recordings with spectrograms (moved from AV's client-side spectrogram code), detection history, first/last heard, confidence.
-- Photos section: household photos folder + `photos.json` (from PUC commits 448d87aa, f04b93f6).
+### 3. Species page — done
+- The species page is the Atlas bird page (tabs About / Notes / Sightings / Where).
+- **Heard tab** (new, only while Heard is on). A bird tapped on the Heard collage opens on it, as eBird birds open on Where.
+  - Totals: detections, first heard, last heard, best confidence, and PUC's rarity word (detections per day since first heard: 5+ common, 1+ regular, 0.2+ occasional, else rare).
+  - Daily chart of detections over the last 30 days.
+  - The PUC detection list (newest 500): each row opens to its spectrogram with play, time, scrub and loop handles, as in PUC.
+- **Where tab** shows only while eBird is on.
+- **Photos tab** (new, only when the bird has photos in the household folder): the PUC folder + `photos.json` (PUC commits 448d87aa, f04b93f6), newest first with date · place, byline and link. `photos_dir` in `config.json` until phase 7. NN's own "+ photo" uploads stay in Sightings.
+- Built: `app/recordings.js` (PUC's recording rows and spectrogram painter, moved from `apt.js`); `/api/heard/species` adds a 30-day `daily` count; `/api/household-photos?sci=` and `/household-photos/<slug>/<file>` serve only files `photos.json` lists.
+- Checked in headless Chrome: Eastern Phoebe's Heard tab (totals, chart, 47 recordings, a spectrogram painting, play, pause, loop) and Photos tab (6 photos with captions and pbase links); collage links landing on Heard / Where; Heard-only, eBird-only and no-photo-folder installs showing the right tabs; an old Photos link falling back to Sightings.
+- Left alone: `app/species.html`, an older species page nothing links to any more.
 
 ### 4. Atlas
 - Heard and Photographed filters.

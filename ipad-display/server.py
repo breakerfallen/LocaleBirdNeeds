@@ -69,6 +69,10 @@ DEFAULT_CONFIG = {
     # from a BirdWeather PUC station, set up in "birdweather" (see heard.py).
     "sources": {"needs": True, "heard": False},
     "birdweather": {},
+    # A folder of household photographs: photos.json plus one sub-folder per
+    # species (the PUC build's layout). Blank: no Photos tab. This is separate
+    # from data/photos, where the "+ photo" uploads go.
+    "photos_dir": "",
 }
 
 CC_BY_NC_SA = "CC BY-NC-SA 4.0"
@@ -1071,6 +1075,61 @@ def taxonomy_fields(code):
 BIRD_NOTES_PATH = os.path.join(DATA_DIR, "bird_notes.json")
 PHOTOS_DIR = os.path.join(DATA_DIR, "photos")
 
+# Household photographs (from the PUC build): photos_dir holds photos.json,
+# {slug: {sci, common, dir, photos: [{file, title, date, place, gallery,
+# camera, link, by}]}}, keyed by the slugified scientific name, and one
+# sub-folder per species named by the entry's "dir" (else the slug).
+HOUSEHOLD_DIR = (os.path.abspath(os.path.expanduser(str(CONFIG.get("photos_dir") or "")))
+                 if CONFIG.get("photos_dir") else "")
+_household_cache = {"mtime": None, "data": {}}
+
+
+def household_index():
+    """photos.json in the household folder, re-read when it changes."""
+    if not HOUSEHOLD_DIR:
+        return {}
+    path = os.path.join(HOUSEHOLD_DIR, "photos.json")
+    try:
+        mt = os.path.getmtime(path)
+    except OSError:
+        return {}
+    if _household_cache["mtime"] != mt:
+        try:
+            with open(path, encoding="utf-8") as f:
+                data = json.load(f)
+            _household_cache["data"] = data if isinstance(data, dict) else {}
+        except (OSError, ValueError):
+            _household_cache["data"] = {}
+        _household_cache["mtime"] = mt
+    return _household_cache["data"]
+
+
+def household_slug(sci):
+    return re.sub(r"[^a-z0-9]+", "-", (sci or "").lower()).strip("-")
+
+
+def household_folder(slug):
+    """Disk folder of a species' household photos, or None."""
+    entry = household_index().get(slug)
+    if not isinstance(entry, dict):
+        return None
+    sub = str(entry.get("dir") or slug)
+    if os.path.isabs(sub) or os.sep in sub or sub in ("", ".", ".."):
+        return None
+    return os.path.join(HOUSEHOLD_DIR, sub)
+
+
+def household_photos(sci):
+    """A species' household photos, newest first, each with its URL."""
+    slug = household_slug(sci)
+    entry = household_index().get(slug)
+    if not isinstance(entry, dict):
+        return []
+    out = [dict(p, url="/household-photos/%s/%s" % (slug, urllib.parse.quote(p["file"])))
+           for p in entry.get("photos", []) if isinstance(p, dict) and p.get("file")]
+    out.sort(key=lambda p: str(p.get("date") or ""), reverse=True)
+    return out
+
 # Species descriptions for the About tab, built by build_descriptions.py from
 # Wikipedia lead extracts (CC BY-SA; each entry carries its article URL for
 # attribution). Keyed by lowercase scientific binomial.
@@ -1130,7 +1189,7 @@ class Handler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             pass  # client (iPad) went away mid-response; nothing to do
 
-    def send_file(self, fs_path):
+    def send_file(self, fs_path, cache=None):
         if not os.path.isfile(fs_path):
             self.send_error(404, "Not found")
             return
@@ -1145,7 +1204,9 @@ class Handler(BaseHTTPRequestHandler):
             # Hard-cache only the generated raster art (it never changes once
             # written). Silhouettes/SVG and pages stay revalidated so restyles and
             # rebuilds show up immediately.
-            if ext in (".png", ".jpg", ".jpeg", ".webp") and os.path.normpath(IMAGES_DIR) in os.path.normpath(fs_path):
+            if cache:
+                self.send_header("Cache-Control", cache)
+            elif ext in (".png", ".jpg", ".jpeg", ".webp") and os.path.normpath(IMAGES_DIR) in os.path.normpath(fs_path):
                 self.send_header("Cache-Control", "public, max-age=31536000")
             else:
                 self.send_header("Cache-Control", "no-cache")
@@ -1176,10 +1237,23 @@ class Handler(BaseHTTPRequestHandler):
         path = parsed.path
         if path.startswith("/api/"):
             return self.handle_api_get(path, urllib.parse.parse_qs(parsed.query))
+        if path.startswith("/household-photos/"):
+            return self.send_household_photo(path[len("/household-photos/"):])
         fs_path = self.resolve_static(path)
         if fs_path is None:
             return self.send_error(403, "Forbidden")
         self.send_file(fs_path)
+
+    def send_household_photo(self, rest):
+        """/household-photos/<slug>/<file>: only files photos.json lists."""
+        slug, _, name = rest.partition("/")
+        name = urllib.parse.unquote(name)
+        folder = household_folder(slug)
+        listed = {p.get("file") for p in household_index().get(slug, {}).get("photos", [])
+                  if isinstance(p, dict)} if folder else set()
+        if not folder or name not in listed or "/" in name or name in ("", ".", ".."):
+            return self.send_error(404, "Not found")
+        self.send_file(os.path.join(folder, name), "public, max-age=86400")
 
     @staticmethod
     def _libraries_payload():
@@ -1410,6 +1484,12 @@ class Handler(BaseHTTPRequestHandler):
                                        "topics": entry.get("topics", {}),
                                        "sightings": entry.get("sightings", []),
                                        "attach": entry.get("attach", {})})
+
+            if path == "/api/household-photos":
+                sci = qs.get("sci", [""])[0].strip()
+                if not re.fullmatch(r"[A-Z][A-Za-z-]{1,39}(?: [a-z][A-Za-z-]{1,39}){1,3}", sci):
+                    return self.send_json({"error": "valid scientific name required"}, 400)
+                return self.send_json({"sci": sci, "photos": household_photos(sci)})
 
             if path == "/api/bird-photos":
                 code = qs.get("code", [""])[0].strip().lower()
