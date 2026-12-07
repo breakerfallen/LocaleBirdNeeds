@@ -100,7 +100,7 @@ Each phase ends with the app running and checked in the browser, then a commit. 
 - Checked in headless Chrome: Eastern Phoebe's Heard tab (totals, chart, 47 recordings, a spectrogram painting, play, pause, loop) and Photos tab (6 photos with captions and pbase links); collage links landing on Heard / Where; Heard-only, eBird-only and no-photo-folder installs showing the right tabs; an old Photos link falling back to Sightings.
 - Left alone: `app/species.html`, an older species page nothing links to any more.
 
-### 4. Atlas — done (stamps pending)
+### 4. Atlas — done
 - **Filters** are chips that combine (a bird must match every chip that's on), replacing the All / Needs button:
   - Needs: as before.
   - Seen nearby (while eBird is on): every bird reported on eBird within the distance setting and the Days out window, needed or not.
@@ -113,7 +113,9 @@ Each phase ends with the app running and checked in the browser, then a commit. 
   - The "AVIANVISITORS" line is blanked, including where a design has it built in. The "Nº" number is blanked.
   - The stamps draw the board's art (chosen library, fill-gaps, look-alike) through a small `/api/cutout?sci=&pose=` route in AV's address form, so flight-drawn families (doves, gulls) get their flight pose. Without it the dove stamp came out blank: the earlier note blaming NN's art was wrong (the woodblock library is AV's own cutouts).
   - The kit (`stamps.js`, its CSS, batch files, fonts, textures) is ~6 MB.
-  - To check when building: whether the pale Cardinal and Woodpecker stamps match how AV draws them.
+  - Built. The kit is in `app/vendor/stamps/` (README there says what was copied and changed); `nn-stamps.js` blanks the brand text and number in the stamp's visible text only, so SVG ids stay unique. A bird with no art gets the family stamp with AV's egg-nest picture.
+  - The pale Cardinal and Woodpecker stamps match AV: neither family has its own design in AV, so both get AV's shared "ribbon" stamp, which draws the bird pale grey on purpose (`stamp-batch-c.js`). Many families do the same.
+  - Checked in headless Chrome on the test server: all 142 ABA-area families, 608 stamps, no "Avian", "Visitors", "Nº" or issue number left in any stamp's text; a stamp of each of the 17 designs the families use looked over by eye.
 - Later, not this phase: the Sightings tab and its + photo uploads will change (to talk about separately).
 - Built: `/api/atlas-filters` (nearby codes, heard [code, sci] pairs, sci -> newest folder photo); chips in the Atlas header in place of the All / Needs button; polaroids on species cards.
 - Checked in headless Chrome: Heard (9 birds in 2 orders), Seen nearby (143 birds; 36 with Needs also on), Needs still listing all 27 orders, polaroids on the heard passerines, the chips offered on eBird-only, Heard-only and no-photo-folder installs, and the header at iPad width.

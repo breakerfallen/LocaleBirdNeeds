@@ -94,6 +94,7 @@ CONTENT_TYPES = {
     ".webp": "image/webp",
     ".ico": "image/x-icon",
     ".ttf": "font/ttf",
+    ".woff2": "font/woff2",
     ".txt": "text/plain; charset=utf-8",
 }
 
@@ -1562,6 +1563,23 @@ class Handler(BaseHTTPRequestHandler):
                                        "topics": entry.get("topics", {}),
                                        "sightings": entry.get("sightings", []),
                                        "attach": entry.get("attach", {})})
+
+            if path == "/api/cutout":
+                # A bird's board art in the AvianVisitors form the stamps
+                # ask for: ?sci=<name>&pose=1 (perched) or 2 (flight; falls
+                # back to perched). Redirects to the image file.
+                sci = qs.get("sci", [""])[0].strip()
+                if not re.fullmatch(r"[A-Z][A-Za-z-]{1,39}(?: [a-z][A-Za-z-]{1,39}){1,3}", sci):
+                    return self.send_json({"error": "valid scientific name required"}, 400)
+                art = enrich({"sciName": sci, "speciesCode": taxonomy_code_for(sci) or ""}, load_species_table())
+                url = (art.get("imgFlight") if qs.get("pose", ["1"])[0] == "2" else None) or art.get("img")
+                if not art.get("hasArt"):
+                    return self.send_json({"error": "no art"}, 404)
+                self.send_response(302)
+                self.send_header("Location", url)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
 
             if path == "/api/atlas-filters":
                 return self.send_json(self._atlas_filters())

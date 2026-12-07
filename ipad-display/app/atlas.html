@@ -7,6 +7,11 @@
 <title>Atlas</title>
 <script>try{var t=localStorage.getItem("nn-theme");if(t==="dark"||((!t||t==="auto")&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark");}catch(e){}</script>
 <link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="vendor/stamps/stamps.css">
+<link rel="stylesheet" href="vendor/stamps/stamp-batch-root.css">
+<link rel="stylesheet" href="vendor/stamps/stamp-batch-a.css">
+<link rel="stylesheet" href="vendor/stamps/stamp-batch-b.css">
+<link rel="stylesheet" href="vendor/stamps/stamp-batch-c.css">
 <style>
   /* Handwritten face for labels, mnemonics and notes (Caveat, SIL OFL —
      license alongside the font in vendor/fonts/). */
@@ -79,6 +84,14 @@
   .chips .pill { min-height: 32px; padding: 0 11px; font-size: 12.5px; }
   .polaroid { flex: none; box-sizing: border-box; background: #f4f1ea; border: 1px solid #d8d2c4;
               box-shadow: 0 2px 5px rgba(0,0,0,.35); padding: 6% 6% 16%; transform: rotate(-2deg); }
+  .stampslot { flex: none; position: relative; display: block; }
+  .stampslot > .stamp-fit { position: absolute; transition: none; pointer-events: none; }
+  /* AV's own Atlas grid rule (stamps.css .atlas-grid .stamp): each design is
+     drawn at one natural width and shrunk to its box by --scale. */
+  .stampslot .stamp { --paper: #f4eee0; position: absolute; left: 50%; top: 50%; z-index: 1;
+    transform: translate(-50%, -50%) scale(var(--scale, 1)) rotate(var(--tilt, 0deg));
+    transform-origin: 50% 50%; filter: none !important; }
+  .stampslot .stamp .face { box-shadow: none; }
   .polaroid img { width: 100%; height: 100%; object-fit: cover; display: block; background: #222; }
   html.dark .sprow .platecol .polaroid img { filter: none; }
   .linkpill { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px;
@@ -421,6 +434,12 @@
 <script src="app.js"></script>
 <script src="vendor/leaflet.js"></script>
 <script src="recordings.js"></script>
+<script src="vendor/stamps/stamps.js"></script>
+<script src="vendor/stamps/stamp-batch-root.js"></script>
+<script src="vendor/stamps/stamp-batch-a.js"></script>
+<script src="vendor/stamps/stamp-batch-b.js"></script>
+<script src="vendor/stamps/stamp-batch-c.js"></script>
+<script src="vendor/stamps/nn-stamps.js"></script>
 <script>
 "use strict";
 
@@ -610,15 +629,32 @@ function plateImg(r, size, pose, lib) {
 }
 // A photographed bird's card shows a small polaroid of its newest household
 // photo in the plate's slot; the rest keep their plate.
+// The rest get their family's AvianVisitors stamp, drawn from the board's art
+// (AV's egg nest for a bird with no art); a plate if the stamps didn't load.
 function cardPicture(s, size) {
   const url = photoOf(s);
-  if (!url) return plateImg(s, size);
+  if (!url) return stampOf(s, size) || plateImg(s, size);
   const fig = el("span", "polaroid");
   fig.style.width = size + "px"; fig.style.height = Math.round(size * 1.12) + "px";
   const img = el("img"); img.src = url; img.alt = s.comName + " photo"; img.loading = "lazy";
   img.onerror = () => fig.replaceWith(plateImg(s, size));
   fig.appendChild(img);
   return fig;
+}
+function stampOf(s, size) {
+  if (!window.STAMPS || !STAMPS.nnWrapped) return null;
+  const src = s.hasArt ? "/api/cutout?sci=" + encodeURIComponent(s.sciName) : "vendor/stamps/nest-eggs.webp";
+  const html = STAMPS.markup({ sci: s.sciName, com: s.comName, placeholder: !s.hasArt }, src);
+  if (!html) return null;
+  const slot = el("span", "stampslot");
+  const h = Math.round(size * 1.12);
+  slot.style.width = size + "px"; slot.style.height = h + "px";
+  slot.innerHTML = html;
+  const fit = slot.firstElementChild;
+  const w = parseFloat(fit.style.width) || 188, fh = parseFloat(fit.style.height) || 236;
+  fit.style.setProperty("--fit-scale", Math.min(size / w, h / fh).toFixed(4));
+  fit.style.left = (size - w) / 2 + "px"; fit.style.top = (h - fh) / 2 + "px";
+  return slot;
 }
 function needDots(r) {
   const w = el("span", "dots");
