@@ -1249,7 +1249,7 @@ function renderAbout(panel, s) {
   const sciParts = (s.sciName || "").split(" ");
   [["order", s._order.sci], ["family", s._fam.sci], ["genus", sciParts[0] || "—"],
    ["species", sciParts[1] || "—"], ["length", lenL(s.lengthIn)],
-   ["rarity", "—"]].forEach(([k, v]) => {
+   ["ABA code", s.abaCode ? s.abaCode + " · " + abaBadge(s).title + (isRare(s) ? " — rarity" : "") : "—"]].forEach(([k, v]) => {
     const cell = el("div");
     cell.append(el("div", "keylbl", k), el("div", "v", v));
     tax.appendChild(cell);
@@ -1267,7 +1267,6 @@ function renderAbout(panel, s) {
                           ["last here", fmtD(s.local.last, true) || "—"]);
   if (s.life) cells.push(["life list first", fmtD(s.life.first, true) || "—"],
                          ["life list last", fmtD(s.life.last, true) || "—"]);
-  if (s.abaCode) cells.push(["ABA code", s.abaCode + " · " + (abaBadge(s).title) + (isRare(s) ? " — rarity" : "")]);
   cells.push(["last hotspot", (s.local ? s.local.loc : s.life && s.life.loc) || s.lastLoc || "—"],
              ["still needed by", needBy]);
   cells.forEach(([k, v]) => {
