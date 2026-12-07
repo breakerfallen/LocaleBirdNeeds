@@ -15,6 +15,12 @@
   "_who": "The household: id -> display name. Ids are lowercase slugs (they become data/life_<id>.json and settings values). Any number of people works; the UI builds itself from this list.",
   "people": { "kathryn": "Kathryn", "melissa": "Melissa" },
 
+  "_sources": "Where the birds come from; turn on either or both. needs: nearby eBird sightings filtered by the household's life lists (uses the eBird key and center point above). heard: detections from a BirdWeather PUC station, set up under birdweather below.",
+  "sources": { "needs": true, "heard": false },
+
+  "_birdweather": "Only used when heard is on. station_id is the number at the end of the station's page URL, https://app.birdweather.com/stations/<id>. backfill_days: history pulled on first run (max 365). poll_seconds: how often to check for new birds. min_confidence: drop detections below this (0..1; 0 keeps everything). timezone: blank uses the station's own.",
+  "birdweather": { "station_id": "", "backfill_days": 30, "poll_seconds": 120, "min_confidence": 0.0, "timezone": "" },
+
   "_atlas": "The Atlas gives every species on the AviList world checklist a page (data/atlas_species.json, see build_atlas_species.py). eBird region codes here, e.g. [\"US\", \"CA\", \"MX\"], narrow it to those regions' checklists; [] is the whole world.",
   "atlas_regions": [],
 

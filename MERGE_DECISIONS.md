@@ -64,10 +64,14 @@ Each phase ends with the app running and checked in the browser, then a commit. 
 - `ipad-display.retired` zipped to `eBirdStatus/archive/ipad-display.retired.zip` (all 806 files checked) and the folder moved to the Trash.
 - Descriptions snapshot (9,665 species) and art previews committed as `db0799c9`. `build_descriptions.py` is still running; commit the rest when it finishes.
 
-### 1. Sources on the server
-- Config gains the two source switches (`needs`, `heard`); until phase 7 they're set in `config.json`.
-- Move the BirdWeather mirror from `puc/server.py` (1,000 lines: SQLite mirror, 2-minute polling, 30-day backfill, recording proxy, status endpoint) into the NN server as its own module.
-- Check: Heard-only, eBird-only, and both on, all start and serve data.
+### 1. Sources on the server — done
+- `config.json` has `"sources": {"needs": true, "heard": false}` (those are the defaults when it's absent) and a `"birdweather"` block for the station (see `config.example.json`). Until phase 7 they're set there.
+- The BirdWeather mirror lives in `ipad-display/heard.py` (moved from `puc/server.py`): SQLite in `data/heard.db`, 2-minute polling, 30-day backfill. Its queries keep AvianVisitors' JSON shapes for the Stats page later.
+- New routes, all 404 while Heard is off: `/api/heard/status`, `/api/heard/recording?detection=`, and `/api/heard/<action>` for stats, lifelist, recent, species, timeseries, firstseen, calendar, rhythm, hourly.
+- With eBird off, `/api/nearby` answers 404 and `/api/species` skips the eBird call. `/api/config` reports `sources`.
+- Not moved: the Wikipedia lookup (NN descriptions instead), photos (phase 3), art aliases (phase 5), AV menu/admin.
+- Checked: eBird only, Heard only, both on, both off, and a bad station ID (Heard turns itself off with a warning). All nine queries answer, and a recording plays through.
+- `.claude/launch.json` now lives in the repo too.
 
 ### 2. Navigation and the Heard collage
 - Nav pill becomes Heard / eBird / Atlas, tabs showing only for sources that are on.

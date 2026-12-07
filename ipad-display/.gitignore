@@ -9,6 +9,8 @@ data/notes.json
 data/settings.json
 data/cache_nearby.json
 data/atlas.json
+# Heard: the mirror of the BirdWeather station's detections (heard.py)
+data/heard.db*
 # Derived from the ABA Checklist, which is copyrighted by the American Birding
 # Association — build it locally with build_aba_codes.py.
 data/aba_codes.json

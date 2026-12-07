@@ -29,6 +29,8 @@ import urllib.request
 import urllib.error
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import heard
+
 ROOT = os.path.dirname(os.path.abspath(__file__))
 APP_DIR = os.path.join(ROOT, "app")
 DATA_DIR = os.path.join(ROOT, "data")
@@ -62,6 +64,11 @@ DEFAULT_CONFIG = {
     "atlas_region": "",
     "atlas_region_label": "",
     "aba_regions": ["US", "CA", "PM"],
+    # Where the birds come from; either or both. "needs": nearby eBird
+    # sightings filtered by the household's life lists. "heard": detections
+    # from a BirdWeather PUC station, set up in "birdweather" (see heard.py).
+    "sources": {"needs": True, "heard": False},
+    "birdweather": {},
 }
 
 CC_BY_NC_SA = "CC BY-NC-SA 4.0"
@@ -101,6 +108,21 @@ def load_config():
 
 
 CONFIG = load_config()
+
+
+def _load_sources():
+    raw = CONFIG.get("sources")
+    raw = raw if isinstance(raw, dict) else {}
+    sources = {"needs": bool(raw.get("needs", True)), "heard": bool(raw.get("heard", False))}
+    if sources["heard"]:
+        problem = heard.configure(CONFIG.get("birdweather"), DATA_DIR)
+        if problem:
+            print("WARNING: Heard is on but can't run: %s. Heard stays off." % problem)
+            sources["heard"] = False
+    return sources
+
+
+SOURCES = _load_sources()
 
 
 def read_json(path, default):
@@ -1167,7 +1189,39 @@ class Handler(BaseHTTPRequestHandler):
         counts = library_counts()
         return [dict(meta, count=counts.get(lib, 0)) for lib, meta in list_libraries().items()]
 
+    def handle_heard_get(self, path, qs):
+        """/api/heard/<action>: the Heard source's queries, its recordings and
+        its sync status. All 404 while Heard is off."""
+        if not SOURCES["heard"]:
+            return self.send_json({"error": "Heard is off"}, 404)
+        params = {k: v[0] for k, v in qs.items()}
+        action = path[len("/api/heard/"):]
+        if action == "status":
+            return self.send_json(heard.status())
+        if action == "recording":
+            url = heard.recording_url(params)
+            if not url:
+                return self.send_json({"error": "no recording"}, 404)
+            try:
+                data, ctype = heard.fetch_recording(url)
+            except Exception:
+                return self.send_json({"error": "recording unavailable"}, 502)
+            try:
+                self.send_response(200)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Cache-Control", "public, max-age=86400")
+                self.end_headers()
+                self.wfile.write(data)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            return
+        status, payload = heard.run_action(action, params)
+        return self.send_json(payload, status)
+
     def handle_api_get(self, path, qs):
+        if path.startswith("/api/heard/"):
+            return self.handle_heard_get(path, qs)
         try:
             if path == "/api/libraries":
                 st = load_settings()
@@ -1197,9 +1251,12 @@ class Handler(BaseHTTPRequestHandler):
                                     or CONFIG.get("atlas_regions")),
                     "people": [{"id": p, "label": PEOPLE_LABELS[p]} for p in PEOPLE],
                     "life_counts": counts,
+                    "sources": SOURCES,
                 })
 
             if path == "/api/nearby":
+                if not SOURCES["needs"]:
+                    return self.send_json({"error": "eBird needs are off"}, 404)
                 import time as _t
                 obs, fetched_at = get_nearby_obs()
                 fly_window_s = load_settings()["flight_days"] * 86400
@@ -1290,7 +1347,8 @@ class Handler(BaseHTTPRequestHandler):
                 dist_km = effective_dist_km(load_settings())
                 data = ebird_get("/data/obs/geo/recent/%s?" % urllib.parse.quote(code) + q(
                     lat=CONFIG["lat"], lng=CONFIG["lng"], dist=dist_km,
-                    back=CONFIG["back_days"], includeProvisional="true", maxResults=200))
+                    back=CONFIG["back_days"], includeProvisional="true", maxResults=200)
+                ) if SOURCES["needs"] else []
                 table = load_species_table()
                 info = {}
                 if data:
@@ -1804,8 +1862,17 @@ def main():
     else:
         host_local = host
     bind_host = CONFIG.get("host", "127.0.0.1")
+    if SOURCES["heard"]:
+        heard.start()
     httpd = ThreadingHTTPServer((bind_host, port), Handler)
     print("\n  Needs Nearby is running.")
+    print("  Sources: eBird needs %s, Heard %s." % (
+        "on" if SOURCES["needs"] else "off", "on" if SOURCES["heard"] else "off"))
+    if SOURCES["heard"]:
+        print("  Heard: BirdWeather station %s, checked every %d s." % (
+            heard.CFG["station_id"], heard.CFG["poll_seconds"]))
+    if not (SOURCES["needs"] or SOURCES["heard"]):
+        print("\n  ! Both sources are off — turn one on under \"sources\" in config.json.")
     print("  Center: %s (%.4f, %.4f) — change in config.json." % (
         CONFIG.get("place_label", CONFIG.get("location_label", "home")),
         CONFIG["lat"], CONFIG["lng"]))
@@ -1817,7 +1884,7 @@ def main():
         print("  On the display device (same Wi-Fi), open one of:")
         print(f"      http://{host_local}:{port}")
         print(f"      http://{lan_ip()}:{port}")
-    if not CONFIG.get("ebird_api_key"):
+    if SOURCES["needs"] and not CONFIG.get("ebird_api_key"):
         print("\n  ! No eBird API key yet — set ebird_api_key in config.json.")
         print("    Get a free key at https://ebird.org/api/keygen")
     print("\n  Ctrl-C to stop.\n")
