@@ -109,7 +109,11 @@ Each phase ends with the app running and checked in the browser, then a commit. 
   - With Seen nearby, Heard or Photographed on, the contents page hides orders with no matching bird; Needs alone still lists them with a "complete" stamp.
   - A chip shows only while its source is on (Seen nearby: eBird; Heard: Heard; Photographed: the folder has photos). Needs always shows.
 - **Card pictures:** a photographed bird's card shows a small polaroid of its newest folder photo (no caption) in the picture slot; other cards keep their NN plate.
-- **Stamps: decide after phase 5.** (Now that phase 5 is in, the bundles are AV's own transparent cutouts, so stamps could draw from them instead of NN's woodblock art.) Tried with NN art: every stamp prints "AVIANVISITORS", the stamps mask the bird out of AV's transparent cutouts so NN art comes out faint or blank, the kit is ~6 MB (fonts, textures), and stamp text can't be read at card size.
+- **Stamps (settled after phase 5):** an unphotographed bird's Atlas card shows AV's family stamp in the ~70px picture slot (today's size; the design shows, the text won't read). Photographed birds keep the polaroid.
+  - The "AVIANVISITORS" line is blanked, including where a design has it built in. The "Nº" number is blanked.
+  - The stamps draw the board's art (chosen library, fill-gaps, look-alike) through a small `/api/cutout?sci=&pose=` route in AV's address form, so flight-drawn families (doves, gulls) get their flight pose. Without it the dove stamp came out blank: the earlier note blaming NN's art was wrong (the woodblock library is AV's own cutouts).
+  - The kit (`stamps.js`, its CSS, batch files, fonts, textures) is ~6 MB.
+  - To check when building: whether the pale Cardinal and Woodpecker stamps match how AV draws them.
 - Later, not this phase: the Sightings tab and its + photo uploads will change (to talk about separately).
 - Built: `/api/atlas-filters` (nearby codes, heard [code, sci] pairs, sci -> newest folder photo); chips in the Atlas header in place of the All / Needs button; polaroids on species cards.
 - Checked in headless Chrome: Heard (9 birds in 2 orders), Seen nearby (143 birds; 36 with Needs also on), Needs still listing all 27 orders, polaroids on the heard passerines, the chips offered on eBird-only, Heard-only and no-photo-folder installs, and the header at iPad width.
