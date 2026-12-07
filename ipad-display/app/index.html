@@ -145,6 +145,22 @@
   @keyframes nest-in { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { #empty.show img, #empty.show p { animation: none; } }
   #error { color: var(--seal); font-size: 15px; white-space: pre-wrap; }
+
+  /* The window picker (from the AvianVisitors PUC build): how far back the
+     collage looks. Fades with the nav pill so the picture stays clear. */
+  #winPick {
+    position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 7;
+    display: inline-flex; border: 1px solid var(--paper-edge); border-radius: 999px;
+    background: var(--paper); overflow: hidden; font-size: 12px;
+    box-shadow: 0 2px 6px rgba(60,45,20,0.12); transition: opacity .45s;
+  }
+  html.dark #winPick { box-shadow: none; }
+  #winPick.hidden { opacity: 0; pointer-events: none; }
+  #winPick button {
+    font: inherit; letter-spacing: .04em; min-height: 30px; padding: 0 12px;
+    border: 0; background: none; color: var(--ink-soft); cursor: pointer;
+  }
+  #winPick button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 </style>
 </head>
 <body>
@@ -154,6 +170,8 @@
     <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
   </svg>
 </a>
+
+<div id="winPick" role="group" aria-label="How far back"></div>
 
 <div id="stage">
   <div id="collage"></div>
@@ -166,7 +184,17 @@
 </footer>
 
 <script src="app.js"></script>
-<script>mountViewToggle("collage", { bottom: 28, noPad: true, autoHide: 5000 });</script>
+<script>
+// Which collage this is: ?source=heard or ?source=needs (eBird). Without one,
+// the first source that's on, in nav order.
+const SOURCE = (() => {
+  const asked = new URLSearchParams(location.search).get("source");
+  const on = cachedSources();
+  if (asked === "heard" || asked === "needs") return asked;
+  return on.heard ? "heard" : "needs";
+})();
+const NAV = mountViewToggle(SOURCE, { bottom: 28, noPad: true, autoHide: 5000 });
+</script>
 <script>
 const BASE = 230;   // art side (px) of the largest bird
 const MIN = 78;     // smallest legible art side
@@ -209,6 +237,16 @@ function agoLabel(obsDt) {
 // threshold from the cog (0 = off).
 const isRare = (o) => !!(cfg && cfg.aba_highlight && o.abaCode && o.abaCode >= cfg.aba_highlight);
 
+// "12 min ago" / "3 h ago" / "2 d ago" from a number of seconds.
+function agoFromSeconds(sec) {
+  if (sec == null) return "";
+  const min = sec / 60;
+  if (min < 1) return "just now";
+  if (min < 60) return `${Math.round(min)} min ago`;
+  if (min < 48 * 60) return `${Math.round(min / 60)} h ago`;
+  return `${Math.round(min / 1440)} d ago`;
+}
+
 function highlight(tileEl, o) {
   tileEl.classList.add("is-hover");
   const tip = document.getElementById("tip");
@@ -218,6 +256,22 @@ function highlight(tileEl, o) {
   nm.className = "nm";
   nm.textContent = o.comName;
   tip.appendChild(nm);
+
+  if (SOURCE === "heard") {
+    // Heard: when, how often today, and how sure BirdNET was.
+    const bits = [];
+    const ago = agoFromSeconds(o.lastHeardS);
+    if (ago) bits.push(`heard ${ago}`);
+    bits.push(o.heardToday === 1 ? "once today" : `${o.heardToday} times today`);
+    if (typeof o.bestConf === "number") bits.push(`${Math.round(o.bestConf * 100)}% confidence`);
+    const soft = document.createElement("span");
+    soft.className = "soft";
+    soft.textContent = ` · ${bits.join(" · ")}`;
+    tip.appendChild(soft);
+    tip.classList.add("show");
+    tip.setAttribute("aria-hidden", "false");
+    return;
+  }
 
   const whoBits = peopleOf(cfg).filter((p) => needsFor(o, p.id)).map((p) => p.label);
   if (whoBits.length) {
@@ -782,7 +836,7 @@ async function layout() {
 
   const windowDays = (cfg && cfg.days) || 30;
   const whose = (cfg && cfg.whose) || "both";
-  const kept = ALL.filter((o) => {
+  const kept = SOURCE === "heard" ? ALL : ALL.filter((o) => {
     if (daysAgo(o.obsDt) > windowDays + 0.999) return false;
     if (whose === "both") return needsAny(o);
     return needsFor(o, whose);
@@ -798,14 +852,21 @@ async function layout() {
   let status = cfg
     ? `${kept.length} species ${whoLabel} ${whoVerb} · within ${cfg.dist_miles} mi · last ${windowDays} day${windowDays === 1 ? "" : "s"} · sightings as of ${fetchedStr}`
     : "";
-  if (cfg && cfg.life_counts) {
+  if (SOURCE === "heard") {
+    const hl = HEARD_WINDOWS.find((w) => w.h === heardHours);
+    status = `${kept.length} species heard ${hl ? hl.long : ""}` +
+      (heardStatus && heardStatus.last_error ? " · can't reach BirdWeather right now" : "");
+  }
+  if (SOURCE === "needs" && cfg && cfg.life_counts) {
     const missing = people.filter((p) => !cfg.life_counts[p.id]).map((p) => p.label);
     if (missing.length) status += ` · ${missing.join(" & ")}'s life list not uploaded (tap ⚙)`;
   }
   document.getElementById("status").textContent = status;
 
   if (!kept.length) {
-    emptyEl.querySelector("p").textContent = `Nothing ${whoLabel} ${whoVerb} has been reported nearby in this window.`;
+    emptyEl.querySelector("p").textContent = SOURCE === "heard"
+      ? "Nothing has been heard in this window."
+      : `Nothing ${whoLabel} ${whoVerb} has been reported nearby in this window.`;
     emptyEl.classList.add("show");
     return;
   }
@@ -937,7 +998,8 @@ function fit(W, H) {
   // A phone has no room to spare: tighter margins and nearly the full height
   // go to the flock so the birds stay legible.
   const phone = window.innerWidth < 600;
-  const sidePad = phone ? 10 : 24, topPad = phone ? 16 : 24, bottomPad = 52; // leave room above the footer
+  // topPad leaves room for the window picker; bottomPad for the footer.
+  const sidePad = phone ? 10 : 24, topPad = (phone ? 16 : 24) + 34, bottomPad = 52;
   const availW = window.innerWidth - sidePad * 2;
   const availH = window.innerHeight - topPad - bottomPad;
   // Cap the flock at ~80% of the vertical space so there's always slack to bias
@@ -1013,15 +1075,78 @@ function hitTest(clientX, clientY) {
   });
 })();
 
+// ---- window picker --------------------------------------------------------
+// eBird: the ⚙ Days out setting itself. Heard: the PUC build's windows,
+// remembered on the server the same way.
+const EBIRD_WINDOWS = [1, 3, 7, 30].map((d) => ({ d, label: `${d}D` }));
+const HEARD_WINDOWS = [
+  { h: 1, label: "1H", long: "this hour" }, { h: 12, label: "12H", long: "in the past 12 h" },
+  { h: 24, label: "24H", long: "in the past 24 h" }, { h: 168, label: "7D", long: "in the past 7 days" },
+  { h: 1000000, label: "ALL", long: "since the station started" },
+];
+let heardHours = 24;
+let heardStatus = null;
+
+function renderPicker() {
+  const pick = document.getElementById("winPick");
+  pick.innerHTML = "";
+  const choices = SOURCE === "heard"
+    ? HEARD_WINDOWS.map((w) => ({ label: w.label, on: w.h === heardHours, body: { heard_hours: w.h } }))
+    : EBIRD_WINDOWS.map((w) => ({ label: w.label, on: cfg && w.d === cfg.days, body: { days: w.d } }));
+  choices.forEach((c) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = c.label;
+    b.setAttribute("aria-pressed", c.on ? "true" : "false");
+    b.addEventListener("click", async () => {
+      if (c.on) return;
+      try {
+        await getJSON("/api/settings", { method: "POST",
+          headers: { "Content-Type": "application/json" }, body: JSON.stringify(c.body) });
+      } catch (e) { return; }
+      refresh();
+    });
+    pick.appendChild(b);
+  });
+}
+
+// The picker fades with the nav pill.
+if (NAV && "MutationObserver" in window) {
+  new MutationObserver(() => {
+    document.getElementById("winPick").classList.toggle("hidden", NAV.classList.contains("hidden"));
+  }).observe(NAV, { attributes: true, attributeFilter: ["class"] });
+}
+
 async function refresh() {
   const errorEl = document.getElementById("error");
   errorEl.style.display = "none";
   try {
-    const [c, nearby] = await Promise.all([fetchConfig(), fetchNearby()]);
+    const c = await fetchConfig();
+    rememberSources(c.sources);
+    // This collage's source is off (an old link, or a first visit before the
+    // install's sources were known): go to the one that's on.
+    const other = SOURCE === "heard" ? "needs" : "heard";
+    if (c.sources && !c.sources[SOURCE] && c.sources[other]) {
+      location.replace("index.html?source=" + other);
+      return;
+    }
+    // No source asked for: the first one that's on, now that it's known.
+    if (c.sources && !new URLSearchParams(location.search).get("source") &&
+        SOURCE === "needs" && c.sources.heard) {
+      location.replace("index.html?source=heard");
+      return;
+    }
+    const data = await (SOURCE === "heard" ? fetchHeardCollage() : fetchNearby());
     cfg = c;
     applyTheme(cfg.theme);
-    ALL = nearby.obs || [];
-    fetchedAt = nearby.fetched_at || 0;
+    ALL = data.obs || [];
+    if (SOURCE === "heard") {
+      heardHours = data.hours;
+      heardStatus = data.status || null;
+    } else {
+      fetchedAt = data.fetched_at || 0;
+    }
+    renderPicker();
     await layout();
   } catch (err) {
     errorEl.style.display = "block";
@@ -1044,9 +1169,11 @@ if (document.fonts && document.fonts.load) {
     .then(() => { if (cfg && cfg.labels && ALL.length) return layout(); })
     .catch(() => {});
 }
-// Re-check hourly; the server only re-polls eBird when its 1h cache expires,
-// so these are cheap local reads that also pick up settings/list changes.
-setInterval(refresh, 60 * 60 * 1000);
+// Re-check hourly for eBird; the server only re-polls eBird when its 1h cache
+// expires, so these are cheap local reads that also pick up settings/list
+// changes. Heard re-checks every 2 minutes, as often as the server asks
+// BirdWeather.
+setInterval(refresh, (SOURCE === "heard" ? 2 : 60) * 60 * 1000);
 </script>
 </body>
 </html>

@@ -50,6 +50,21 @@ async function getJSON(url, opts) {
 
 const fetchConfig = () => getJSON("/api/config");
 const fetchNearby = () => getJSON("/api/nearby");
+const fetchHeardCollage = () => getJSON("/api/heard/collage");
+
+// Which sources this install has on ({needs, heard}), from /api/config. The
+// last known answer is kept in localStorage so the nav can draw the right tabs
+// before the config arrives.
+function cachedSources() {
+  try {
+    const s = JSON.parse(localStorage.getItem("nn-sources") || "null");
+    if (s && typeof s === "object") return { needs: !!s.needs, heard: !!s.heard };
+  } catch (e) {}
+  return { needs: true, heard: false };
+}
+function rememberSources(sources) {
+  try { if (sources) localStorage.setItem("nn-sources", JSON.stringify(sources)); } catch (e) {}
+}
 const fetchSpecies = (code) => getJSON(`/api/species?code=${encodeURIComponent(code)}`);
 
 function fmtDate(iso) {
@@ -73,7 +88,8 @@ function speciesLinkParams(obs) {
 // notebook (everything ever recorded). Every page mounts this fixed footer
 // toggle so either is one tap away. opts.bottom lifts it above a page's own
 // fixed furniture; opts.noPad skips the body padding for fixed-layout pages.
-// The Collage / Atlas / Checklists switcher. Two placements:
+// The Heard / eBird / Atlas switcher; Heard and eBird only while that source
+// is on. Two placements:
 //  - floating (the collage): a pill at the bottom that fades out after
 //    `autoHide` ms without any pointer movement and comes back on a move, a
 //    tap or a key — the picture should not have a menu sitting on it;
@@ -97,19 +113,32 @@ function mountViewToggle(current, opts) {
       padding: 0 16px; color: var(--ink-soft); text-decoration: none; border: 0; }
     .view-toggle.inline a { min-height: 30px; padding: 0 12px; }
     .view-toggle a.on { background: var(--ink); color: var(--paper); }
+    .view-toggle a[hidden] { display: none; }
     ${(opts.noPad || inline) ? "" : "body { padding-bottom: 72px; }"}`;
   document.head.appendChild(st);
   const bar = document.createElement("nav");
   bar.className = "view-toggle " + (inline ? "inline" : "floating");
   bar.setAttribute("aria-label", "View");
-  [["collage", "Collage", "index.html"], ["atlas", "Atlas", "atlas.html"],
-   ["checklists", "Checklists", "checklists.html"]].forEach(([id, label, href]) => {
+  const tabs = {};
+  [["heard", "Heard", "index.html?source=heard"], ["needs", "eBird", "index.html?source=needs"],
+   ["atlas", "Atlas", "atlas.html"]].forEach(([id, label, href]) => {
     const a = document.createElement("a");
     a.textContent = label;
     if (id === current) { a.className = "on"; a.setAttribute("aria-current", "page"); }
     else a.href = href;
+    tabs[id] = a;
     bar.appendChild(a);
   });
+  const showSources = (sources) => {
+    tabs.heard.hidden = !sources.heard;
+    tabs.needs.hidden = !sources.needs;
+  };
+  showSources(cachedSources());
+  fetchConfig().then((c) => {
+    if (!c || !c.sources) return;
+    rememberSources(c.sources);
+    showSources(c.sources);
+  }).catch(() => {});
   if (opts.before) opts.before.insertAdjacentElement("beforebegin", bar);
   else if (opts.after) opts.after.insertAdjacentElement("afterend", bar);
   else (opts.mount || document.body).appendChild(bar);

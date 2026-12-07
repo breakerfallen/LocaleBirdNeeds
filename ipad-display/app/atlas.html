@@ -1402,12 +1402,19 @@ function timelineRow(s, e, attach, photosBy) {
   if (e.type === "ebird") {
     head.appendChild(el("span", "kindbadge", "eBird" + (e.pLabel ? " · " + e.pLabel : "")));
     head.appendChild(el("span", "date", fmtD(e.date)));
-    const open = el("a", "date",
-      (e.loc || "") + (e.count && e.count !== "X" ? " · " + e.count : "") + " ›");
-    open.href = "checklists.html?person=" + encodeURIComponent(e.person) +
-                "&sub=" + encodeURIComponent(e.ref);
-    open.style.textDecoration = "none";
-    head.appendChild(open);
+    // The checklist itself lives on eBird, which is always current; this
+    // export is only a snapshot from the last upload.
+    const label = (e.loc || "") + (e.count && e.count !== "X" ? " · " + e.count : "");
+    if (/^S\d+$/.test(e.ref || "")) {
+      const open = el("a", "date", label + " ›");
+      open.href = "https://ebird.org/checklist/" + e.ref;
+      open.target = "_blank";
+      open.rel = "noopener";
+      open.style.textDecoration = "none";
+      head.appendChild(open);
+    } else if (label) {
+      head.appendChild(el("span", "date", label));
+    }
   } else {
     head.appendChild(el("span", "kindbadge field", "sighting"));
     head.appendChild(el("span", "date", fmtD(e.date)));

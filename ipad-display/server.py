@@ -202,6 +202,9 @@ def library_order():
     return order
 
 
+HEARD_HOURS = (1, 12, 24, 168, heard.ALL_HOURS)  # the Heard picker: 1H 12H 24H 7D ALL
+
+
 def load_settings():
     s = read_json(SETTINGS_PATH, {})
     default_mi = int(round(CONFIG.get("dist_km", 48) * MI_PER_KM))
@@ -213,6 +216,10 @@ def load_settings():
     days = s.get("days", CONFIG.get("back_days", 30))
     if days not in (1, 3, 7, 30):
         days = 30
+    # The Heard collage's window, in hours (ALL_HOURS = all time).
+    heard_hours = s.get("heard_hours", 24)
+    if heard_hours not in HEARD_HOURS:
+        heard_hours = 24
     whose = s.get("whose", "both")
     if whose != "both" and whose not in PEOPLE:
         whose = "both"
@@ -254,7 +261,8 @@ def load_settings():
     fallback = s.get("fallback_library", "birds-of-america")
     if fallback not in libs or fallback == library:
         fallback = ""
-    return {"dist_miles": dist_mi, "days": days, "whose": whose, "theme": theme,
+    return {"dist_miles": dist_mi, "days": days, "heard_hours": heard_hours,
+            "whose": whose, "theme": theme,
             "labels": labels, "flight_days": flight_days,
             "aba_highlight": aba_highlight,
             "library": library, "fallback_library": fallback}
@@ -864,17 +872,6 @@ def load_loc_regions():
     return _loc_regions_cache["data"]
 
 
-def _clock24(t):
-    """'12:31 AM' -> '00:31' so checklist times sort correctly."""
-    m = re.match(r"(\d{1,2}):(\d{2})\s*(AM|PM)?", (t or "").strip(), re.I)
-    if not m:
-        return ""
-    h = int(m.group(1)) % 12
-    if (m.group(3) or "").upper() == "PM":
-        h += 12
-    return "%02d:%s" % (h, m.group(2))
-
-
 def _qualified_loc(row):
     """'Red Pond' -> 'Red Pond · Virgin Islands (British)'. Prefers the
     resolved region for the locId; falls back to the export's own
@@ -1189,6 +1186,30 @@ class Handler(BaseHTTPRequestHandler):
         counts = library_counts()
         return [dict(meta, count=counts.get(lib, 0)) for lib, meta in list_libraries().items()]
 
+    @staticmethod
+    def _heard_collage():
+        """The Heard collage: every species heard in the picker's window, in
+        the shape the collage draws (art, size, pose), largest first."""
+        st = load_settings()
+        fly_window_s = st["flight_days"] * 86400
+        table = load_species_table()
+        out = []
+        for h in heard.collage(st["heard_hours"]):
+            o = {"speciesCode": taxonomy_code_for(h["sci"]) or "", "sciName": h["sci"],
+                 "comName": h["com"], "lastHeardS": h["last_heard_s"],
+                 "heardToday": h["heard_today"], "bestConf": h["best_conf"]}
+            o.update(enrich(o, table))
+            is_new = bool(fly_window_s) and h["arrival_s"] is not None and h["arrival_s"] < fly_window_s
+            o["isNew"] = is_new
+            if is_new and o.get("imgFlight"):
+                o["img"] = o["imgFlight"]
+                o["pose"] = "flight"
+            else:
+                o["pose"] = "perched"
+            out.append(o)
+        out.sort(key=lambda x: x["lengthIn"], reverse=True)
+        return {"obs": out, "hours": st["heard_hours"], "status": heard.status()}
+
     def handle_heard_get(self, path, qs):
         """/api/heard/<action>: the Heard source's queries, its recordings and
         its sync status. All 404 while Heard is off."""
@@ -1198,6 +1219,8 @@ class Handler(BaseHTTPRequestHandler):
         action = path[len("/api/heard/"):]
         if action == "status":
             return self.send_json(heard.status())
+        if action == "collage":
+            return self.send_json(self._heard_collage())
         if action == "recording":
             url = heard.recording_url(params)
             if not url:
@@ -1236,7 +1259,8 @@ class Handler(BaseHTTPRequestHandler):
                     "lat": CONFIG["lat"], "lng": CONFIG["lng"],
                     "dist_km": effective_dist_km(st), "dist_miles": st["dist_miles"],
                     "max_dist_miles": MAX_DIST_MI,
-                    "days": st["days"], "whose": st["whose"], "theme": st["theme"],
+                    "days": st["days"], "heard_hours": st["heard_hours"],
+                    "whose": st["whose"], "theme": st["theme"],
                     "labels": st["labels"], "flight_days": st["flight_days"],
                     "aba_highlight": st["aba_highlight"],
                     "aba_version": aba_codes().get("version", ""),
@@ -1430,59 +1454,6 @@ class Handler(BaseHTTPRequestHandler):
                             out[p] = mine
                 return self.send_json({"people": [{"id": p, "label": PEOPLE_LABELS[p]} for p in PEOPLE],
                                        "sightings": out})
-
-            # Every checklist in a person's export: one row per submission.
-            if path == "/api/checklists":
-                person = qs.get("person", [""])[0] or (PEOPLE[0] if PEOPLE else "")
-                if person not in PEOPLE:
-                    return self.send_json({"error": "unknown person"}, 400)
-                lists = {}
-                for sci, rows in read_json(sightings_path(person), {}).items():
-                    for r in rows:
-                        sub = r.get("subId")
-                        if not sub:
-                            continue
-                        cur = lists.get(sub)
-                        if cur is None:
-                            loc, _, _ = _qualified_loc(r)
-                            cur = lists[sub] = {"subId": sub, "date": r.get("date") or "",
-                                                "time": r.get("time") or "", "loc": loc, "n": 0}
-                        cur["n"] += 1
-                out = sorted(lists.values(),
-                             key=lambda c: (c["date"], _clock24(c["time"])), reverse=True)
-                return self.send_json({"person": person, "label": PEOPLE_LABELS[person],
-                                       "people": [{"id": p, "label": PEOPLE_LABELS[p],
-                                                   "hasExport": os.path.exists(sightings_path(p))}
-                                                  for p in PEOPLE],
-                                       "checklists": out})
-
-            # The species on one checklist.
-            if path == "/api/checklist":
-                person = qs.get("person", [""])[0] or (PEOPLE[0] if PEOPLE else "")
-                sub = qs.get("subId", [""])[0]
-                if person not in PEOPLE or not re.fullmatch(r"S[0-9]+", sub or ""):
-                    return self.send_json({"error": "person and subId required"}, 400)
-                species = []
-                meta = None
-                for sci, rows in read_json(sightings_path(person), {}).items():
-                    for r in rows:
-                        if r.get("subId") != sub:
-                            continue
-                        if meta is None:
-                            loc, _, _ = _qualified_loc(r)
-                            meta = {"date": r.get("date") or "", "time": r.get("time") or "",
-                                    "loc": loc}
-                        code = taxonomy_code_for(sci)
-                        info = enrich({"speciesCode": code or "", "sciName": sci},
-                                      load_species_table())
-                        species.append({"comName": r.get("common") or "",
-                                        "sciName": binomial(sci).capitalize(),
-                                        "speciesCode": code or "",
-                                        "count": r.get("count") or "",
-                                        "details": r.get("details") or "",
-                                        "img": info["img"]})
-                species.sort(key=lambda s: s["comName"])
-                return self.send_json({"subId": sub, "meta": meta or {}, "species": species})
 
             if path == "/api/species-search":
                 term = (qs.get("q", [""])[0] or "").strip().lower()
@@ -1750,6 +1721,8 @@ class Handler(BaseHTTPRequestHandler):
                         pass
                 if payload.get("days") in (1, 3, 7, 30):
                     cur["days"] = payload["days"]
+                if payload.get("heard_hours") in HEARD_HOURS:
+                    cur["heard_hours"] = payload["heard_hours"]
                 if payload.get("whose") == "both" or payload.get("whose") in PEOPLE:
                     cur["whose"] = payload["whose"]
                 if payload.get("theme") in ("auto", "light", "dark"):

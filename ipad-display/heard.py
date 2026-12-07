@@ -544,6 +544,72 @@ def api_hourly(conn, params):
     }
 
 
+ARRIVAL_GAP_DAYS = 14  # silent at least this long, then heard again = a fresh arrival
+
+
+def _age_s(now, stamp):
+    """Seconds from a station-local "YYYY-MM-DD HH:MM:SS" to now."""
+    try:
+        t = datetime.datetime.strptime(stamp, "%Y-%m-%d %H:%M:%S")
+    except (TypeError, ValueError):
+        return None
+    return max(0, int((now.replace(tzinfo=None) - t).total_seconds()))
+
+
+def collage(hours):
+    """Every species heard in the last `hours` (ALL_HOURS = all time), with
+    what the collage's pill and flight rule need:
+      last_heard_s   seconds since it was last heard
+      heard_today    detections today (station date)
+      best_conf      best confidence within the window
+      arrival_s      seconds since it last *arrived* (first heard, or heard
+                     again after ARRIVAL_GAP_DAYS of silence); None when that
+                     arrival falls in the mirror's first ARRIVAL_GAP_DAYS,
+                     where a newcomer can't be told from a bird that was
+                     always around."""
+    now = station_now()
+    anchor = now.strftime("%Y-%m-%d %H:%M:%S")
+    today = now.strftime("%Y-%m-%d")
+    conn = db_connect()
+    try:
+        rows = q_rows(conn,
+            "SELECT Sci_Name AS sci, MAX(Com_Name) AS com, MAX(Date||' '||Time) AS last_heard, "
+            "MAX(Confidence) AS best_conf FROM detections WHERE " + window_clause(hours) +
+            " GROUP BY Sci_Name", {"anchor": anchor})
+        if not rows:
+            return []
+        today_n = {r["sci"]: r["n"] for r in q_rows(conn,
+            "SELECT Sci_Name AS sci, COUNT(*) AS n FROM detections WHERE Date = ? GROUP BY Sci_Name", (today,))}
+        start = q_one(conn, "SELECT MIN(Date||' '||Time) AS t FROM detections")["t"]
+        # The latest arrival per species: its first detection ever, or one that
+        # follows a silence of ARRIVAL_GAP_DAYS or more.
+        arrivals = {r["sci"]: r["t"] for r in q_rows(conn,
+            "SELECT sci, MAX(t) AS t FROM ("
+            "  SELECT Sci_Name AS sci, Date||' '||Time AS t,"
+            "         LAG(Date||' '||Time) OVER (PARTITION BY Sci_Name ORDER BY Date, Time) AS prev"
+            "  FROM detections)"
+            " WHERE prev IS NULL OR JULIANDAY(t) - JULIANDAY(prev) >= :gap GROUP BY sci",
+            {"gap": ARRIVAL_GAP_DAYS})}
+    finally:
+        conn.close()
+    baseline_end = None
+    if start:
+        baseline_end = (datetime.datetime.strptime(start, "%Y-%m-%d %H:%M:%S")
+                        + datetime.timedelta(days=ARRIVAL_GAP_DAYS)).strftime("%Y-%m-%d %H:%M:%S")
+    out = []
+    for r in rows:
+        arrived = arrivals.get(r["sci"])
+        counted = arrived and baseline_end and arrived >= baseline_end
+        out.append({
+            "sci": r["sci"], "com": r["com"],
+            "last_heard_s": _age_s(now, r["last_heard"]),
+            "heard_today": today_n.get(r["sci"], 0),
+            "best_conf": r["best_conf"],
+            "arrival_s": _age_s(now, arrived) if counted else None,
+        })
+    return out
+
+
 ACTIONS = {
     "stats": api_stats, "lifelist": api_lifelist, "recent": api_recent, "species": api_species,
     "timeseries": api_timeseries, "firstseen": api_firstseen, "calendar": api_calendar,

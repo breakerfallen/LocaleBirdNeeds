@@ -21,6 +21,12 @@ NN = Needs Nearby (LocaleBirdNeeds/ipad-display). AV = AvianVisitors as the PUC 
   - `needs`: who needs it, when last seen, hotspot name, distance.
   - `heard`: when last heard, times heard today, confidence.
 - **Theme:** NN Auto / Light / true-black Dark.
+- **Window picker** at the top of the collage (from the PUC build), on both collages:
+  - eBird: 1D / 3D / 7D / 30D. It is the ⚙ Days out setting, so the two stay in step.
+  - Heard: 1H / 12H / 24H / 7D / ALL, starting at 24H, remembered like Days out.
+- **Heard collage** shows every bird heard in the window (no needs filter) and refreshes every 2 minutes; eBird stays hourly.
+- **Heard pill confidence** is the best confidence within the picker's window.
+- **Heard flight baseline:** only birds first heard after the mirror has 14+ days of history can fly as new arrivals; birds it heard in its first 14 days count as continuing (as NN does for eBird).
 
 ## Rule: your own eBird data
 - Life lists and the sightings export are snapshots from your last upload; the app doesn't update when you change eBird. Nothing in the app may look like it has your latest eBird data.
@@ -73,11 +79,14 @@ Each phase ends with the app running and checked in the browser, then a commit. 
 - Checked: eBird only, Heard only, both on, both off, and a bad station ID (Heard turns itself off with a warning). All nine queries answer, and a recording plays through.
 - `.claude/launch.json` now lives in the repo too.
 
-### 2. Navigation and the Heard collage
-- Nav pill becomes Heard / eBird / Atlas, tabs showing only for sources that are on.
-- The NN collage draws either source; the info pill shows the per-source contents.
-- Drop the Checklists page and its two API routes; Mine sightings link to ebird.org.
-- Heard birds use the same fresh-arrival rule as eBird: first heard ever, or heard again after 14+ days of silence.
+### 2. Navigation and the Heard collage — done
+- Nav pill is Heard / eBird / Atlas; a tab shows only while its source is on. The collage is `index.html?source=heard` or `?source=needs`; without one it opens the first source that's on, and a link to a source that's off goes to the other.
+- Window picker at the top of the collage, fading with the nav pill. eBird 1D / 3D / 7D / 30D writes Days out; Heard 1H / 12H / 24H / 7D / ALL is saved as `heard_hours` (24 to start).
+- Heard collage: `/api/heard/collage`, every bird heard in the window, refreshed every 2 minutes. Pill: name · heard N min ago · N times today · best confidence in the window.
+- Heard birds fly by the 14-day rule, with the baseline: nothing first heard in the mirror's first 14 days counts as new.
+- Checklists page and its two API routes removed; each Mine sighting links to its checklist on ebird.org (new tab). Sightings without an eBird checklist ID show as plain text.
+- Checked in headless Chrome: both sources, each alone, old links redirecting, the 7D Heard window saving, the Heard pill, and the eBird links on a bird's Sightings tab.
+- Not changed: on hover, the nav pill sits on top of the info pill, as it already did before this phase.
 
 ### 3. Species page
 - Heard section: recordings with spectrograms (moved from AV's client-side spectrogram code), detection history, first/last heard, confidence.
