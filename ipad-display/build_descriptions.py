@@ -88,19 +88,28 @@ def main():
                                      rows[0].get("common") or ""))
         except (OSError, ValueError):
             pass
+    # The atlas also has a page for every species on the AviList checklist.
+    try:
+        with open(os.path.join(DATA_DIR, "atlas_species.json")) as f:
+            for e in json.load(f).get("species", []):
+                if e.get("sciName"):
+                    species.add((e["sciName"], e.get("aviName") or ""))
+    except (OSError, ValueError):
+        pass
     species = sorted(species)
     todo = [(s, c) for s, c in species if binomial(s).lower() not in out]
     print("%d species in the atlas, %d already fetched, %d to go."
           % (len(species), len(species) - len(todo), len(todo)))
 
-    fetched = failed = 0
-    for sci, com in todo:
-        key = binomial(sci).lower()
-        # Hybrids and slash taxa have no article of their own; skip quietly.
-        if re.search(r"\bx\b|/", sci):
-            continue
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    todo = [(s, c) for s, c in todo if not re.search(r"\bx\b|/", s)]
+
+    def work(item):
+        sci, com = item
         entry = None
         for title in (binomial(sci), com):
+            if not title:
+                continue
             try:
                 entry = fetch_summary(title)
             except Exception:
@@ -108,17 +117,22 @@ def main():
             if entry:
                 break
             time.sleep(0.2)
-        if entry:
-            out[key] = entry
-            fetched += 1
-            print("  ✓ %s (%s)" % (com, binomial(sci)))
-        else:
-            failed += 1
-            print("  ✗ %s (%s) — no summary found" % (com, binomial(sci)))
-        time.sleep(0.8)  # be polite to the API
-        if fetched and fetched % 25 == 0:
-            with open(OUT_PATH, "w") as f:
-                json.dump(out, f, ensure_ascii=False, indent=1)
+        time.sleep(0.4)
+        return sci, com, entry
+
+    fetched = failed = 0
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        for fut in as_completed([ex.submit(work, t) for t in todo]):
+            sci, com, entry = fut.result()
+            if entry:
+                out[binomial(sci).lower()] = entry
+                fetched += 1
+            else:
+                failed += 1
+            if (fetched + failed) % 100 == 0:
+                print("  ... %d/%d (%d fetched)" % (fetched + failed, len(todo), fetched), flush=True)
+                with open(OUT_PATH, "w") as f:
+                    json.dump(out, f, ensure_ascii=False, indent=1)
 
     with open(OUT_PATH, "w") as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
