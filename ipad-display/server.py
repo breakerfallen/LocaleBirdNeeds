@@ -73,6 +73,10 @@ DEFAULT_CONFIG = {
     # species (the PUC build's layout). Blank: no Photos tab. This is separate
     # from data/photos, where the "+ photo" uploads go.
     "photos_dir": "",
+    # Look-alikes: a bird with no art of its own in any library is drawn with
+    # a close relative's art before falling back to a silhouette.
+    # Scientific-name slug -> slug, merged over DEFAULT_ART_ALIASES.
+    "art_aliases": {},
 }
 
 CC_BY_NC_SA = "CC BY-NC-SA 4.0"
@@ -490,6 +494,26 @@ def _img_slug(s):
 # Cinnamon/Blue-winged Teal), which is not the same claim as "same bird, new
 # name". Only add a pair when the existing illustration is actually right for
 # the new taxon.
+# Look-alikes (from the PUC build): a different but similar-looking species
+# whose art stands in when a bird has none of its own anywhere. Tried only
+# after every library's own art for the bird, so real art always wins.
+DEFAULT_ART_ALIASES = {
+    "poecile-carolinensis": "poecile-atricapillus",   # Carolina -> Black-capped Chickadee
+    "sitta-pusilla": "sitta-pygmaea",                 # Brown-headed -> Pygmy Nuthatch
+    "corvus-ossifragus": "corvus-brachyrhynchos",     # Fish -> American Crow
+}
+
+
+def art_aliases():
+    out = dict(DEFAULT_ART_ALIASES)
+    extra = CONFIG.get("art_aliases")
+    if isinstance(extra, dict):
+        for k, v in extra.items():
+            if isinstance(k, str) and isinstance(v, str):
+                out[k.strip()] = v.strip()
+    return {k: v for k, v in out.items() if k and v and k != v}
+
+
 _SLUG_ALIASES = {
     "setophaga-aestiva": "setophaga-petechia",  # Yellow Warbler split (Northern)
     "vireo-swainsoni": "vireo-gilvus",          # Warbling Vireo split (Western)
@@ -623,29 +647,47 @@ def enrich(obs, table):
     # pre-split alias is the last resort, so new art under the current name
     # always takes over. Both poses come from the same library, so a bird never
     # changes style mid-flight.
+    def own(lib):
+        """This bird's own (perched, flight) art in one library."""
+        p = (_find_image(lib, code, "_perched") or _find_image(lib, bslug, "_perched")
+             or _find_image(lib, aslug, "_perched")
+             or _find_image(lib, code) or _find_image(lib, bslug) or _find_image(lib, aslug))
+        if not p:
+            return None, None
+        return p, (_find_image(lib, code, "_flight") or _find_image(lib, bslug, "_flight")
+                   or _find_image(lib, aslug, "_flight"))
+
+    # A look-alike's art is the last step before a silhouette: used only when
+    # neither the chosen library nor the fill-gaps library has the bird's own
+    # art. No label marks it.
+    look = art_aliases().get(bslug)
+
+    def looked(lib):
+        if not look:
+            return None, None
+        p = _find_image(lib, look, "_perched") or _find_image(lib, look)
+        return (p, _find_image(lib, look, "_flight")) if p else (None, None)
+
+    order = library_order()
+    every_lib = order + [l for l in list_libraries() if l not in set(order)]
+    owns = {lib: own(lib) for lib in every_lib}
+    use_look = bool(look) and not any(owns[lib][0] for lib in order)
     perched = flight = lib_used = None
-    for lib in library_order():
-        perched = (_find_image(lib, code, "_perched") or _find_image(lib, bslug, "_perched")
-                   or _find_image(lib, aslug, "_perched")
-                   or _find_image(lib, code) or _find_image(lib, bslug) or _find_image(lib, aslug))
+    for lib in order:
+        perched, flight = looked(lib) if use_look else owns[lib]
         if perched:
-            flight = (_find_image(lib, code, "_flight") or _find_image(lib, bslug, "_flight")
-                      or _find_image(lib, aslug, "_flight"))
             lib_used = lib
             break
     img = perched or ("/vendor/silhouettes/%s.svg?v=3" % shape)
     # Every library's version of this bird, the one the board uses first, so
     # the Atlas can show them all rather than just the collage's pick.
     art = []
-    seen_libs = set(library_order())
-    for lib in library_order() + [l for l in list_libraries() if l not in seen_libs]:
-        p = (_find_image(lib, code, "_perched") or _find_image(lib, bslug, "_perched")
-             or _find_image(lib, aslug, "_perched")
-             or _find_image(lib, code) or _find_image(lib, bslug) or _find_image(lib, aslug))
+    for lib in every_lib:
+        p, f = owns[lib]
+        if not p and use_look and lib in order:
+            p, f = looked(lib)
         if not p:
             continue
-        f = (_find_image(lib, code, "_flight") or _find_image(lib, bslug, "_flight")
-             or _find_image(lib, aslug, "_flight"))
         art.append({"library": lib, "libraryName": list_libraries()[lib]["name"],
                     "img": p, "imgFlight": f, "credit": _credit_for(p)})
     return {

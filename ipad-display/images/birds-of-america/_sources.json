@@ -1,4 +1,28 @@
 {
+ "acanthis-flammea": {
+  "bundle_file": "illustrations/acanthis-flammea.png",
+  "checked": 2,
+  "common": "Common Redpoll",
+  "reason": "1 bird, fills 50%",
+  "sha256": "566ef3f0a8679abeeec43a43c1b4367c1de091c8b7cb20bf8ca52ea7f2902a28",
+  "variant": "variant-1"
+ },
+ "accipiter-cooperii": {
+  "bundle_file": "illustrations/accipiter-cooperii-2.png",
+  "checked": 2,
+  "common": "Cooper's Hawk",
+  "reason": "1 bird, fills 63%",
+  "sha256": "5ec556d52ed8db5d7f1c935318253385b613663c24b67a83b4b181822d935cc9",
+  "variant": "variant-2"
+ },
+ "accipiter-gentilis": {
+  "bundle_file": "illustrations/accipiter-gentilis.png",
+  "checked": 2,
+  "common": "American Goshawk",
+  "reason": "1 bird, fills 63%",
+  "sha256": "5ec556d52ed8db5d7f1c935318253385b613663c24b67a83b4b181822d935cc9",
+  "variant": "variant-1"
+ },
  "accipiter-striatus": {
   "bundle_file": "illustrations/accipiter-striatus-2.png",
   "checked": 2,
@@ -23,6 +47,30 @@
   "sha256": "ef5b9b39ca3d7c7cfd3b2851a5184ba13f2477ca7de549efb248978d5887367c",
   "variant": "variant-2"
  },
+ "aegolius-funereus": {
+  "bundle_file": "illustrations/aegolius-funereus.png",
+  "checked": 2,
+  "common": "Boreal Owl",
+  "reason": "2 birds, fills 21%",
+  "sha256": "4f590795fcb3174a87e37ebffc8bc1d66095c773bae1cb799283857f00fc4402",
+  "variant": "variant-1"
+ },
+ "aethia-cristatella": {
+  "bundle_file": "illustrations/aethia-cristatella-2.png",
+  "checked": 2,
+  "common": "Crested Auklet",
+  "reason": "1 bird, fills 34%",
+  "sha256": "c1bc7b1164494b0042ddc430f1c89e18de02db4f34496d38149206110a0237ce",
+  "variant": "variant-2"
+ },
+ "aethia-pusilla": {
+  "bundle_file": "illustrations/aethia-pusilla-2.png",
+  "checked": 2,
+  "common": "Least Auklet",
+  "reason": "1 bird, fills 41%",
+  "sha256": "6f63ebb3f08168187075a279db40e8e0aec64b2be7472f8c126e9553af577731",
+  "variant": "variant-2"
+ },
  "agelaius-phoeniceus": {
   "bundle_file": "illustrations/agelaius-phoeniceus-3.png",
   "checked": 2,
@@ -31,12 +79,36 @@
   "sha256": "ffcb4d883a3ef13832b3332eecd45f5c6d6cd4232b426919f3f1defab497c1a6",
   "variant": "variant-3"
  },
+ "agelaius-tricolor": {
+  "bundle_file": "illustrations/agelaius-tricolor-2.png",
+  "checked": 2,
+  "common": "Tricolored Blackbird",
+  "reason": "1 bird, fills 22%",
+  "sha256": "4a2a8201de8dbdcb687e0d223e64b828981d86420c828d2636316115d4945a17",
+  "variant": "variant-2"
+ },
  "aix-sponsa": {
   "bundle_file": "illustrations/aix-sponsa.png",
   "checked": 2,
   "common": "Wood Duck",
   "reason": "1 bird, fills 53%",
   "sha256": "937bfcaaf77028b644550f80380164ea449966aaafc947d888c79b5a7cb5e1c0",
+  "variant": "variant-1"
+ },
+ "alca-torda": {
+  "bundle_file": "illustrations/alca-torda.png",
+  "checked": 2,
+  "common": "Razorbill",
+  "reason": "1 bird, fills 69%, scenery?",
+  "sha256": "150291e95a225acf4de18bc8bde5ed0d39ac9ec5293180f6b02f03d5fc11e4f6",
+  "variant": "variant-1"
+ },
+ "alle-alle": {
+  "bundle_file": "illustrations/alle-alle.png",
+  "checked": 2,
+  "common": "",
+  "reason": "1 bird, fills 46%",
+  "sha256": "36a17843bf4f3d86d872d62b5c6c75d7587718dce345ebeb8a5b85328cf77595",
   "variant": "variant-1"
  },
  "ammodramus-savannarum": {
@@ -47,12 +119,36 @@
   "sha256": "5017acbd16fbcd1fe8f57077eeb37a7884932e87d44637b8324df1c8d3edee26",
   "variant": "variant-1"
  },
+ "ammospiza-caudacuta": {
+  "bundle_file": "illustrations/ammospiza-caudacuta.png",
+  "checked": 2,
+  "common": "Saltmarsh Sparrow",
+  "reason": "1 bird, fills 40%",
+  "sha256": "1f9b732d2ca7e924ae8f75f9df5a3a4808287af13e743f2e5901968879772387",
+  "variant": "variant-1"
+ },
+ "ammospiza-maritima": {
+  "bundle_file": "illustrations/ammospiza-maritima-2.png",
+  "checked": 2,
+  "common": "Seaside Sparrow",
+  "reason": "1 bird, fills 34%",
+  "sha256": "687616395ca6a20e5a88bd58653b79afd57d1e0c973abe4284bc4c57a1e7436d",
+  "variant": "variant-2"
+ },
  "anas-acuta": {
   "bundle_file": "illustrations/anas-acuta.png",
   "checked": 2,
   "common": "Northern Pintail",
   "reason": "1 bird, fills 64%",
   "sha256": "204ca98f52a08189abd97e8c519af688e8fefcb6dc219b0779afb4084a3662ca",
+  "variant": "variant-1"
+ },
+ "anas-carolinensis": {
+  "bundle_file": "illustrations/anas-carolinensis.png",
+  "checked": 2,
+  "common": "Green-winged Teal",
+  "reason": "1 bird, fills 58%",
+  "sha256": "c914347793acf39b2f52c69c2c17b7696555a83d55619066b852ea2732aa207a",
   "variant": "variant-1"
  },
  "anas-platyrhynchos": {
@@ -71,6 +167,22 @@
   "sha256": "07ca856318b4bd41974ad7ce73ef1bcd689f1fa12d82da46aff6d7b7b850dad8",
   "variant": "variant-1"
  },
+ "anhinga-anhinga": {
+  "bundle_file": "illustrations/anhinga-anhinga.png",
+  "checked": 2,
+  "common": "Anhinga",
+  "reason": "1 bird, fills 36%",
+  "sha256": "d49e48c5ea0482c1c1d96be5f49042aac384d519b7686c467300f8b14f30c9da",
+  "variant": "variant-1"
+ },
+ "anous-stolidus": {
+  "bundle_file": "illustrations/anous-stolidus.png",
+  "checked": 2,
+  "common": "Brown Noddy",
+  "reason": "1 bird, fills 27%",
+  "sha256": "c02919943fdc3f0c33f53efa62abfc182e2c415d070e61208be97c2dd55202f5",
+  "variant": "variant-1"
+ },
  "anser-albifrons": {
   "bundle_file": "illustrations/anser-albifrons-2.png",
   "checked": 2,
@@ -79,12 +191,84 @@
   "sha256": "cec66e403417df8d40fb94ba262750fad526950597e361accb87a164ffb4f2bb",
   "variant": "variant-2"
  },
+ "anser-caerulescens": {
+  "bundle_file": "illustrations/anser-caerulescens-2.png",
+  "checked": 2,
+  "common": "Snow Goose",
+  "reason": "1 bird, fills 35%",
+  "sha256": "0a63aad8c861019924ffd900346b986c7128f4918be8737f98585f7911356d3a",
+  "variant": "variant-2"
+ },
+ "anthracothorax-nigricollis": {
+  "bundle_file": "illustrations/anthracothorax-nigricollis-3.png",
+  "checked": 2,
+  "common": "Black-throated Mango",
+  "reason": "1 bird, fills 21%",
+  "sha256": "5f227d27f76163dcd1ec4e85b3bbc949011ddf9deeb5c3501922b2a90d990c95",
+  "variant": "variant-3"
+ },
+ "anthus-spinoletta": {
+  "bundle_file": "illustrations/anthus-spinoletta.png",
+  "checked": 2,
+  "common": "Water Pipit",
+  "reason": "1 bird, fills 45%",
+  "sha256": "919d0834efe8211c2bc610d64485e0bafffdc6180260b6c227452841fb4e0ba5",
+  "variant": "variant-1"
+ },
+ "antrostomus-carolinensis": {
+  "bundle_file": "illustrations/antrostomus-carolinensis-2.png",
+  "checked": 2,
+  "common": "Chuck-will's-widow",
+  "reason": "1 bird, fills 46%",
+  "sha256": "360cc5741b50043fda3a2414ab33749840dae04494c5c8e74269d2500b414b82",
+  "variant": "variant-2"
+ },
+ "antrostomus-vociferus": {
+  "bundle_file": "illustrations/antrostomus-vociferus-3.png",
+  "checked": 2,
+  "common": "Eastern Whip-poor-will",
+  "reason": "1 bird, fills 49%",
+  "sha256": "16ef708f7c0866628b391516ab1b27e0375571f619a179d7065e6a28d99fbce5",
+  "variant": "variant-3"
+ },
+ "aphelocoma-californica": {
+  "bundle_file": "illustrations/aphelocoma-californica.png",
+  "checked": 2,
+  "common": "California Scrub-Jay",
+  "reason": "1 bird, fills 42%",
+  "sha256": "f4b668e13b1b287dac2dcb07f9a7592bf37bd2686982df84a12e1747c3c8791c",
+  "variant": "variant-1"
+ },
+ "aphelocoma-coerulescens": {
+  "bundle_file": "illustrations/aphelocoma-coerulescens-2.png",
+  "checked": 2,
+  "common": "Florida Scrub-Jay",
+  "reason": "1 bird, fills 57%",
+  "sha256": "0a314db40b140efe1000fd4f9df0c9032638839450c5dca361ad541e7823ea0a",
+  "variant": "variant-2"
+ },
  "aquila-chrysaetos": {
   "bundle_file": "illustrations/aquila-chrysaetos.png",
   "checked": 2,
   "common": "Golden Eagle",
   "reason": "1 bird, fills 55%",
   "sha256": "e5875cc76407979765d005ff961181e988ed406a143360111158f675e3402c49",
+  "variant": "variant-1"
+ },
+ "aramus-guarauna": {
+  "bundle_file": "illustrations/aramus-guarauna.png",
+  "checked": 2,
+  "common": "Limpkin",
+  "reason": "1 bird, fills 22%",
+  "sha256": "0fc1f3646b304700b13312d423aab11a5b0405ebf7e6f8d5d7b40623a34f8075",
+  "variant": "variant-1"
+ },
+ "archilochus-colubris": {
+  "bundle_file": "illustrations/archilochus-colubris.png",
+  "checked": 2,
+  "common": "Ruby-throated Hummingbird",
+  "reason": "1 bird, fills 37%",
+  "sha256": "37bbbb591c97dffd4709c5193df76656a230d1682786943ff6a281082cd9814e",
   "variant": "variant-1"
  },
  "ardea-alba": {
@@ -101,6 +285,46 @@
   "common": "Great Blue Heron",
   "reason": "1 bird, fills 62%",
   "sha256": "1393326830998f917f506e57171a8c15688b583fc190e12ad2c6f699273fe8e0",
+  "variant": "variant-1"
+ },
+ "ardea-purpurea": {
+  "bundle_file": "illustrations/ardea-purpurea-2.png",
+  "checked": 2,
+  "common": "Purple Heron",
+  "reason": "1 bird, fills 35%",
+  "sha256": "440173776603b3a6cb04a943a01292955549e79d44324957fbb3a45a1fe4b04d",
+  "variant": "variant-2"
+ },
+ "ardenna-gravis": {
+  "bundle_file": "illustrations/ardenna-gravis.png",
+  "checked": 2,
+  "common": "",
+  "reason": "1 bird, fills 46%",
+  "sha256": "765cdbaef2ec20bf8599641abb5a0ac69900f3f2ca12525e7e38f699be377edb",
+  "variant": "variant-1"
+ },
+ "arenaria-interpres": {
+  "bundle_file": "illustrations/arenaria-interpres.png",
+  "checked": 2,
+  "common": "Ruddy Turnstone",
+  "reason": "1 bird, fills 29%",
+  "sha256": "5d744956476abd5761bb92460976d733c799d06044b801700b3937f2f6c6cb82",
+  "variant": "variant-1"
+ },
+ "asio-flammeus": {
+  "bundle_file": "illustrations/asio-flammeus-2.png",
+  "checked": 2,
+  "common": "Short-eared Owl",
+  "reason": "1 bird, fills 56%",
+  "sha256": "b96afb337134cd1bb6f69eab8f1d8e402159b30ed2db4a54f920eec8ba7672cc",
+  "variant": "variant-2"
+ },
+ "asio-otus": {
+  "bundle_file": "illustrations/asio-otus.png",
+  "checked": 2,
+  "common": "Long-eared Owl",
+  "reason": "1 bird, fills 44%",
+  "sha256": "676b814529c10c2129a9fecd50fe4cbff9d85e132988b02c8f17fd1ff2c77027",
   "variant": "variant-1"
  },
  "athene-cunicularia": {
@@ -127,6 +351,14 @@
   "sha256": "fb2013f86db5337cf106e3fa8f39e424c0083295fa119692c65eb1abccdf0b84",
   "variant": "variant-1"
  },
+ "aythya-marila": {
+  "bundle_file": "illustrations/aythya-marila.png",
+  "checked": 2,
+  "common": "Greater Scaup",
+  "reason": "1 bird, fills 55%",
+  "sha256": "2c2dd1417011357a91b3b1fc383b856cd6cd37e3b543181973dfd95715396ff3",
+  "variant": "variant-1"
+ },
  "aythya-valisineria": {
   "bundle_file": "illustrations/aythya-valisineria-2.png",
   "checked": 2,
@@ -134,6 +366,14 @@
   "reason": "1 bird, fills 47%",
   "sha256": "7af33205772d52c4cb06a265d54d9f9a8ae1eb17c05d19cca7c5ebc17636e989",
   "variant": "variant-2"
+ },
+ "baeolophus-bicolor": {
+  "bundle_file": "illustrations/baeolophus-bicolor.png",
+  "checked": 2,
+  "common": "Tufted Titmouse",
+  "reason": "1 bird, fills 38%",
+  "sha256": "b92bb2ad2c3c42c9a34afc54c41ceb1eb3124a0a6fc54e1eb4d8385394f07ced",
+  "variant": "variant-1"
  },
  "bartramia-longicauda": {
   "bundle_file": "illustrations/bartramia-longicauda.png",
@@ -151,6 +391,22 @@
   "sha256": "bd0511c2bfc49385f3e62cae3b6402f4628ce6f97232600161d5a4dd9e49b436",
   "variant": "variant-1"
  },
+ "bombycilla-garrulus": {
+  "bundle_file": "illustrations/bombycilla-garrulus-2.png",
+  "checked": 2,
+  "common": "Bohemian Waxwing",
+  "reason": "1 bird, fills 35%",
+  "sha256": "f4c7c99747f020463790f30c870362a3fd2c7c6e6973150ab7c80e1d673d9d49",
+  "variant": "variant-2"
+ },
+ "bonasa-umbellus": {
+  "bundle_file": "illustrations/bonasa-umbellus.png",
+  "checked": 2,
+  "common": "Ruffed Grouse",
+  "reason": "1 bird, fills 67%, scenery?",
+  "sha256": "149c556c73823f548c62976d2922784fefc9af721dd0fb327d9a851081e8f9cd",
+  "variant": "variant-1"
+ },
  "botaurus-lentiginosus": {
   "bundle_file": "illustrations/botaurus-lentiginosus.png",
   "checked": 2,
@@ -159,6 +415,30 @@
   "sha256": "8b20fe37d5ea2adfb3d1360bffe3f39dedfd24206dbd02a763f95c6a4eb523dd",
   "variant": "variant-1"
  },
+ "brachyramphus-brevirostris": {
+  "bundle_file": "illustrations/brachyramphus-brevirostris-2.png",
+  "checked": 2,
+  "common": "Kittlitz's Murrelet",
+  "reason": "1 bird, fills 38%",
+  "sha256": "02a928799f05348e9753c6ab926648bc2bcad96ae32ec813afa6598c492856a1",
+  "variant": "variant-2"
+ },
+ "brachyramphus-marmoratus": {
+  "bundle_file": "illustrations/brachyramphus-marmoratus-2.png",
+  "checked": 2,
+  "common": "Marbled Murrelet",
+  "reason": "1 bird, fills 38%",
+  "sha256": "290e63a4b33899a5363f3c63b00a6b61402e8743c3fd6e8043b6e410130772bb",
+  "variant": "variant-2"
+ },
+ "branta-bernicla": {
+  "bundle_file": "illustrations/branta-bernicla-2.png",
+  "checked": 2,
+  "common": "Brant",
+  "reason": "1 bird, fills 54%",
+  "sha256": "4e7f005a364be8e8701ad025a9692c49a3f96ee7eb9f1c2a290bcc3d5f35beb3",
+  "variant": "variant-2"
+ },
  "branta-canadensis": {
   "bundle_file": "illustrations/branta-canadensis.png",
   "checked": 2,
@@ -166,6 +446,22 @@
   "reason": "1 bird, fills 63%",
   "sha256": "8293be2b77c1714c4bc25d19d50042eca32f244b1a2cdf7ab92ab884c89354ca",
   "variant": "variant-1"
+ },
+ "branta-leucopsis": {
+  "bundle_file": "illustrations/branta-leucopsis.png",
+  "checked": 2,
+  "common": "Barnacle Goose",
+  "reason": "2 birds, fills 17%",
+  "sha256": "110a479a2aa966f1f71c86c7422809fe385dcb279ad14f4bcc66568dd560cbac",
+  "variant": "variant-1"
+ },
+ "bubo-scandiacus": {
+  "bundle_file": "illustrations/bubo-scandiacus-2.png",
+  "checked": 2,
+  "common": "Snowy Owl",
+  "reason": "1 bird, fills 49%",
+  "sha256": "577a67bb6710688a750a1599ec241f7ceab1a6c58f73490609dff0fb5cbdf321",
+  "variant": "variant-2"
  },
  "bubo-virginianus": {
   "bundle_file": "illustrations/bubo-virginianus.png",
@@ -183,6 +479,22 @@
   "sha256": "161c6b3a2f774fc82bc4f3ea2e13065b73421b71bb2d413998268cc37f43bd30",
   "variant": "variant-2"
  },
+ "bucephala-clangula": {
+  "bundle_file": "illustrations/bucephala-clangula.png",
+  "checked": 2,
+  "common": "Common Goldeneye",
+  "reason": "1 bird, fills 34%",
+  "sha256": "37e5eb87b8669225f0dbc7b886bba30c1a06bc6aa545339c19a0cc4fd1f44950",
+  "variant": "variant-1"
+ },
+ "bucephala-islandica": {
+  "bundle_file": "illustrations/bucephala-islandica.png",
+  "checked": 2,
+  "common": "Barrow's Goldeneye",
+  "reason": "1 bird, fills 45%",
+  "sha256": "7c67d1658768634c1f7ccd9722048df8985c6fd83723988f416349fac0df5043",
+  "variant": "variant-1"
+ },
  "buteo-jamaicensis": {
   "bundle_file": "illustrations/buteo-jamaicensis-3.png",
   "checked": 2,
@@ -190,6 +502,22 @@
   "reason": "1 bird, fills 53%",
   "sha256": "62ec38b711ab03ef26d08e5a9b67ec9342d5a2ade3c3730e408b47e411dc1d72",
   "variant": "variant-3"
+ },
+ "buteo-lagopus": {
+  "bundle_file": "illustrations/buteo-lagopus-2.png",
+  "checked": 2,
+  "common": "Rough-legged Hawk",
+  "reason": "1 bird, fills 49%",
+  "sha256": "0df14f1c8b718ad1ef8efa267885daaefc9174d78d2a5ce143dbb6ac903459fa",
+  "variant": "variant-2"
+ },
+ "buteo-lineatus": {
+  "bundle_file": "illustrations/buteo-lineatus-2.png",
+  "checked": 2,
+  "common": "Red-shouldered Hawk",
+  "reason": "1 bird, fills 46%",
+  "sha256": "dc24b7a468944689feed255688bc13677ad35c05c58e12350b5b39eddf443a19",
+  "variant": "variant-2"
  },
  "buteo-platypterus": {
   "bundle_file": "illustrations/buteo-platypterus-3.png",
@@ -237,6 +565,14 @@
   "reason": "skipped in choices.json",
   "variant": null
  },
+ "calcarius-pictus": {
+  "bundle_file": "illustrations/calcarius-pictus.png",
+  "checked": 2,
+  "common": "Smith's Longspur",
+  "reason": "1 bird, fills 50%",
+  "sha256": "566ef3f0a8679abeeec43a43c1b4367c1de091c8b7cb20bf8ca52ea7f2902a28",
+  "variant": "variant-1"
+ },
  "calidris-alba": {
   "bundle_file": "illustrations/calidris-alba-5.png",
   "checked": 2,
@@ -244,6 +580,30 @@
   "reason": "1 bird, fills 28%",
   "sha256": "c998dc5c2adedfd161bbb896f2c9cc4b3523d5b41d42a6040d276390f7bb8a02",
   "variant": "variant-5"
+ },
+ "calidris-alpina": {
+  "bundle_file": "illustrations/calidris-alpina-2.png",
+  "checked": 2,
+  "common": "Dunlin",
+  "reason": "1 bird, fills 27%",
+  "sha256": "b15d98c6442ff8a5b8782df612dd2c2dd1591f9e50024091cb3e7cbf5a3fa72d",
+  "variant": "variant-2"
+ },
+ "calidris-canutus": {
+  "bundle_file": "illustrations/calidris-canutus.png",
+  "checked": 2,
+  "common": "Red Knot",
+  "reason": "1 bird, fills 31%",
+  "sha256": "d3a567cb1070298c1352026374ff60049fbbfcb9cd107c20989ea015e034d4c7",
+  "variant": "variant-1"
+ },
+ "calidris-ferruginea": {
+  "bundle_file": "illustrations/calidris-ferruginea.png",
+  "checked": 2,
+  "common": "Curlew Sandpiper",
+  "reason": "1 bird, fills 26%",
+  "sha256": "aa4b6fc3d5509fe8fc24611537057a47f10b66d69c79a12825a2f21b213b8e2c",
+  "variant": "variant-1"
  },
  "calidris-fuscicollis": {
   "bundle_file": "illustrations/calidris-fuscicollis.png",
@@ -260,6 +620,14 @@
   "reason": "1 bird, fills 22%",
   "sha256": "56e372f548bc8c0a336249b20f27c18c2ca36a373f42573374115feacb42d580",
   "variant": "variant-2"
+ },
+ "calidris-maritima": {
+  "bundle_file": "illustrations/calidris-maritima-3.png",
+  "checked": 2,
+  "common": "Purple Sandpiper",
+  "reason": "1 bird, fills 35%",
+  "sha256": "7ced3f71f07e656d5824ece71f38e0497e1ae72ce5d8d0135e834d5adf1250d2",
+  "variant": "variant-3"
  },
  "calidris-melanotos": {
   "bundle_file": "illustrations/calidris-melanotos-2.png",
@@ -285,6 +653,70 @@
   "sha256": "e18160c3f983b1b882770d189c35aff0c3130f01241355dc0acb56f35a337447",
   "variant": "variant-2"
  },
+ "calidris-subruficollis": {
+  "bundle_file": "illustrations/calidris-subruficollis-2.png",
+  "checked": 2,
+  "common": "Buff-breasted Sandpiper",
+  "reason": "1 bird, fills 38%",
+  "sha256": "bc7442e778cf4f1b1294c2f61404a7e3f0f45189f8cd5498deec09fbb710aa47",
+  "variant": "variant-2"
+ },
+ "calidris-virgata": {
+  "bundle_file": "illustrations/calidris-virgata-2.png",
+  "checked": 2,
+  "common": "Surfbird",
+  "reason": "1 bird, fills 39%",
+  "sha256": "1a441aba9dcaf4f5ba8538973c0da4d17a605997aca0fcdea36fdd3dbd28eb16",
+  "variant": "variant-2"
+ },
+ "callipepla-californica": {
+  "bundle_file": "illustrations/callipepla-californica.png",
+  "checked": 2,
+  "common": "California Quail",
+  "reason": "2 birds, fills 16%",
+  "sha256": "81c02a84907dfff0c827c19a31a5c85fe68881a022894384ac27a08376c378d0",
+  "variant": "variant-1"
+ },
+ "calocitta-colliei": {
+  "bundle_file": "illustrations/calocitta-colliei.png",
+  "checked": 2,
+  "common": "Black-throated Magpie-Jay",
+  "reason": "1 bird, fills 35%",
+  "sha256": "ce3deda3a2fa3919404a86eee2a2529e34f87bda1ce52bd586c45335a2d6b54e",
+  "variant": "variant-1"
+ },
+ "calypte-anna": {
+  "bundle_file": "illustrations/calypte-anna-2.png",
+  "checked": 2,
+  "common": "Anna's Hummingbird",
+  "reason": "1 bird, fills 35%",
+  "sha256": "a33c415c26d92207559e1c77b688896db8f2ba8e077167c56ff971b9d3bdb353",
+  "variant": "variant-2"
+ },
+ "campephilus-principalis": {
+  "bundle_file": "illustrations/campephilus-principalis.png",
+  "checked": 2,
+  "common": "",
+  "reason": "1 bird, fills 35%",
+  "sha256": "8f8801ddac4d46d3b4d4c9145e0185dad68ce871dc18d4034f1a7d349a3ee697",
+  "variant": "variant-1"
+ },
+ "camptorhynchus-labradorius": {
+  "bundle_file": "illustrations/camptorhynchus-labradorius-2.png",
+  "checked": 2,
+  "common": "",
+  "reason": "1 bird, fills 32%",
+  "sha256": "bb6aefe32a894e28e0bf2b7f35b247b3f260794e667d9c6991cce8d101604026",
+  "variant": "variant-2"
+ },
+ "canachites-canadensis": {
+  "bundle_file": "illustrations/canachites-canadensis.png",
+  "checked": 2,
+  "common": "Spruce Grouse",
+  "reason": "1 bird, fills 53%",
+  "sha256": "966c688f71212587b31623fa71ec9ce4bd430b2ce10f45b7e3d335b4c797ae28",
+  "variant": "variant-1"
+ },
  "caracara-plancus": {
   "bundle_file": "illustrations/caracara-plancus-3.png",
   "checked": 2,
@@ -292,6 +724,14 @@
   "reason": "1 bird, fills 61%",
   "sha256": "4ad2971cf21acd04726647d9aaae2a8393f12612bbc807504f539c0c0fe9ce95",
   "variant": "variant-3"
+ },
+ "cardellina-canadensis": {
+  "bundle_file": "illustrations/cardellina-canadensis-2.png",
+  "checked": 2,
+  "common": "Canada Warbler",
+  "reason": "1 bird, fills 38%",
+  "sha256": "2d737ea51c4118196b8b7b9cf8fddcccce311a59e8c5637017dcd442213fdc9b",
+  "variant": "variant-2"
  },
  "cardellina-pusilla": {
   "bundle_file": "illustrations/cardellina-pusilla.png",
@@ -317,6 +757,14 @@
   "sha256": "9556bc78744cf6a52cc14c6f930ef875aa5f383f9c4cf4818d72296346676487",
   "variant": "variant-3"
  },
+ "catharus-fuscescens": {
+  "bundle_file": "illustrations/catharus-fuscescens.png",
+  "checked": 2,
+  "common": "Veery",
+  "reason": "1 bird, fills 26%",
+  "sha256": "0b9d05f65446be103449d23925565d18e024171391f8ea301f98a10c88e7a83f",
+  "variant": "variant-1"
+ },
  "catharus-guttatus": {
   "bundle_file": "illustrations/catharus-guttatus-5.png",
   "checked": 2,
@@ -324,6 +772,38 @@
   "reason": "1 bird, fills 26%",
   "sha256": "b970d96ba3e7d214e201088341479a3bf8e41d6b679de6288706a60bc435d2ed",
   "variant": "variant-5"
+ },
+ "centrocercus-urophasianus": {
+  "bundle_file": "illustrations/centrocercus-urophasianus.png",
+  "checked": 2,
+  "common": "Greater Sage-Grouse",
+  "reason": "1 bird, fills 43%",
+  "sha256": "d7c4b54ce10fcfeb7d244f4526b835eb414c8b6a2400bc8543f80a468f73e5b3",
+  "variant": "variant-1"
+ },
+ "centronyx-henslowii": {
+  "bundle_file": "illustrations/centronyx-henslowii.png",
+  "checked": 2,
+  "common": "",
+  "reason": "2 birds, fills 24%",
+  "sha256": "15d78a30aee9691410915fcce51af839d00daead36c81df02514fe7788cf14a6",
+  "variant": "variant-1"
+ },
+ "cepphus-grylle": {
+  "bundle_file": "illustrations/cepphus-grylle-2.png",
+  "checked": 2,
+  "common": "Black Guillemot",
+  "reason": "1 bird, fills 37%",
+  "sha256": "038c756ab478ebaa611f8bc7b45e5bfefcc9d58fbe4cae8b0f7ccc96315e0188",
+  "variant": "variant-2"
+ },
+ "cerorhinca-monocerata": {
+  "bundle_file": "illustrations/cerorhinca-monocerata-2.png",
+  "checked": 2,
+  "common": "Rhinoceros Auklet",
+  "reason": "1 bird, fills 44%",
+  "sha256": "e53b4605f8628d9e672242d8c056388b6c999caac2a2140cc1dcd92c598af1df",
+  "variant": "variant-2"
  },
  "certhia-americana": {
   "bundle_file": "illustrations/certhia-americana-2.png",
@@ -341,6 +821,22 @@
   "sha256": "2db08278bc30191a17533f2978f41ce806a9e6455fbe6bf03e2b068d5f686fb1",
   "variant": "variant-2"
  },
+ "charadrius-melodus": {
+  "bundle_file": "illustrations/charadrius-melodus-3.png",
+  "checked": 2,
+  "common": "Piping Plover",
+  "reason": "1 bird, fills 34%",
+  "sha256": "ce198ea2112cd3273503bf9d5d28b5dc796206843a272edbb5c13a0cbc501827",
+  "variant": "variant-3"
+ },
+ "charadrius-montanus": {
+  "bundle_file": "illustrations/charadrius-montanus.png",
+  "checked": 2,
+  "common": "Mountain Plover",
+  "reason": "1 bird, fills 35%",
+  "sha256": "92932892afc562fd23e773dc33d5ebf7fc30c0947e106e6655eb00cd95e6168e",
+  "variant": "variant-1"
+ },
  "charadrius-semipalmatus": {
   "bundle_file": "illustrations/charadrius-semipalmatus-2.png",
   "checked": 2,
@@ -356,6 +852,14 @@
   "reason": "1 bird, fills 49%",
   "sha256": "89dcb2a665d6e854da11b1acea865f22f11cc5774c7ba57d9a341bd65427eba4",
   "variant": "variant-3"
+ },
+ "charadrius-wilsonia": {
+  "bundle_file": "illustrations/charadrius-wilsonia.png",
+  "checked": 2,
+  "common": "Wilson's Plover",
+  "reason": "1 bird, fills 46%",
+  "sha256": "bdc5e3718fe721c9668f868bd42f0832513af58905622d549c13b3293d13eafa",
+  "variant": "variant-1"
  },
  "chlidonias-niger": {
   "bundle_file": "illustrations/chlidonias-niger-2.png",
@@ -397,6 +901,14 @@
   "sha256": "8ae672620cefcf4533aefa9d3d4a0f3e5178e62b3d8c32cf100de977db69bfd6",
   "variant": "variant-4"
  },
+ "circus-cyaneus": {
+  "bundle_file": "illustrations/circus-cyaneus.png",
+  "checked": 2,
+  "common": "Hen Harrier",
+  "reason": "1 bird, fills 49%",
+  "sha256": "27418552e689b2a2b27d4462bf6a3410727007d294ad0fcbffd5b692b7dbe589",
+  "variant": "variant-1"
+ },
  "cistothorus-palustris": {
   "bundle_file": "illustrations/cistothorus-palustris-4.png",
   "checked": 2,
@@ -405,6 +917,54 @@
   "sha256": "dc7710fc23a1e5964141a3f8ef6d499cbc957bcbe3d00c59e5067b98d087fa53",
   "variant": "variant-4"
  },
+ "cistothorus-stellaris": {
+  "bundle_file": "illustrations/cistothorus-stellaris.png",
+  "checked": 2,
+  "common": "Sedge Wren",
+  "reason": "1 bird, fills 41%",
+  "sha256": "84e9828bae8b1f9f636535b885cf8b03b12e409b39e28390f5e4f1ded18bb183",
+  "variant": "variant-1"
+ },
+ "clangula-hyemalis": {
+  "bundle_file": "illustrations/clangula-hyemalis-4.png",
+  "checked": 2,
+  "common": "Long-tailed Duck",
+  "reason": "1 bird, fills 57%",
+  "sha256": "946dfd41644e64acd13bc1ec3462b316c1d6b4a5caa3f3609a790f5954c7c8b1",
+  "variant": "variant-4"
+ },
+ "coccothraustes-vespertinus": {
+  "bundle_file": "illustrations/coccothraustes-vespertinus-3.png",
+  "checked": 2,
+  "common": "Evening Grosbeak",
+  "reason": "1 bird, fills 35%",
+  "sha256": "534ec4ce36a7377ebb13f43ce05d422e21298232a93194f3ff24b15e386d8aed",
+  "variant": "variant-3"
+ },
+ "coccyzus-americanus": {
+  "bundle_file": "illustrations/coccyzus-americanus.png",
+  "checked": 2,
+  "common": "Yellow-billed Cuckoo",
+  "reason": "1 bird, fills 45%",
+  "sha256": "e9bb6f94792a36b0feda880d6067b9d76ea139df804a39154d0f8ab87db98574",
+  "variant": "variant-1"
+ },
+ "coccyzus-erythropthalmus": {
+  "bundle_file": "illustrations/coccyzus-erythropthalmus.png",
+  "checked": 2,
+  "common": "Black-billed Cuckoo",
+  "reason": "1 bird, fills 61%",
+  "sha256": "43eb07114773dc8664a16d941602b76063a3ea2593f2d297862ee451a4b1644c",
+  "variant": "variant-1"
+ },
+ "coccyzus-minor": {
+  "bundle_file": "illustrations/coccyzus-minor.png",
+  "checked": 2,
+  "common": "Mangrove Cuckoo",
+  "reason": "1 bird, fills 45%",
+  "sha256": "61e530d56158a494f8dcd2212254270b1395336df83a534ebfd6c90ecd08abdd",
+  "variant": "variant-1"
+ },
  "colaptes-auratus": {
   "bundle_file": "illustrations/colaptes-auratus-6.png",
   "checked": 2,
@@ -412,6 +972,30 @@
   "reason": "1 bird, fills 49%",
   "sha256": "763442c1ae9dd1792322b0c042c01548cf1224fa3fcfd609bbea9dc5d36dd759",
   "variant": "variant-6"
+ },
+ "colinus-cristatus": {
+  "bundle_file": "illustrations/colinus-cristatus-2.png",
+  "checked": 2,
+  "common": "Crested Bobwhite",
+  "reason": "1 bird, fills 40%",
+  "sha256": "f9b406a32ede0aa2eb68eec5958478dfc8e67748a30068b9b5f5186c21af2d98",
+  "variant": "variant-2"
+ },
+ "colinus-virginianus": {
+  "bundle_file": "illustrations/colinus-virginianus-2.png",
+  "checked": 2,
+  "common": "Northern Bobwhite",
+  "reason": "1 bird, fills 48%",
+  "sha256": "100a80ed4493db6f4214e711e160f4ff61bd053a039b791688446615623a25d9",
+  "variant": "variant-2"
+ },
+ "columbina-passerina": {
+  "bundle_file": "illustrations/columbina-passerina-2.png",
+  "checked": 2,
+  "common": "Common Ground Dove",
+  "reason": "1 bird, fills 55%",
+  "sha256": "faa8617fa831f0253b6ce25117bbedc3c324f68244106bb0b3f56f29642b051b",
+  "variant": "variant-2"
  },
  "contopus-cooperi": {
   "bundle_file": "illustrations/contopus-cooperi-2.png",
@@ -437,6 +1021,22 @@
   "sha256": "1e9dfff6de7a00896ffd08ba652c55424a7496e4558da68ea7a67339818cdd34",
   "variant": "variant-2"
  },
+ "conuropsis-carolinensis": {
+  "bundle_file": "illustrations/conuropsis-carolinensis.png",
+  "checked": 2,
+  "common": "",
+  "reason": "1 bird, fills 50%",
+  "sha256": "5fe75e9e9da747809dbbb7f704fe32d76c0a5054ee0fc8e0bb1bbaa9b415c4ca",
+  "variant": "variant-1"
+ },
+ "coragyps-atratus": {
+  "bundle_file": "illustrations/coragyps-atratus.png",
+  "checked": 2,
+  "common": "Black Vulture",
+  "reason": "1 bird, fills 57%",
+  "sha256": "a3f22412ac0a9efe8e83629a6b628fd5355a50aa253cca82910cb9b817ee1903",
+  "variant": "variant-1"
+ },
  "corthylio-calendula": {
   "bundle_file": "illustrations/corthylio-calendula-3.png",
   "checked": 2,
@@ -461,6 +1061,22 @@
   "sha256": "dc154b92a01fd4c637ec5dfcb09c560f6463036c4007b0f485b7aa1b733e8286",
   "variant": "variant-1"
  },
+ "corvus-ossifragus": {
+  "bundle_file": "illustrations/corvus-ossifragus.png",
+  "checked": 2,
+  "common": "Fish Crow",
+  "reason": "1 bird, fills 48%",
+  "sha256": "1f1baa7b8b524c47bf32dc1fe70b9467424cf038b3b8a9341abdefce4d89fdb5",
+  "variant": "variant-1"
+ },
+ "coturnicops-noveboracensis": {
+  "bundle_file": "illustrations/coturnicops-noveboracensis.png",
+  "checked": 2,
+  "common": "Yellow Rail",
+  "reason": "1 bird, fills 42%",
+  "sha256": "0bdb1fc98e3cd54392889e59ada57e27fc45a8e8637c366228b5ba3080b787bb",
+  "variant": "variant-1"
+ },
  "cyanocitta-cristata": {
   "bundle_file": "illustrations/cyanocitta-cristata.png",
   "checked": 2,
@@ -475,6 +1091,22 @@
   "common": "Steller's Jay",
   "reason": "1 bird, fills 42%",
   "sha256": "f4b668e13b1b287dac2dcb07f9a7592bf37bd2686982df84a12e1747c3c8791c",
+  "variant": "variant-1"
+ },
+ "cygnus-buccinator": {
+  "bundle_file": "illustrations/cygnus-buccinator-2.png",
+  "checked": 2,
+  "common": "Trumpeter Swan",
+  "reason": "1 bird, fills 54%",
+  "sha256": "65844a5201dd90250f24f8f80c330ce98fee588eb812b07b6249d3f647ff3c58",
+  "variant": "variant-2"
+ },
+ "cygnus-columbianus": {
+  "bundle_file": "illustrations/cygnus-columbianus.png",
+  "checked": 2,
+  "common": "Tundra Swan",
+  "reason": "1 bird, fills 46%",
+  "sha256": "baca1187dfe9d5f0222a8c4fe4a994ee81dbfdb0897b6b09fbbd3ced5da61413",
   "variant": "variant-1"
  },
  "dendragapus-obscurus": {
@@ -492,6 +1124,14 @@
   "sha256": "a580df7feb5682327cbd683eb61d57bee6ea1b28245bedbea687d388dbd85f4e",
   "variant": "variant-2"
  },
+ "dryobates-borealis": {
+  "bundle_file": "illustrations/dryobates-borealis.png",
+  "checked": 2,
+  "common": "",
+  "reason": "1 bird, fills 39%",
+  "sha256": "b26d18d6c171768084392b725ab09ead2ce379b527ab46c29a3050bebad818c9",
+  "variant": "variant-1"
+ },
  "dryobates-pubescens": {
   "bundle_file": "illustrations/dryobates-pubescens.png",
   "checked": 2,
@@ -499,6 +1139,22 @@
   "reason": "1 bird, fills 26%",
   "sha256": "fa711c4fbaff82e8409f16478d7eba4249325750255359b531e7f0c9b7d3b8db",
   "variant": "variant-1"
+ },
+ "dryobates-villosus": {
+  "bundle_file": "illustrations/dryobates-villosus-10.png",
+  "checked": 2,
+  "common": "Hairy Woodpecker",
+  "reason": "1 bird, fills 61%",
+  "sha256": "45e48d669d060f8dabd3aa076e61d496df9e17e8d37d3637a535cf0daf189596",
+  "variant": "variant-10"
+ },
+ "dryocopus-pileatus": {
+  "bundle_file": "illustrations/dryocopus-pileatus-2.png",
+  "checked": 2,
+  "common": "",
+  "reason": "1 bird, fills 52%",
+  "sha256": "6ded89b34026ab11e5e0d89b81618d2a0d29f72abc39af89bcff5c9888621b08",
+  "variant": "variant-2"
  },
  "dumetella-carolinensis": {
   "bundle_file": "illustrations/dumetella-carolinensis.png",
@@ -508,12 +1164,52 @@
   "sha256": "78056d551d014cacb74d161349c9d0957c084be96ccef82636f365111d0b23b6",
   "variant": "variant-1"
  },
+ "ectopistes-migratorius": {
+  "bundle_file": "illustrations/ectopistes-migratorius.png",
+  "checked": 2,
+  "common": "",
+  "reason": "1 bird, fills 24%",
+  "sha256": "74fdce781fa986dfeef6a5af15aa3b231f6020276d04517d0b8dab8b625b9582",
+  "variant": "variant-1"
+ },
+ "egretta-caerulea": {
+  "bundle_file": "illustrations/egretta-caerulea-2.png",
+  "checked": 2,
+  "common": "Little Blue Heron",
+  "reason": "1 bird, fills 45%",
+  "sha256": "049bac829d5eafa1806b59c8cf08322d633d38e63054ebf13331e4bb81d7d071",
+  "variant": "variant-2"
+ },
  "egretta-thula": {
   "bundle_file": "illustrations/egretta-thula.png",
   "checked": 2,
   "common": "Snowy Egret",
   "reason": "1 bird, fills 23%",
   "sha256": "5644e8add11511dba688ffcddeaeb17fe2c0052b7ef66f428f0d86e976800842",
+  "variant": "variant-1"
+ },
+ "egretta-tricolor": {
+  "bundle_file": "illustrations/egretta-tricolor-2.png",
+  "checked": 2,
+  "common": "Tricolored Heron",
+  "reason": "1 bird, fills 28%",
+  "sha256": "e2b34c51527732fbdc22e2ac0731eb29c4c952409481056768486151056fffef",
+  "variant": "variant-2"
+ },
+ "elanoides-forficatus": {
+  "bundle_file": "illustrations/elanoides-forficatus.png",
+  "checked": 2,
+  "common": "Swallow-tailed Kite",
+  "reason": "1 bird, fills 27%",
+  "sha256": "3610fd4e1de01eb8494f049ef7671fea00c1cc6f304ee118b354b82750d6d1c1",
+  "variant": "variant-1"
+ },
+ "elanus-leucurus": {
+  "bundle_file": "illustrations/elanus-leucurus.png",
+  "checked": 2,
+  "common": "White-tailed Kite",
+  "reason": "1 bird, fills 52%",
+  "sha256": "a613d7fc8d37d4b1d598682ca1f5a28fa495f223ec38416e2b24bc003d6b9bea",
   "variant": "variant-1"
  },
  "empidonax-minimus": {
@@ -529,6 +1225,14 @@
   "common": "Willow Flycatcher",
   "reason": "only group plates (3 birds, fills 17%)",
   "variant": null
+ },
+ "empidonax-virescens": {
+  "bundle_file": "illustrations/empidonax-virescens-3.png",
+  "checked": 2,
+  "common": "Acadian Flycatcher",
+  "reason": "1 bird, fills 43%",
+  "sha256": "a9cb718bad0c3bebda02c26d95b8a7f71546e6fbc2c651beea07ca6238705b43",
+  "variant": "variant-3"
  },
  "eremophila-alpestris": {
   "bundle_file": "illustrations/eremophila-alpestris.png",
@@ -546,6 +1250,22 @@
   "sha256": "eed486dd3c4cf0c069b5383033d17942315e5326a1de0b269eb63010afe32514",
   "variant": "variant-1"
  },
+ "eudocimus-ruber": {
+  "bundle_file": "illustrations/eudocimus-ruber.png",
+  "checked": 2,
+  "common": "",
+  "reason": "2 birds, fills 12%",
+  "sha256": "45a4968bc69c6578fafe8e1c9c074be0ade450371e4ff6f6cd58d913d63e3bba",
+  "variant": "variant-1"
+ },
+ "euphagus-carolinus": {
+  "bundle_file": "illustrations/euphagus-carolinus-2.png",
+  "checked": 2,
+  "common": "Rusty Blackbird",
+  "reason": "1 bird, fills 34%",
+  "sha256": "c19c3aabd675621e57a10b2ca4dbd6e51f00c903c3f7b9a045c2b5d83d4151d9",
+  "variant": "variant-2"
+ },
  "falco-columbarius": {
   "bundle_file": "illustrations/falco-columbarius.png",
   "checked": 2,
@@ -562,12 +1282,52 @@
   "sha256": "e88d24833f814380cf2bf4860e75649a8d91e36cfbdd1b34f317a9de9ce80722",
   "variant": "variant-1"
  },
+ "falco-rusticolus": {
+  "bundle_file": "illustrations/falco-rusticolus-2.png",
+  "checked": 2,
+  "common": "Gyrfalcon",
+  "reason": "2 birds, fills 31%",
+  "sha256": "fb3f17d4676b829ad82bec23bc088a502be27eb4a5dcd4d124e49a4d5085ea15",
+  "variant": "variant-2"
+ },
  "falco-sparverius": {
   "bundle_file": "illustrations/falco-sparverius.png",
   "checked": 2,
   "common": "American Kestrel",
   "reason": "1 bird, fills 47%",
   "sha256": "8ff7a80be542e0411b472c1ee3d0f2ee8d5f913698617053f3a455726f9e0fb7",
+  "variant": "variant-1"
+ },
+ "fratercula-arctica": {
+  "bundle_file": "illustrations/fratercula-arctica.png",
+  "checked": 2,
+  "common": "Atlantic Puffin",
+  "reason": "1 bird, fills 56%",
+  "sha256": "40c6bc03d5e8f6e7938d2944e70f3711af936620ef2d2de23c8260102a285500",
+  "variant": "variant-1"
+ },
+ "fratercula-cirrhata": {
+  "bundle_file": "illustrations/fratercula-cirrhata.png",
+  "checked": 2,
+  "common": "",
+  "reason": "1 bird, fills 52%",
+  "sha256": "d61ea5b497ed380acb7132148823d3537a4c5c78b494149b10eea483a23d297a",
+  "variant": "variant-1"
+ },
+ "fratercula-corniculata": {
+  "bundle_file": "illustrations/fratercula-corniculata-2.png",
+  "checked": 2,
+  "common": "",
+  "reason": "1 bird, fills 35%",
+  "sha256": "ef1f0a5a76f8ba467493dfbe904aea8f7ba7b78c44d6e302302fb0f59add140f",
+  "variant": "variant-2"
+ },
+ "fregata-magnificens": {
+  "bundle_file": "illustrations/fregata-magnificens.png",
+  "checked": 2,
+  "common": "Magnificent Frigatebird",
+  "reason": "1 bird, fills 35%",
+  "sha256": "85fd1a346f6ec19bc2feaa910312e945f0643bcda718a4bf94a1df1e29eda91e",
   "variant": "variant-1"
  },
  "fulica-americana": {
@@ -578,12 +1338,60 @@
   "sha256": "6686fb1c0b702791cd57ecaceae8e9c29fe3d378bc454c80fab69d7ba96feaa2",
   "variant": "variant-1"
  },
+ "fulmarus-glacialis": {
+  "bundle_file": "illustrations/fulmarus-glacialis.png",
+  "checked": 2,
+  "common": "Northern Fulmar",
+  "reason": "1 bird, fills 38%",
+  "sha256": "869db59372cdc495c69d56181a1105ea170a735163949ea4e6455a4dd69a4f28",
+  "variant": "variant-1"
+ },
+ "gallinago-gallinago": {
+  "bundle_file": "illustrations/gallinago-gallinago.png",
+  "checked": 2,
+  "common": "Common Snipe",
+  "reason": "1 bird, fills 37%",
+  "sha256": "b2e9cd1035d77b07e46673d989e32b8077d644e0b7f7d164de906e7fb71319ff",
+  "variant": "variant-1"
+ },
+ "gallinula-chloropus": {
+  "bundle_file": "illustrations/gallinula-chloropus.png",
+  "checked": 2,
+  "common": "Eurasian Moorhen",
+  "reason": "1 bird, fills 24%",
+  "sha256": "f90c2308a43a0220d0eb41f2472df274b4927cd24644e0380232d66507c89eaf",
+  "variant": "variant-1"
+ },
+ "gavia-arctica": {
+  "bundle_file": "illustrations/gavia-arctica.png",
+  "checked": 2,
+  "common": "Arctic Loon",
+  "reason": "1 bird, fills 43%",
+  "sha256": "a1f0dd674556fad925d8d0a6c317c3a89b2c5d021b001e37f08ce9eab4cc29e9",
+  "variant": "variant-1"
+ },
  "gavia-immer": {
   "bundle_file": "illustrations/gavia-immer.png",
   "checked": 2,
   "common": "Common Loon",
   "reason": "1 bird, fills 42%",
   "sha256": "2eafba27ca6f813ed1625f20ba627e3034a644a052c6c00c2d2dd7b022b72de3",
+  "variant": "variant-1"
+ },
+ "gavia-stellata": {
+  "bundle_file": "illustrations/gavia-stellata.png",
+  "checked": 2,
+  "common": "Red-throated Loon",
+  "reason": "1 bird, fills 53%",
+  "sha256": "9d11d9e8b0c982f4a0f0122c0527865f959e5915ee84927fe4aa9e51ec22ca4d",
+  "variant": "variant-1"
+ },
+ "gelochelidon-nilotica": {
+  "bundle_file": "illustrations/gelochelidon-nilotica.png",
+  "checked": 2,
+  "common": "Gull-billed Tern",
+  "reason": "1 bird, fills 31%",
+  "sha256": "71a85d037224175e0c96d3d6d9f7c95d62f7c5b1fe7407ed9329b6243ab6ee66",
   "variant": "variant-1"
  },
  "geothlypis-formosa": {
@@ -594,6 +1402,14 @@
   "sha256": "741b1efe7249ca93f6bd46d9792b2c62bc5c1bd51ffc20423e14e5c6f558d7bf",
   "variant": "variant-3"
  },
+ "geothlypis-philadelphia": {
+  "bundle_file": "illustrations/geothlypis-philadelphia.png",
+  "checked": 2,
+  "common": "Mourning Warbler",
+  "reason": "1 bird, fills 23%",
+  "sha256": "a14c9ebd73fb7c4504ead436294d4c5e16138ba981c5d319d8ebafffabf7d1e9",
+  "variant": "variant-1"
+ },
  "geothlypis-trichas": {
   "bundle_file": "illustrations/geothlypis-trichas-3.png",
   "checked": 2,
@@ -602,12 +1418,44 @@
   "sha256": "64f208ff58b4d32710a8d1b97a7e47d56d63b2072717c330e5986daf5564dccc",
   "variant": "variant-3"
  },
+ "geotrygon-chrysia": {
+  "bundle_file": "illustrations/geotrygon-chrysia.png",
+  "checked": 2,
+  "common": "Key West Quail-Dove",
+  "reason": "1 bird, fills 69%, scenery?",
+  "sha256": "012874266ba2967015ecbadd3bb2efda3756e79f06a9c175891d7f022ea0944a",
+  "variant": "variant-1"
+ },
  "glaucidium-gnoma": {
   "bundle_file": "illustrations/glaucidium-gnoma-3.png",
   "checked": 2,
   "common": "Northern Pygmy-Owl",
   "reason": "1 bird, fills 62%",
   "sha256": "85c5009278abfd30d8e873271ae0bb63fae2e9d42a09bddb36f49885fe09d5ec",
+  "variant": "variant-3"
+ },
+ "grus-americana": {
+  "bundle_file": "illustrations/grus-americana.png",
+  "checked": 2,
+  "common": "Whooping Crane",
+  "reason": "1 bird, fills 36%",
+  "sha256": "be8f9f02f17ea0c9031c98b43255ebfb05a540fa533543a4de83f9a026b49374",
+  "variant": "variant-1"
+ },
+ "gymnogyps-californianus": {
+  "bundle_file": "illustrations/gymnogyps-californianus.png",
+  "checked": 2,
+  "common": "",
+  "reason": "1 bird, fills 49%",
+  "sha256": "374e200f53ad877ef522cf305ae280a7d8d1c6a1e3cb3efd399c2f1cd6a7c2ac",
+  "variant": "variant-1"
+ },
+ "haematopus-palliatus": {
+  "bundle_file": "illustrations/haematopus-palliatus-3.png",
+  "checked": 2,
+  "common": "American Oystercatcher",
+  "reason": "1 bird, fills 31%",
+  "sha256": "5a242821d023595eae8d8a3ff4bd75bc2404386ab3518be0f843d1dab7be0aa1",
   "variant": "variant-3"
  },
  "haemorhous-mexicanus": {
@@ -618,6 +1466,14 @@
   "sha256": "3ccefc2d0bb892fe0012fa015a20a3c72fc605ddb8aeafd9c992163c3ce7016a",
   "variant": "variant-2"
  },
+ "haemorhous-purpureus": {
+  "bundle_file": "illustrations/haemorhous-purpureus-2.png",
+  "checked": 2,
+  "common": "Purple Finch",
+  "reason": "1 bird, fills 23%",
+  "sha256": "e4d82ec7392d738c9aa90eca2393bebef5c83bcd3c67146a0386ba3f55c9a27f",
+  "variant": "variant-2"
+ },
  "haliaeetus-leucocephalus": {
   "bundle_file": "illustrations/haliaeetus-leucocephalus.png",
   "checked": 2,
@@ -625,6 +1481,14 @@
   "reason": "1 bird, fills 52%",
   "sha256": "3590e6f877aa13b2daaeec6e9a5619cc73a93a70a6a0d5a861484f49bdb4e59d",
   "variant": "variant-1"
+ },
+ "helmitheros-vermivorum": {
+  "bundle_file": "illustrations/helmitheros-vermivorum-2.png",
+  "checked": 2,
+  "common": "Worm-eating Warbler",
+  "reason": "1 bird, fills 28%",
+  "sha256": "46159f6a62b0372a83667eab5fd1f24b18868707f2618ed266d648a6fb7a018d",
+  "variant": "variant-2"
  },
  "himantopus-mexicanus": {
   "bundle_file": "illustrations/himantopus-mexicanus.png",
@@ -642,6 +1506,46 @@
   "sha256": "23b5af01f61520cc19e8e4b44ed013620dbd07e628ef2968bcf5acc05f7eb39e",
   "variant": "variant-1"
  },
+ "histrionicus-histrionicus": {
+  "bundle_file": "illustrations/histrionicus-histrionicus-2.png",
+  "checked": 2,
+  "common": "Harlequin Duck",
+  "reason": "1 bird, fills 35%",
+  "sha256": "e5483f71ea812a5269c4a62c0068192f91c395d6b8652df38a3779f0569118b4",
+  "variant": "variant-2"
+ },
+ "hydrobates-furcatus": {
+  "bundle_file": "illustrations/hydrobates-furcatus-3.png",
+  "checked": 2,
+  "common": "",
+  "reason": "1 bird, fills 42%",
+  "sha256": "70ff50d73ff2b65d0f11e6d5b74369355a1a5b65b61578e350598e6b41aa3d6f",
+  "variant": "variant-3"
+ },
+ "hydrobates-leucorhous": {
+  "bundle_file": "illustrations/hydrobates-leucorhous.png",
+  "checked": 2,
+  "common": "Leach's Storm-Petrel",
+  "reason": "1 bird, fills 31%",
+  "sha256": "76a13f2bfa0b8e94ce0ac1c50d6935bce22a68e368fd7825fd1d613af7b6cb49",
+  "variant": "variant-1"
+ },
+ "hydrobates-microsoma": {
+  "bundle_file": "illustrations/hydrobates-microsoma.png",
+  "checked": 2,
+  "common": "",
+  "reason": "1 bird, fills 36%",
+  "sha256": "4bbff22c5b41585c1f7d529f2fae8fc916146164fc084d52deb9569f47d06a00",
+  "variant": "variant-1"
+ },
+ "hylocichla-mustelina": {
+  "bundle_file": "illustrations/hylocichla-mustelina-3.png",
+  "checked": 2,
+  "common": "Wood Thrush",
+  "reason": "1 bird, fills 29%",
+  "sha256": "e1ab0b4b38342bfcaaf4321f76d9c8ddc92eb208ebcae367c1e9160c807895c5",
+  "variant": "variant-3"
+ },
  "icteria-virens": {
   "bundle_file": "illustrations/icteria-virens-2.png",
   "checked": 2,
@@ -657,6 +1561,14 @@
   "reason": "1 bird, fills 33%",
   "sha256": "1a6b44e7e13bf3d1aeedf9798beeac774322d08168f58aaf30ffbda6e9b769a6",
   "variant": "variant-5"
+ },
+ "icterus-galbula": {
+  "bundle_file": "illustrations/icterus-galbula.png",
+  "checked": 2,
+  "common": "Baltimore Oriole",
+  "reason": "1 bird, fills 56%",
+  "sha256": "9ac9d1dddf7fcd0b78e9aa4e939c9ca00beed18ef4013acbdf2c25ec1dfb84d0",
+  "variant": "variant-1"
  },
  "icterus-spurius": {
   "bundle_file": "illustrations/icterus-spurius-2.png",
@@ -674,6 +1586,22 @@
   "sha256": "9af03553721ea3d3a5a9355982c7c43e272e444820c2eec3e7c2825e2953d761",
   "variant": "variant-1"
  },
+ "ixobrychus-exilis": {
+  "bundle_file": "illustrations/ixobrychus-exilis.png",
+  "checked": 2,
+  "common": "Least Bittern",
+  "reason": "1 bird, fills 60%",
+  "sha256": "48b3ed89f024fa3e0e09a6bbaa77ed0243f179e1d3fbd3443e76f0a5626b46f1",
+  "variant": "variant-1"
+ },
+ "ixoreus-naevius": {
+  "bundle_file": "illustrations/ixoreus-naevius-3.png",
+  "checked": 2,
+  "common": "Varied Thrush",
+  "reason": "1 bird, fills 49%",
+  "sha256": "e68547a6016ee634e3f090c7d954c4da4160e4578fd82581a31cf3dd38f1f1d6",
+  "variant": "variant-3"
+ },
  "junco-hyemalis": {
   "bundle_file": "illustrations/junco-hyemalis-5.png",
   "checked": 2,
@@ -681,6 +1609,38 @@
   "reason": "1 bird, fills 25%",
   "sha256": "363d54824e7e5362edbd94e91986a5ceffe99a4b748db254c2be04df6c93b0a4",
   "variant": "variant-5"
+ },
+ "lagopus-lagopus": {
+  "bundle_file": "illustrations/lagopus-lagopus.png",
+  "checked": 2,
+  "common": "Willow Ptarmigan",
+  "reason": "1 bird, fills 52%",
+  "sha256": "ac7c81c59455035380a6130d36313fe7aa3725c3f4c205e8b10c5ef998b2bec0",
+  "variant": "variant-1"
+ },
+ "lagopus-leucura": {
+  "bundle_file": "illustrations/lagopus-leucura.png",
+  "checked": 2,
+  "common": "White-tailed Ptarmigan",
+  "reason": "1 bird, fills 45%",
+  "sha256": "ad149495a3ae7815452e98b36ed40638fa392a120b20b4a863516b2b83f24104",
+  "variant": "variant-1"
+ },
+ "lagopus-muta": {
+  "bundle_file": "illustrations/lagopus-muta-2.png",
+  "checked": 2,
+  "common": "Rock Ptarmigan",
+  "reason": "1 bird, fills 53%",
+  "sha256": "246d8f10f4a1db1174b10df97e6277cee754924505a9a50474bc059657ebb247",
+  "variant": "variant-2"
+ },
+ "lanius-excubitor": {
+  "bundle_file": "illustrations/lanius-excubitor-2.png",
+  "checked": 2,
+  "common": "Great Gray Shrike",
+  "reason": "1 bird, fills 49%",
+  "sha256": "fa040f63867cb7ee3f4afc6061e962ef195aad1ecce2e189195e7ceafe4f55a1",
+  "variant": "variant-2"
  },
  "lanius-ludovicianus": {
   "bundle_file": "illustrations/lanius-ludovicianus.png",
@@ -706,11 +1666,35 @@
   "sha256": "f743e1b76bb370c1a6c754b9746c8ea4648e0d8e59692f93e45e30d31fb7434b",
   "variant": "variant-2"
  },
+ "larus-hyperboreus": {
+  "bundle_file": "illustrations/larus-hyperboreus-2.png",
+  "checked": 2,
+  "common": "Glaucous Gull",
+  "reason": "1 bird, fills 48%",
+  "sha256": "03ea8f39eae7f67c3c8c505071f3a192110a3b025a79b3051e69d6f78ed35d29",
+  "variant": "variant-2"
+ },
+ "larus-marinus": {
+  "bundle_file": "illustrations/larus-marinus.png",
+  "checked": 2,
+  "common": "Great Black-backed Gull",
+  "reason": "1 bird, fills 41%",
+  "sha256": "0a0aeb9c7efeed7e9430193317f9de4ff0daa3a9e77c161ac88313700445c317",
+  "variant": "variant-1"
+ },
  "larus-smithsonianus": {
   "bundle_file": "illustrations/larus-smithsonianus-2.png",
   "common": "American Herring Gull",
   "reason": "chosen in choices.json",
   "sha256": "75b8206318948090ba0ab10b9e0384d951c11f1005515d8bbef01d65a4d89534",
+  "variant": "variant-2"
+ },
+ "laterallus-jamaicensis": {
+  "bundle_file": "illustrations/laterallus-jamaicensis-2.png",
+  "checked": 2,
+  "common": "Black Rail",
+  "reason": "1 bird, fills 33%",
+  "sha256": "78da8d3e3199e605ad66bbdde7e991c9c13b26b65b16d7393ac7183d7deb66a9",
   "variant": "variant-2"
  },
  "leiothlypis-celata": {
@@ -721,6 +1705,14 @@
   "sha256": "5524e9340fecb5a96560d56d2da6ecbc85119b39a82aef513768a75ab0e8c760",
   "variant": "variant-1"
  },
+ "leiothlypis-peregrina": {
+  "bundle_file": "illustrations/leiothlypis-peregrina.png",
+  "checked": 2,
+  "common": "Tennessee Warbler",
+  "reason": "1 bird, fills 35%",
+  "sha256": "5cda87c19a01746feaaf1b4b2d5f9a9f4729df97ada6cea4c8f1824e74da140d",
+  "variant": "variant-1"
+ },
  "leiothlypis-ruficapilla": {
   "bundle_file": "illustrations/leiothlypis-ruficapilla.png",
   "checked": 2,
@@ -729,12 +1721,52 @@
   "sha256": "7b9e73258006b5a3b68167ef3af60ab85b6c16d8790425cbc5ae5d9892e414fb",
   "variant": "variant-1"
  },
+ "leucophaeus-atricilla": {
+  "bundle_file": "illustrations/leucophaeus-atricilla.png",
+  "checked": 2,
+  "common": "Laughing Gull",
+  "reason": "1 bird, fills 38%",
+  "sha256": "2db01228f9ff090135b61b28efcbc53cf714348a6fa10f03f44ab24b408c1a27",
+  "variant": "variant-1"
+ },
+ "leucosticte-tephrocotis": {
+  "bundle_file": "illustrations/leucosticte-tephrocotis-2.png",
+  "checked": 2,
+  "common": "Gray-crowned Rosy-Finch",
+  "reason": "1 bird, fills 25%",
+  "sha256": "c98fb3a95a3a1fc03fb25a650d02efcc03520a398b41e1a21680c78abaf05ab4",
+  "variant": "variant-2"
+ },
+ "limnodromus-griseus": {
+  "bundle_file": "illustrations/limnodromus-griseus.png",
+  "checked": 2,
+  "common": "Short-billed Dowitcher",
+  "reason": "1 bird, fills 24%",
+  "sha256": "bdc3475a3f4c098177eeafa2b493cdc2cc81822b7d177a76befb4f290a4ae565",
+  "variant": "variant-1"
+ },
+ "limnothlypis-swainsonii": {
+  "bundle_file": "illustrations/limnothlypis-swainsonii.png",
+  "checked": 2,
+  "common": "Swainson's Warbler",
+  "reason": "1 bird, fills 24%",
+  "sha256": "3315c8c8b5c3a5e1d1aed57641401c6048bf38d275ce124d737e728de91e54f2",
+  "variant": "variant-1"
+ },
  "limosa-fedoa": {
   "bundle_file": "illustrations/limosa-fedoa.png",
   "checked": 2,
   "common": "Marbled Godwit",
   "reason": "1 bird, fills 32%",
   "sha256": "7db36c931ec255238999470ad5bd119b1aa5a7099a9d755be2f3e4353ebb6a7a",
+  "variant": "variant-1"
+ },
+ "limosa-haemastica": {
+  "bundle_file": "illustrations/limosa-haemastica.png",
+  "checked": 2,
+  "common": "Hudsonian Godwit",
+  "reason": "1 bird, fills 39%",
+  "sha256": "81bb5104d467b38e9acec94e08027725be1871a3030ab7cdea9a44fa077d3996",
   "variant": "variant-1"
  },
  "lophodytes-cucullatus": {
@@ -752,6 +1784,14 @@
   "reason": "1 bird, fills 41%",
   "sha256": "6dfe519aff78f42aab0aec664c4ffb59de8d4da2e3eff2c7148c107c74f3cf63",
   "variant": "variant-2"
+ },
+ "loxia-leucoptera": {
+  "bundle_file": "illustrations/loxia-leucoptera.png",
+  "checked": 2,
+  "common": "White-winged Crossbill",
+  "reason": "1 bird, fills 32%",
+  "sha256": "b435d314a3f53fd4f9a3b88da3999f9ac14a9fc501190f7612ed14e8f48b540a",
+  "variant": "variant-1"
  },
  "mareca-americana": {
   "bundle_file": "illustrations/mareca-americana.png",
@@ -785,6 +1825,14 @@
   "sha256": "08cfed75703306acfa4270d30623185f32cc07cd2462ce9149d08c6445732bac",
   "variant": "variant-3"
  },
+ "melanerpes-carolinus": {
+  "bundle_file": "illustrations/melanerpes-carolinus-2.png",
+  "checked": 2,
+  "common": "Red-bellied Woodpecker",
+  "reason": "1 bird, fills 35%",
+  "sha256": "4f32cdb1b1bb667755610e2811eb17dad64db7978e9acf60480d04e4946de08e",
+  "variant": "variant-2"
+ },
  "melanerpes-erythrocephalus": {
   "bundle_file": "illustrations/melanerpes-erythrocephalus-5.png",
   "checked": 2,
@@ -800,6 +1848,22 @@
   "reason": "1 bird, fills 43%",
   "sha256": "badc61f1d808f4fc847a8752ff705207cb3b8afbccebec5a34d81ac9e2db12f8",
   "variant": "variant-3"
+ },
+ "melanitta-americana": {
+  "bundle_file": "illustrations/melanitta-americana.png",
+  "checked": 2,
+  "common": "Black Scoter",
+  "reason": "1 bird, fills 36%",
+  "sha256": "45c97506897dc66e50576ab6df423fb9bcb28bf39556b45db48665fbf9e2b88c",
+  "variant": "variant-1"
+ },
+ "melanitta-fusca": {
+  "bundle_file": "illustrations/melanitta-fusca-2.png",
+  "checked": 2,
+  "common": "Velvet Scoter",
+  "reason": "1 bird, fills 47%",
+  "sha256": "9bd471c6fe30890c3854be7166c7bd0f14800834fa6b5f3d871f7008d84e10dd",
+  "variant": "variant-2"
  },
  "melanitta-perspicillata": {
   "bundle_file": "illustrations/melanitta-perspicillata-2.png",
@@ -841,6 +1905,14 @@
   "sha256": "b5fd9e38ac6bc27f8c9f51ce7069b4865ac64f716d575c35443688ef078c8d09",
   "variant": "variant-2"
  },
+ "mergellus-albellus": {
+  "bundle_file": "illustrations/mergellus-albellus-2.png",
+  "checked": 2,
+  "common": "Smew",
+  "reason": "1 bird, fills 46%",
+  "sha256": "23f54412dc5ab8f417b9004be8cf2c5d48821cc0486a674d3999fdddd9b95a8c",
+  "variant": "variant-2"
+ },
  "mergus-merganser": {
   "bundle_file": "illustrations/mergus-merganser.png",
   "checked": 2,
@@ -880,6 +1952,14 @@
   "sha256": "fb88974c255461af134158e5eb1de377f161bc85e70753e11f7242c78a0f6e3d",
   "variant": "variant-1"
  },
+ "morus-bassanus": {
+  "bundle_file": "illustrations/morus-bassanus.png",
+  "checked": 2,
+  "common": "Northern Gannet",
+  "reason": "1 bird, fills 30%",
+  "sha256": "50d6711cd41120c70f7c4d4d95b1fe318f2554d80daf7877b9b761549423fc82",
+  "variant": "variant-1"
+ },
  "myadestes-townsendi": {
   "bundle_file": "illustrations/myadestes-townsendi-2.png",
   "checked": 2,
@@ -887,6 +1967,22 @@
   "reason": "1 bird, fills 31%",
   "sha256": "a6c41592137278d691dc1a2e2819bde4b6a4f59345fe866796ff92f1f8e7b767",
   "variant": "variant-2"
+ },
+ "mycteria-americana": {
+  "bundle_file": "illustrations/mycteria-americana.png",
+  "checked": 2,
+  "common": "Wood Stork",
+  "reason": "1 bird, fills 29%",
+  "sha256": "2e8cee3ff6b612b300ba1779072cd524c90a1692ebd496f4af1c40d9c52dff90",
+  "variant": "variant-1"
+ },
+ "myiarchus-crinitus": {
+  "bundle_file": "illustrations/myiarchus-crinitus-3.png",
+  "checked": 2,
+  "common": "Great Crested Flycatcher",
+  "reason": "1 bird, fills 46%",
+  "sha256": "1e8af0561819518dc4a19fc20d040c5ded12b9dc6bf3f32c72bb25106a950739",
+  "variant": "variant-3"
  },
  "nannopterum-auritum": {
   "bundle_file": "illustrations/nannopterum-auritum-2.png",
@@ -912,6 +2008,22 @@
   "sha256": "05238107be3b589b8824ead2e3beccfceb8a41dfcc9bc9b2f92f18a01c3e4ea3",
   "variant": "variant-1"
  },
+ "numenius-borealis": {
+  "bundle_file": "illustrations/numenius-borealis.png",
+  "checked": 2,
+  "common": "",
+  "reason": "1 bird, fills 54%",
+  "sha256": "8e321f7ade302eb8b00ad390ea17d99b00cb9409a1e4d90181daf8282a8820ed",
+  "variant": "variant-1"
+ },
+ "numenius-phaeopus": {
+  "bundle_file": "illustrations/numenius-phaeopus.png",
+  "checked": 2,
+  "common": "Whimbrel",
+  "reason": "1 bird, fills 17%",
+  "sha256": "d6cc50569209673b854e63cc3977d785d64e18ab2813d5c3447c57e25db4657d",
+  "variant": "variant-1"
+ },
  "nyctanassa-violacea": {
   "bundle_file": "illustrations/nyctanassa-violacea-2.png",
   "checked": 2,
@@ -927,6 +2039,38 @@
   "reason": "1 bird, fills 32%",
   "sha256": "fb63941e99f384d7d980920d36afe28d96e7ccfd4d7b4ff0a0dca6e6a75e20af",
   "variant": "variant-3"
+ },
+ "oceanites-oceanicus": {
+  "bundle_file": "illustrations/oceanites-oceanicus-2.png",
+  "checked": 2,
+  "common": "",
+  "reason": "1 bird, fills 34%",
+  "sha256": "1b21a9cc9adac1c8047ea32458b536f0e58949fd067eac7474540e42f4a9cff1",
+  "variant": "variant-2"
+ },
+ "onychoprion-fuscatus": {
+  "bundle_file": "illustrations/onychoprion-fuscatus.png",
+  "checked": 2,
+  "common": "Sooty Tern",
+  "reason": "1 bird, fills 31%",
+  "sha256": "1cf4954ab5ec005c119f2ded235151ea22196402d3eb0a032a36de51f82687ef",
+  "variant": "variant-1"
+ },
+ "oporornis-agilis": {
+  "bundle_file": "illustrations/oporornis-agilis.png",
+  "checked": 2,
+  "common": "Connecticut Warbler",
+  "reason": "1 bird, fills 36%",
+  "sha256": "ec8ee8f027bc400301eb7a6f13516ca2cd3596e65937d8d0bfd4ff797107b421",
+  "variant": "variant-1"
+ },
+ "oreortyx-pictus": {
+  "bundle_file": "illustrations/oreortyx-pictus-2.png",
+  "checked": 2,
+  "common": "Mountain Quail",
+  "reason": "1 bird, fills 39%",
+  "sha256": "ff445d235150a0f000b02e0b7210f1c2007cd4257df4786ed07bfad663ef11b6",
+  "variant": "variant-2"
  },
  "oreoscoptes-montanus": {
   "bundle_file": "illustrations/oreoscoptes-montanus.png",
@@ -944,12 +2088,36 @@
   "sha256": "11488f96bbb870163d4635befef263953dea16e1ade8da418391816ef8caa8fc",
   "variant": "variant-1"
  },
+ "pagophila-eburnea": {
+  "bundle_file": "illustrations/pagophila-eburnea-2.png",
+  "checked": 2,
+  "common": "",
+  "reason": "1 bird, fills 31%",
+  "sha256": "6c32999b6d6b850d8435bd5311781379aa47809f59c78f6857ea077951f4711e",
+  "variant": "variant-2"
+ },
  "pandion-haliaetus": {
   "bundle_file": "illustrations/pandion-haliaetus.png",
   "checked": 2,
   "common": "Osprey",
   "reason": "1 bird, fills 37%",
   "sha256": "47ccb171c996f46c904a1cef941cbc24fe9b8c12568fd13f9fd3dc652f004d79",
+  "variant": "variant-1"
+ },
+ "parabuteo-unicinctus": {
+  "bundle_file": "illustrations/parabuteo-unicinctus.png",
+  "checked": 2,
+  "common": "Harris's Hawk",
+  "reason": "1 bird, fills 28%",
+  "sha256": "3d16e71c90eb6edd4b0193d3fcd7ed9f43c52fb136e591a8b0891f8cdbf313b0",
+  "variant": "variant-1"
+ },
+ "parkesia-motacilla": {
+  "bundle_file": "illustrations/parkesia-motacilla.png",
+  "checked": 2,
+  "common": "Louisiana Waterthrush",
+  "reason": "1 bird, fills 25%",
+  "sha256": "6a0e87bbb945d5c36e8ea5b4a9c5588c4fdf0922e08a07367b0040f2bb0959ae",
   "variant": "variant-1"
  },
  "parkesia-noveboracensis": {
@@ -968,6 +2136,14 @@
   "sha256": "14c60b974998a67b69ef2ee4c8a2cf93f470f137beeda966019fa4f724435493",
   "variant": "variant-2"
  },
+ "passerella-iliaca": {
+  "bundle_file": "illustrations/passerella-iliaca.png",
+  "checked": 2,
+  "common": "Fox Sparrow",
+  "reason": "1 bird, fills 39%",
+  "sha256": "00ca80187642ca819143ca026012a6437994f8b3581904a1f857a5a31af53f7b",
+  "variant": "variant-1"
+ },
  "passerina-amoena": {
   "bundle_file": "illustrations/passerina-amoena-5.png",
   "checked": 2,
@@ -982,6 +2158,14 @@
   "common": "Blue Grosbeak",
   "reason": "1 bird, fills 35%",
   "sha256": "19b8de61a16b7b86fda429dda80663fd71b5bb8d580bc2b3eeccbdc080551629",
+  "variant": "variant-1"
+ },
+ "passerina-ciris": {
+  "bundle_file": "illustrations/passerina-ciris.png",
+  "checked": 2,
+  "common": "Painted Bunting",
+  "reason": "1 bird, fills 22%",
+  "sha256": "ab80dafad85278b7e66a13a1ba24ce9cafae7774b7538d2d1c8718929d0d6d11",
   "variant": "variant-1"
  },
  "passerina-cyanea": {
@@ -1000,12 +2184,28 @@
   "sha256": "2871a46bc936edc6ed634c3096ad230cb524917924e8c9a733ce8d5ab0d1b66c",
   "variant": "variant-1"
  },
+ "patagioenas-leucocephala": {
+  "bundle_file": "illustrations/patagioenas-leucocephala.png",
+  "checked": 2,
+  "common": "White-crowned Pigeon",
+  "reason": "1 bird, fills 55%",
+  "sha256": "dbcadd2347d0bab503088c41fa4b3ae1a798cc40ef05375f79decc1adcdc62d5",
+  "variant": "variant-1"
+ },
  "pelecanus-erythrorhynchos": {
   "bundle_file": "illustrations/pelecanus-erythrorhynchos.png",
   "checked": 2,
   "common": "American White Pelican",
   "reason": "1 bird, fills 42%",
   "sha256": "fb8311174aadb7653feb44e9ac8bff07397e67e270aad3c72a1ffabf2a5a3f83",
+  "variant": "variant-1"
+ },
+ "pelecanus-occidentalis": {
+  "bundle_file": "illustrations/pelecanus-occidentalis.png",
+  "checked": 2,
+  "common": "Brown Pelican",
+  "reason": "1 bird, fills 34%",
+  "sha256": "36fa8725b0535d4165d4b926e9310819c1f4b3472a918bab4a0b3021e7989a06",
   "variant": "variant-1"
  },
  "perisoreus-canadensis": {
@@ -1022,6 +2222,30 @@
   "common": "Cliff Swallow",
   "reason": "1 bird, fills 63%",
   "sha256": "ceff503f4b0c67ac27e10d9323fcbb2bde1e6ba35b2a50b98f97bc995735085b",
+  "variant": "variant-1"
+ },
+ "peucaea-aestivalis": {
+  "bundle_file": "illustrations/peucaea-aestivalis.png",
+  "checked": 2,
+  "common": "Bachman's Sparrow",
+  "reason": "1 bird, fills 30%",
+  "sha256": "f80928f314c985c8b48208d976e264e700414e4bffeb7fd5d23c46907c6b9062",
+  "variant": "variant-1"
+ },
+ "phaethon-lepturus": {
+  "bundle_file": "illustrations/phaethon-lepturus-3.png",
+  "checked": 2,
+  "common": "White-tailed Tropicbird",
+  "reason": "1 bird, fills 35%",
+  "sha256": "164fcb9dfa5f7243fdb8cb733a7814ab12305648be26f60368fc852c66381d7e",
+  "variant": "variant-3"
+ },
+ "phalacrocorax-carbo": {
+  "bundle_file": "illustrations/phalacrocorax-carbo.png",
+  "checked": 2,
+  "common": "Great Cormorant",
+  "reason": "1 bird, fills 57%",
+  "sha256": "4e475c92cf8cefd82834c51368c14a6687d2e557bc6f5695be1ae78dfc55174a",
   "variant": "variant-1"
  },
  "phalaropus-fulicarius": {
@@ -1062,11 +2286,35 @@
   "sha256": "72c40bc17c326051e1016b8254479877b85de007d370d6403936c4192c2ed2cb",
   "variant": "variant-1"
  },
+ "phoenicopterus-ruber": {
+  "bundle_file": "illustrations/phoenicopterus-ruber.png",
+  "checked": 2,
+  "common": "American Flamingo",
+  "reason": "1 bird, fills 28%",
+  "sha256": "6799489fcbf78647c998f10c9bfffcdee6a65c41018c52adca66167016ff289a",
+  "variant": "variant-1"
+ },
  "pica-hudsonia": {
   "bundle_file": "illustrations/pica-hudsonia.png",
   "common": "Black-billed Magpie",
   "reason": "chosen in choices.json",
   "sha256": "cc13c275e5b7a004d9e7416efa5b3d6f827c89124a625625b01d07917dbe9ba8",
+  "variant": "variant-1"
+ },
+ "pica-nuttalli": {
+  "bundle_file": "illustrations/pica-nuttalli.png",
+  "checked": 2,
+  "common": "Yellow-billed Magpie",
+  "reason": "1 bird, fills 42%",
+  "sha256": "f4b668e13b1b287dac2dcb07f9a7592bf37bd2686982df84a12e1747c3c8791c",
+  "variant": "variant-1"
+ },
+ "picoides-arcticus": {
+  "bundle_file": "illustrations/picoides-arcticus.png",
+  "checked": 2,
+  "common": "Black-backed Woodpecker",
+  "reason": "1 bird, fills 27%",
+  "sha256": "f40deb073ee8965585b64eec926fe4d53c3ef92a8a532c96443e7b6d9dfe48f5",
   "variant": "variant-1"
  },
  "picoides-dorsalis": {
@@ -1075,6 +2323,30 @@
   "reason": "chosen in choices.json",
   "sha256": "0576425533eecad6a0e9f5d4ecbd1ff133d1f0e33412e4776e5e9ad4a5552c87",
   "variant": "variant-2"
+ },
+ "pinguinus-impennis": {
+  "bundle_file": "illustrations/pinguinus-impennis-2.png",
+  "checked": 2,
+  "common": "",
+  "reason": "1 bird, fills 54%",
+  "sha256": "bb8026e5172ad92dedbcb6367813884bf1b6aaa9b0d297237cc3a2a5cf8aba33",
+  "variant": "variant-2"
+ },
+ "pinicola-enucleator": {
+  "bundle_file": "illustrations/pinicola-enucleator.png",
+  "checked": 2,
+  "common": "Pine Grosbeak",
+  "reason": "1 bird, fills 19%",
+  "sha256": "4d289fca7d7e151720d6f8178d0f12dae3f40a7391771e219ef87b0aa636d895",
+  "variant": "variant-1"
+ },
+ "pipilo-erythrophthalmus": {
+  "bundle_file": "illustrations/pipilo-erythrophthalmus.png",
+  "checked": 2,
+  "common": "Eastern Towhee",
+  "reason": "1 bird, fills 28%",
+  "sha256": "c8e614b2d7f0dd10bf5f6af1d12a1db351f2495a404a9b7e4dc932bd49671491",
+  "variant": "variant-1"
  },
  "pipilo-maculatus": {
   "bundle_file": "illustrations/pipilo-maculatus.png",
@@ -1100,6 +2372,38 @@
   "sha256": "fbc35e17e765be573dd3c242e4f602b2d7687b54aa48c59d933309817b0106a9",
   "variant": "variant-1"
  },
+ "piranga-rubra": {
+  "bundle_file": "illustrations/piranga-rubra-2.png",
+  "checked": 2,
+  "common": "Summer Tanager",
+  "reason": "1 bird, fills 34%",
+  "sha256": "d149ea1fec62949e4f698ca461067319857f76d5673da377a026e4136f69a01f",
+  "variant": "variant-2"
+ },
+ "platalea-ajaja": {
+  "bundle_file": "illustrations/platalea-ajaja.png",
+  "checked": 2,
+  "common": "Roseate Spoonbill",
+  "reason": "1 bird, fills 28%",
+  "sha256": "70a079fbbd84373514752d820455106775d2bda5213c4b7ddd004931eaa06b7a",
+  "variant": "variant-1"
+ },
+ "plectrophenax-nivalis": {
+  "bundle_file": "illustrations/plectrophenax-nivalis.png",
+  "checked": 2,
+  "common": "Snow Bunting",
+  "reason": "1 bird, fills 47%",
+  "sha256": "11368f46e4dcd1a93dae7c25070dd7c3e5406f92d406007613d962244ac0f7ff",
+  "variant": "variant-1"
+ },
+ "plegadis-falcinellus": {
+  "bundle_file": "illustrations/plegadis-falcinellus.png",
+  "checked": 2,
+  "common": "Glossy Ibis",
+  "reason": "1 bird, fills 25%",
+  "sha256": "b43f6e4b781b1890e78db1f58ed93acb32526e8e0db6b930699b2fa1a2d4c8be",
+  "variant": "variant-1"
+ },
  "pluvialis-dominica": {
   "bundle_file": "illustrations/pluvialis-dominica-3.png",
   "common": "American Golden-Plover",
@@ -1121,6 +2425,14 @@
   "reason": "chosen in choices.json",
   "sha256": "966ddb8858ede17c54346e820e8dab15b84e8b083a51d6bc992eaabc2a0e4fee",
   "variant": "variant-2"
+ },
+ "podiceps-cristatus": {
+  "bundle_file": "illustrations/podiceps-cristatus.png",
+  "checked": 2,
+  "common": "Great Crested Grebe",
+  "reason": "1 bird, fills 35%",
+  "sha256": "e02abbd0868cd330602a418db1001812271fc308ea941bcf37de78860e40b010",
+  "variant": "variant-1"
  },
  "podiceps-grisegena": {
   "bundle_file": "illustrations/podiceps-grisegena.png",
@@ -1154,6 +2466,22 @@
   "sha256": "444bb692bf6c5a490a7969a047e413a2080466d8b941722431a0a74b867b62df",
   "variant": "variant-3"
  },
+ "poecile-hudsonicus": {
+  "bundle_file": "illustrations/poecile-hudsonicus-3.png",
+  "checked": 2,
+  "common": "Boreal Chickadee",
+  "reason": "1 bird, fills 59%",
+  "sha256": "df91f8f3341f10b64be71b9e15960aa42846d666029d996daa2ffbff017442bc",
+  "variant": "variant-3"
+ },
+ "poecile-rufescens": {
+  "bundle_file": "illustrations/poecile-rufescens.png",
+  "checked": 2,
+  "common": "Chestnut-backed Chickadee",
+  "reason": "2 birds, fills 26%",
+  "sha256": "d57352ee163a0c11b1e241cc8364e6672f1c82d686307d637d6caef24e4b87d6",
+  "variant": "variant-1"
+ },
  "polioptila-caerulea": {
   "bundle_file": "illustrations/polioptila-caerulea-2.png",
   "checked": 2,
@@ -1162,12 +2490,28 @@
   "sha256": "1db96d9202e97d525709ffb91cccab1e638f76419d4069bfc66f3fb379ae7cb4",
   "variant": "variant-2"
  },
+ "polysticta-stelleri": {
+  "bundle_file": "illustrations/polysticta-stelleri.png",
+  "checked": 2,
+  "common": "",
+  "reason": "1 bird, fills 39%",
+  "sha256": "55780e44c24c93f928a0afd264627aac1f30581616b7a90ce426880f7e8ee7da",
+  "variant": "variant-1"
+ },
  "pooecetes-gramineus": {
   "bundle_file": "illustrations/pooecetes-gramineus.png",
   "checked": 2,
   "common": "Vesper Sparrow",
   "reason": "1 bird, fills 39%",
   "sha256": "0cd10baf031c74f74e6ff5917d03a897d8c10b68fc222387ce8195f3b368adcf",
+  "variant": "variant-1"
+ },
+ "porphyrio-martinica": {
+  "bundle_file": "illustrations/porphyrio-martinica.png",
+  "checked": 2,
+  "common": "",
+  "reason": "1 bird, fills 31%",
+  "sha256": "3a3dcad3e6e55e131f01f32da5ee79ec2a9e71bf416d4ebea3e26e305ce38df9",
   "variant": "variant-1"
  },
  "porzana-carolina": {
@@ -1178,6 +2522,22 @@
   "sha256": "cfac467196eb65cdd81db29644cb6d16ac35006dd609ec38243adaf10c5f394b",
   "variant": "variant-1"
  },
+ "progne-subis": {
+  "bundle_file": "illustrations/progne-subis-2.png",
+  "checked": 2,
+  "common": "Purple Martin",
+  "reason": "1 bird, fills 44%",
+  "sha256": "ffec8b5b0621ce20b65abed0f5d0325fb1191ba966f0d4bf06bfb22bad831484",
+  "variant": "variant-2"
+ },
+ "protonotaria-citrea": {
+  "bundle_file": "illustrations/protonotaria-citrea.png",
+  "checked": 2,
+  "common": "Prothonotary Warbler",
+  "reason": "1 bird, fills 19%",
+  "sha256": "9d01333fb3ae67666d6ab73953ab6789b168536645f66b7a391731ab6de7d0df",
+  "variant": "variant-1"
+ },
  "psaltriparus-minimus": {
   "bundle_file": "illustrations/psaltriparus-minimus.png",
   "checked": 2,
@@ -1186,12 +2546,52 @@
   "sha256": "d57352ee163a0c11b1e241cc8364e6672f1c82d686307d637d6caef24e4b87d6",
   "variant": "variant-1"
  },
+ "puffinus-lherminieri": {
+  "bundle_file": "illustrations/puffinus-lherminieri.png",
+  "checked": 2,
+  "common": "",
+  "reason": "1 bird, fills 30%",
+  "sha256": "87cef756a72fdbf55ab41c938af2124826d148d9839f4a1784c07d94a44f44f2",
+  "variant": "variant-1"
+ },
+ "puffinus-puffinus": {
+  "bundle_file": "illustrations/puffinus-puffinus.png",
+  "checked": 2,
+  "common": "Manx Shearwater",
+  "reason": "1 bird, fills 31%",
+  "sha256": "1d6c5df347fadd9f818634f7a7a47b52ea1013093ed64321f4db8cf2c016c79b",
+  "variant": "variant-1"
+ },
+ "quiscalus-major": {
+  "bundle_file": "illustrations/quiscalus-major.png",
+  "checked": 2,
+  "common": "Boat-tailed Grackle",
+  "reason": "1 bird, fills 45%",
+  "sha256": "814e55250eea0891d4461b6350a335099c0e880d9e1d25ea5cf6337dfdda2fe4",
+  "variant": "variant-1"
+ },
  "quiscalus-quiscula": {
   "bundle_file": "illustrations/quiscalus-quiscula.png",
   "checked": 2,
   "common": "Common Grackle",
   "reason": "1 bird, fills 55%",
   "sha256": "f0af61341a158933d2ae70afb341e05a01b8beca521f677d0d192ccadea0cbdf",
+  "variant": "variant-1"
+ },
+ "rallus-crepitans": {
+  "bundle_file": "illustrations/rallus-crepitans.png",
+  "checked": 2,
+  "common": "Clapper Rail",
+  "reason": "1 bird, fills 57%",
+  "sha256": "50d3445baa7d72f6e823bc26cfdb4b4c158406d0ddaef3a152c666c8b9f1d08f",
+  "variant": "variant-1"
+ },
+ "rallus-elegans": {
+  "bundle_file": "illustrations/rallus-elegans.png",
+  "checked": 2,
+  "common": "King Rail",
+  "reason": "1 bird, fills 77%, scenery?",
+  "sha256": "2a35969eb828cc6a123e917fe6ebff857776e2bd09eacd1aca71289507d567c1",
   "variant": "variant-1"
  },
  "rallus-limicola": {
@@ -1226,6 +2626,22 @@
   "sha256": "3e1ac7196fd65679d70e107447f96336e40768305a8d9007a44d8449c427d83d",
   "variant": "variant-2"
  },
+ "rissa-tridactyla": {
+  "bundle_file": "illustrations/rissa-tridactyla.png",
+  "checked": 2,
+  "common": "Black-legged Kittiwake",
+  "reason": "1 bird, fills 58%",
+  "sha256": "010a50288fa7a14ea9a3478ced0fefa754a8a6a8aabeb6d28fa8480dd53903cf",
+  "variant": "variant-1"
+ },
+ "rynchops-niger": {
+  "bundle_file": "illustrations/rynchops-niger.png",
+  "checked": 2,
+  "common": "Black Skimmer",
+  "reason": "1 bird, fills 25%",
+  "sha256": "b19788dff3bd5557a7cf1500ec07d723800d19f48c757fc81132795a35b086fe",
+  "variant": "variant-1"
+ },
  "salpinctes-obsoletus": {
   "bundle_file": "illustrations/salpinctes-obsoletus.png",
   "checked": 2,
@@ -1258,6 +2674,14 @@
   "sha256": "bfb8d33c2f23aae1bbc40ca0c252ed8c615abbad69d7b21da336bd86bd9ce44c",
   "variant": "variant-1"
  },
+ "scolopax-minor": {
+  "bundle_file": "illustrations/scolopax-minor-3.png",
+  "checked": 2,
+  "common": "American Woodcock",
+  "reason": "1 bird, fills 34%",
+  "sha256": "3900838d5255187f5f75926f492753f5fced7cdd15525a00be9f23b2487bc90c",
+  "variant": "variant-3"
+ },
  "seiurus-aurocapilla": {
   "bundle_file": "illustrations/seiurus-aurocapilla.png",
   "checked": 2,
@@ -1282,6 +2706,30 @@
   "sha256": "e3f5dfe31b81dadf6405f76eecb50a71e0a7051fedfd232655ea9ac94ccd886d",
   "variant": "variant-1"
  },
+ "setophaga-caerulescens": {
+  "bundle_file": "illustrations/setophaga-caerulescens-3.png",
+  "checked": 2,
+  "common": "Black-throated Blue Warbler",
+  "reason": "1 bird, fills 32%",
+  "sha256": "ba7a54459a5cf04cee3001a0a1c1bb899ac2ae7df33c450351fdb85c774b2dcf",
+  "variant": "variant-3"
+ },
+ "setophaga-castanea": {
+  "bundle_file": "illustrations/setophaga-castanea-2.png",
+  "checked": 2,
+  "common": "Bay-breasted Warbler",
+  "reason": "1 bird, fills 28%",
+  "sha256": "4343fe2fbc353cc48108714443e12e86477852978cf5d244d3ccba5a6d5bd859",
+  "variant": "variant-2"
+ },
+ "setophaga-cerulea": {
+  "bundle_file": "illustrations/setophaga-cerulea-2.png",
+  "checked": 2,
+  "common": "Cerulean Warbler",
+  "reason": "1 bird, fills 35%",
+  "sha256": "448343d2300ee9c5111485230ce693ca97c2b234a27e68a25845a3c63f7713ba",
+  "variant": "variant-2"
+ },
  "setophaga-citrina": {
   "bundle_file": "illustrations/setophaga-citrina-3.png",
   "checked": 2,
@@ -1298,12 +2746,52 @@
   "sha256": "df55b5aabaf9c0a73b4e16bc583ec2791ce1d64fd8a9d766ebf6e12af120b320",
   "variant": "variant-2"
  },
+ "setophaga-discolor": {
+  "bundle_file": "illustrations/setophaga-discolor-2.png",
+  "checked": 2,
+  "common": "Prairie Warbler",
+  "reason": "1 bird, fills 26%",
+  "sha256": "d3f1a458a3c9ad1d667154c4b70f359f57a285f02a5d44faf126ea5e7ac0c72b",
+  "variant": "variant-2"
+ },
+ "setophaga-dominica": {
+  "bundle_file": "illustrations/setophaga-dominica.png",
+  "checked": 2,
+  "common": "Yellow-throated Warbler",
+  "reason": "1 bird, fills 31%",
+  "sha256": "d14f0fa62621329f3af13bd0dc403a785a971e07fa03f2e77d59bace82ba6eb4",
+  "variant": "variant-1"
+ },
  "setophaga-fusca": {
   "bundle_file": "illustrations/setophaga-fusca.png",
   "checked": 2,
   "common": "Blackburnian Warbler",
   "reason": "1 bird, fills 36%",
   "sha256": "a45bbd572d967b38ee66dc46ad9e99e8aa5746437fa6e20b065259caa04ab6b0",
+  "variant": "variant-1"
+ },
+ "setophaga-magnolia": {
+  "bundle_file": "illustrations/setophaga-magnolia.png",
+  "checked": 2,
+  "common": "Magnolia Warbler",
+  "reason": "1 bird, fills 40%",
+  "sha256": "f7f5b32834410da6c30c7ddc8168ab3394c0ab29a0abae330915ed4a321ca522",
+  "variant": "variant-1"
+ },
+ "setophaga-nigrescens": {
+  "bundle_file": "illustrations/setophaga-nigrescens.png",
+  "checked": 2,
+  "common": "Black-throated Gray Warbler",
+  "reason": "1 bird, fills 31%",
+  "sha256": "c6a5e686254e5979a6b2a3b17722502e7fbdc7f161c2d4aa5f560b55776af001",
+  "variant": "variant-1"
+ },
+ "setophaga-occidentalis": {
+  "bundle_file": "illustrations/setophaga-occidentalis.png",
+  "checked": 2,
+  "common": "Hermit Warbler",
+  "reason": "1 bird, fills 31%",
+  "sha256": "c6a5e686254e5979a6b2a3b17722502e7fbdc7f161c2d4aa5f560b55776af001",
   "variant": "variant-1"
  },
  "setophaga-palmarum": {
@@ -1322,12 +2810,44 @@
   "sha256": "50316f8be25ffe4c9e939131704c83d418730f7f46ff1f5b883329607c4e49c8",
   "variant": "variant-2"
  },
+ "setophaga-petechia": {
+  "bundle_file": "illustrations/setophaga-petechia-2.png",
+  "checked": 2,
+  "common": "Yellow Warbler",
+  "reason": "1 bird, fills 24%",
+  "sha256": "68d198cdfd07f4ee46794ae843768066797ce382c7184ed82c386ee774e7a8dc",
+  "variant": "variant-2"
+ },
+ "setophaga-pinus": {
+  "bundle_file": "illustrations/setophaga-pinus.png",
+  "checked": 2,
+  "common": "Pine Warbler",
+  "reason": "1 bird, fills 25%",
+  "sha256": "85d7c379115737988f2a9125efd2ba3226afe67c44bc751314dd8a5e9a8ed89d",
+  "variant": "variant-1"
+ },
  "setophaga-ruticilla": {
   "bundle_file": "illustrations/setophaga-ruticilla-2.png",
   "checked": 2,
   "common": "American Redstart",
   "reason": "1 bird, fills 32%",
   "sha256": "52c38c01a51efe499566efde2adcfa4ca6b75a7cb573d5dbf37a4b6541659194",
+  "variant": "variant-2"
+ },
+ "setophaga-striata": {
+  "bundle_file": "illustrations/setophaga-striata.png",
+  "checked": 2,
+  "common": "Blackpoll Warbler",
+  "reason": "2 birds, fills 28%",
+  "sha256": "b313d3700295ea64cc20f663d9c2bc107fc9bbe259761b0501056b2ffe7f8337",
+  "variant": "variant-1"
+ },
+ "setophaga-tigrina": {
+  "bundle_file": "illustrations/setophaga-tigrina-2.png",
+  "checked": 2,
+  "common": "Cape May Warbler",
+  "reason": "2 birds, fills 24%",
+  "sha256": "9fc083a914f79dd21663ecba1e09cfdd7bda529b20fdaf3c3e2d86387d4e9983",
   "variant": "variant-2"
  },
  "setophaga-townsendi": {
@@ -1386,12 +2906,36 @@
   "sha256": "d704eaff406bfdba08c3b1baa0ac67d14b1a0e77199d510b5c43bf1843ddc82b",
   "variant": "variant-2"
  },
+ "sitta-pusilla": {
+  "bundle_file": "illustrations/sitta-pusilla.png",
+  "checked": 2,
+  "common": "Brown-headed Nuthatch",
+  "reason": "1 bird, fills 18%",
+  "sha256": "571e457d1bff83679a81580c030a3c3aa7d7c86f988a53290cf042dea13170e0",
+  "variant": "variant-1"
+ },
  "sitta-pygmaea": {
   "bundle_file": "illustrations/sitta-pygmaea-2.png",
   "checked": 2,
   "common": "Pygmy Nuthatch",
   "reason": "1 bird, fills 31%",
   "sha256": "20ff8157319224261dce31382e35e1463df3feabdf375155c99de43b169f8391",
+  "variant": "variant-2"
+ },
+ "somateria-mollissima": {
+  "bundle_file": "illustrations/somateria-mollissima.png",
+  "checked": 2,
+  "common": "Common Eider",
+  "reason": "1 bird, fills 76%, scenery?",
+  "sha256": "7adc50f7c3bff3aa5ae93c10a12c1b8c86a54a9889744e85c8ae538a8401503a",
+  "variant": "variant-1"
+ },
+ "somateria-spectabilis": {
+  "bundle_file": "illustrations/somateria-spectabilis-2.png",
+  "checked": 2,
+  "common": "King Eider",
+  "reason": "1 bird, fills 42%",
+  "sha256": "aef0b85d361a3c978575ec0da67f8c327e72349aa7070bb4ef5c9438b388caa1",
   "variant": "variant-2"
  },
  "spatula-clypeata": {
@@ -1408,6 +2952,30 @@
   "common": "Blue-winged Teal",
   "reason": "1 bird, fills 42%",
   "sha256": "ea3fa3955abf33fc023c44c14396495dee035a338f4d6bc8faf35186beda5782",
+  "variant": "variant-1"
+ },
+ "sphyrapicus-ruber": {
+  "bundle_file": "illustrations/sphyrapicus-ruber-2.png",
+  "checked": 2,
+  "common": "Red-breasted Sapsucker",
+  "reason": "1 bird, fills 37%",
+  "sha256": "61698bf3636fe48b5b482e49d7fe015b2df1332f150b8c04913d7762b5634d4a",
+  "variant": "variant-2"
+ },
+ "sphyrapicus-varius": {
+  "bundle_file": "illustrations/sphyrapicus-varius.png",
+  "checked": 2,
+  "common": "Yellow-bellied Sapsucker",
+  "reason": "1 bird, fills 26%",
+  "sha256": "437c8c29c740d3f34b25d1db99109560cdc737e43d3fa9684de45336cf3f9f99",
+  "variant": "variant-1"
+ },
+ "spinus-magellanicus": {
+  "bundle_file": "illustrations/spinus-magellanicus.png",
+  "checked": 2,
+  "common": "Hooded Siskin",
+  "reason": "1 bird, fills 47%",
+  "sha256": "da733943a1b99a579da3f198ae494b4e10e341c459d7a528dda0cca844843173",
   "variant": "variant-1"
  },
  "spinus-pinus": {
@@ -1474,12 +3042,36 @@
   "sha256": "6a8b5d84ba0c113568c6c32d8232a5bed422059a7f29116aafabc1c9861f44b1",
   "variant": "variant-1"
  },
+ "starnoenas-cyanocephala": {
+  "bundle_file": "illustrations/starnoenas-cyanocephala.png",
+  "checked": 2,
+  "common": "",
+  "reason": "1 bird, fills 43%",
+  "sha256": "b78ee913490b9319b90337eedbcb074d10ec83b3b71ca822ddd04c63130f85f8",
+  "variant": "variant-1"
+ },
+ "stercorarius-longicaudus": {
+  "bundle_file": "illustrations/stercorarius-longicaudus-2.png",
+  "checked": 2,
+  "common": "Long-tailed Jaeger",
+  "reason": "1 bird, fills 24%",
+  "sha256": "cd807256ec61d1e2ebb37a18078aae76662c09d88170b3dd1ad9d15275c3ebe3",
+  "variant": "variant-2"
+ },
  "stercorarius-parasiticus": {
   "bundle_file": "illustrations/stercorarius-parasiticus-2.png",
   "common": "Parasitic Jaeger",
   "reason": "chosen in choices.json",
   "sha256": "e6475de3497289ee9fe348d919f5dbdabd9eb409f866161db7a60731e2cb6adc",
   "variant": "variant-2"
+ },
+ "stercorarius-pomarinus": {
+  "bundle_file": "illustrations/stercorarius-pomarinus.png",
+  "checked": 2,
+  "common": "Pomarine Jaeger",
+  "reason": "1 bird, fills 34%",
+  "sha256": "fab6a57974b0024ed75400cf6da0eaad4123db7e8574ce0ef62f60df9cdec6cf",
+  "variant": "variant-1"
  },
  "sterna-forsteri": {
   "bundle_file": "illustrations/sterna-forsteri-2.png",
@@ -1505,6 +3097,70 @@
   "sha256": "ebee807a3382a8958ab507869cfe8095e9e79e0a4afab721c678b3397589aa90",
   "variant": "variant-1"
  },
+ "sterna-trudeaui": {
+  "bundle_file": "illustrations/sterna-trudeaui-2.png",
+  "checked": 2,
+  "common": "Snowy-crowned Tern",
+  "reason": "1 bird, fills 25%",
+  "sha256": "25781fcc1f58e206e35118ded6c4212d0a79b0884da9357279bb39dabb3a5d32",
+  "variant": "variant-2"
+ },
+ "sternula-antillarum": {
+  "bundle_file": "illustrations/sternula-antillarum-2.png",
+  "checked": 2,
+  "common": "Least Tern",
+  "reason": "1 bird, fills 28%",
+  "sha256": "059df9f9266aeff58d10321711b75e144ec83802685742f699fe542a7ab6a618",
+  "variant": "variant-2"
+ },
+ "strix-nebulosa": {
+  "bundle_file": "illustrations/strix-nebulosa.png",
+  "checked": 2,
+  "common": "Great Gray Owl",
+  "reason": "1 bird, fills 48%",
+  "sha256": "9f85a5b6528d1d82d27f9c6dec3cdc1239a1952502e26e5c63e73548c7555c3e",
+  "variant": "variant-1"
+ },
+ "strix-varia": {
+  "bundle_file": "illustrations/strix-varia.png",
+  "checked": 2,
+  "common": "Barred Owl",
+  "reason": "1 bird, fills 47%",
+  "sha256": "416a30b11b62452a935609419d80a0085e504f57f01daf0b9a7ddc5b8344c021",
+  "variant": "variant-1"
+ },
+ "sturnella-magna": {
+  "bundle_file": "illustrations/sturnella-magna-3.png",
+  "checked": 2,
+  "common": "Eastern Meadowlark",
+  "reason": "1 bird, fills 47%",
+  "sha256": "daf20d496910df8e1d6521696040819ba300c79033ee6a154965712996dec6cf",
+  "variant": "variant-3"
+ },
+ "sula-leucogaster": {
+  "bundle_file": "illustrations/sula-leucogaster.png",
+  "checked": 2,
+  "common": "Brown Booby",
+  "reason": "1 bird, fills 26%",
+  "sha256": "6bc482933812930382ea6a3122bc8118fabe60eafdb6468b5f750e7afa91dce9",
+  "variant": "variant-1"
+ },
+ "surnia-ulula": {
+  "bundle_file": "illustrations/surnia-ulula.png",
+  "checked": 2,
+  "common": "Northern Hawk Owl",
+  "reason": "1 bird, fills 36%",
+  "sha256": "797d2397176d0b8410695429d52a1a27ce3963db77e1506d8c72580a1ce94b05",
+  "variant": "variant-1"
+ },
+ "synthliboramphus-antiquus": {
+  "bundle_file": "illustrations/synthliboramphus-antiquus-2.png",
+  "checked": 2,
+  "common": "Ancient Murrelet",
+  "reason": "1 bird, fills 38%",
+  "sha256": "02a928799f05348e9753c6ab926648bc2bcad96ae32ec813afa6598c492856a1",
+  "variant": "variant-2"
+ },
  "tachycineta-bicolor": {
   "bundle_file": "illustrations/tachycineta-bicolor-2.png",
   "checked": 2,
@@ -1520,6 +3176,38 @@
   "reason": "1 bird, fills 32%",
   "sha256": "683f34242af1070478bedf357307a405b42ae4c2a624441e0bde8f47935723cf",
   "variant": "variant-2"
+ },
+ "thalasseus-maximus": {
+  "bundle_file": "illustrations/thalasseus-maximus.png",
+  "checked": 2,
+  "common": "Royal Tern",
+  "reason": "1 bird, fills 26%",
+  "sha256": "9320d8475d719fb2913050e681dfab9bae7e1564d3255e3569557372ce64efe1",
+  "variant": "variant-1"
+ },
+ "thalasseus-sandvicensis": {
+  "bundle_file": "illustrations/thalasseus-sandvicensis.png",
+  "checked": 2,
+  "common": "Sandwich Tern",
+  "reason": "1 bird, fills 28%",
+  "sha256": "c0d208b01f0a34e75c748827274e9812f79feb8eeb12b8b5668bbf3c1399a41b",
+  "variant": "variant-1"
+ },
+ "thryomanes-bewickii": {
+  "bundle_file": "illustrations/thryomanes-bewickii.png",
+  "checked": 2,
+  "common": "Bewick's Wren",
+  "reason": "1 bird, fills 19%",
+  "sha256": "3bd4251af304802401a7825c50eca9eaac619ab2d6109b3e5ea302efca2c6b54",
+  "variant": "variant-1"
+ },
+ "thryothorus-ludovicianus": {
+  "bundle_file": "illustrations/thryothorus-ludovicianus.png",
+  "checked": 2,
+  "common": "Carolina Wren",
+  "reason": "2 birds, fills 18%",
+  "sha256": "80c844e269b2d24b3f87d8b2a230a780868ec96be5c46d05bdaab42de04bb2f9",
+  "variant": "variant-1"
  },
  "toxostoma-rufum": {
   "bundle_file": "illustrations/toxostoma-rufum.png",
@@ -1543,6 +3231,14 @@
   "common": "Greater Yellowlegs",
   "reason": "1 bird, fills 36%",
   "sha256": "48f699b43b7298bab1df6aee83bae79b3749d348204a9094aa0b211e2842bed2",
+  "variant": "variant-1"
+ },
+ "tringa-nebularia": {
+  "bundle_file": "illustrations/tringa-nebularia.png",
+  "checked": 2,
+  "common": "Common Greenshank",
+  "reason": "1 bird, fills 17%",
+  "sha256": "9fb26b7670fce81c6bf8c19d1a9655b016ef4b1fce5a69efb8ec14c27a26833b",
   "variant": "variant-1"
  },
  "tringa-semipalmata": {
@@ -1585,12 +3281,44 @@
   "sha256": "ea1c6cb943d21dc3695389a4c00b6ab2fd4014efc83bc0a54657cbe9c2614a3d",
   "variant": "variant-1"
  },
+ "tympanuchus-cupido": {
+  "bundle_file": "illustrations/tympanuchus-cupido-2.png",
+  "checked": 2,
+  "common": "Greater Prairie-Chicken",
+  "reason": "1 bird, fills 47%",
+  "sha256": "ac888d94b3af7264d3387e50bb79898e757c3a5e508e47d25e897021281e3319",
+  "variant": "variant-2"
+ },
+ "tympanuchus-phasianellus": {
+  "bundle_file": "illustrations/tympanuchus-phasianellus.png",
+  "checked": 2,
+  "common": "Sharp-tailed Grouse",
+  "reason": "1 bird, fills 27%",
+  "sha256": "ec7f67776171db55c8079f6c21fedf418e58e800ef4fa9e9d954d69e61921eb8",
+  "variant": "variant-1"
+ },
+ "tyrannus-dominicensis": {
+  "bundle_file": "illustrations/tyrannus-dominicensis.png",
+  "checked": 2,
+  "common": "Gray Kingbird",
+  "reason": "1 bird, fills 26%",
+  "sha256": "02f54810ea781297f210865f34de26d136ec790452f82aceb7d935085c15f49d",
+  "variant": "variant-1"
+ },
  "tyrannus-forficatus": {
   "bundle_file": "illustrations/tyrannus-forficatus.png",
   "checked": 2,
   "common": "Scissor-tailed Flycatcher",
   "reason": "1 bird, fills 27%",
   "sha256": "bfb8d33c2f23aae1bbc40ca0c252ed8c615abbad69d7b21da336bd86bd9ce44c",
+  "variant": "variant-1"
+ },
+ "tyrannus-savana": {
+  "bundle_file": "illustrations/tyrannus-savana.png",
+  "checked": 2,
+  "common": "Fork-tailed Flycatcher",
+  "reason": "1 bird, fills 32%",
+  "sha256": "c871831623e94287f8c466108417fc83e02171f552c866bb52c518e482961ec7",
   "variant": "variant-1"
  },
  "tyrannus-tyrannus": {
@@ -1609,6 +3337,70 @@
   "sha256": "bfb8d33c2f23aae1bbc40ca0c252ed8c615abbad69d7b21da336bd86bd9ce44c",
   "variant": "variant-1"
  },
+ "tyto-alba": {
+  "bundle_file": "illustrations/tyto-alba-2.png",
+  "checked": 2,
+  "common": "Barn Owl",
+  "reason": "1 bird, fills 42%",
+  "sha256": "d704cb55b6f8856cc20db87be4de861bdbd76870862b979d6c6236e55c7aed99",
+  "variant": "variant-2"
+ },
+ "uria-aalge": {
+  "bundle_file": "illustrations/uria-aalge.png",
+  "checked": 2,
+  "common": "Common Murre",
+  "reason": "1 bird, fills 40%",
+  "sha256": "3d862183617352ade2dc2afadfe730122a3f577f69690d5ef460254e11887790",
+  "variant": "variant-1"
+ },
+ "uria-lomvia": {
+  "bundle_file": "illustrations/uria-lomvia.png",
+  "checked": 2,
+  "common": "Thick-billed Murre",
+  "reason": "1 bird, fills 37%",
+  "sha256": "2b7bdcb89965c1dd78f6ec9c0646fda8cdeecdf7bca5727b3b61c6f72a4f3a1e",
+  "variant": "variant-1"
+ },
+ "urile-pelagicus": {
+  "bundle_file": "illustrations/urile-pelagicus-2.png",
+  "checked": 2,
+  "common": "Pelagic Cormorant",
+  "reason": "1 bird, fills 30%",
+  "sha256": "f3b5ff8772f36799a05b7c2f1ade620c060039a78f6f11b97f19fe91fe7fa384",
+  "variant": "variant-2"
+ },
+ "urile-penicillatus": {
+  "bundle_file": "illustrations/urile-penicillatus-2.png",
+  "checked": 2,
+  "common": "Brandt's Cormorant",
+  "reason": "1 bird, fills 29%",
+  "sha256": "f6e4b4b7cd9cd9e593173260ac66d3281550dd83cdaa173a60d9ee3796d32762",
+  "variant": "variant-2"
+ },
+ "vermivora-bachmanii": {
+  "bundle_file": "illustrations/vermivora-bachmanii.png",
+  "checked": 2,
+  "common": "",
+  "reason": "1 bird, fills 41%",
+  "sha256": "33637e548a1113bb4f7138b563433f05a2dd40ed763f83611b8a082eeccc0aac",
+  "variant": "variant-1"
+ },
+ "vermivora-chrysoptera": {
+  "bundle_file": "illustrations/vermivora-chrysoptera-2.png",
+  "checked": 2,
+  "common": "Golden-winged Warbler",
+  "reason": "1 bird, fills 16%",
+  "sha256": "26587784ba9ccf60d0bcd63f8d34c68360bf90c89d0da1c188949a919b5d4709",
+  "variant": "variant-2"
+ },
+ "vermivora-cyanoptera": {
+  "bundle_file": "illustrations/vermivora-cyanoptera.png",
+  "checked": 2,
+  "common": "Blue-winged Warbler",
+  "reason": "1 bird, fills 34%",
+  "sha256": "87deab9d6ee9efbcac6063553b436b0014499ecaa2b336c77a7080d1d20f6db8",
+  "variant": "variant-1"
+ },
  "vireo-flavifrons": {
   "bundle_file": "illustrations/vireo-flavifrons.png",
   "checked": 2,
@@ -1625,6 +3417,14 @@
   "sha256": "9b7f6b714ec98c7b2c79476ad879a00c98005e0666abede89c50b3b6ab5fe6c9",
   "variant": "variant-1"
  },
+ "vireo-griseus": {
+  "bundle_file": "illustrations/vireo-griseus.png",
+  "checked": 2,
+  "common": "White-eyed Vireo",
+  "reason": "1 bird, fills 25%",
+  "sha256": "55d4679fc07f9fda5676438be5150d9485019b0c041e60749eec79026e973ef9",
+  "variant": "variant-1"
+ },
  "vireo-olivaceus": {
   "bundle_file": "illustrations/vireo-olivaceus-3.png",
   "checked": 2,
@@ -1632,6 +3432,14 @@
   "reason": "1 bird, fills 28%",
   "sha256": "2edd8310fa7b9c86fa75e3ad1d63c20f0d48df7ecd9fb3ef36012f48c182da5d",
   "variant": "variant-3"
+ },
+ "vireo-solitarius": {
+  "bundle_file": "illustrations/vireo-solitarius-2.png",
+  "checked": 2,
+  "common": "Blue-headed Vireo",
+  "reason": "1 bird, fills 29%",
+  "sha256": "c8b3d07a78644c6df698d44a3066726879c5c479b0e38a48db324eb29002ad88",
+  "variant": "variant-2"
  },
  "xanthocephalus-xanthocephalus": {
   "bundle_file": "illustrations/xanthocephalus-xanthocephalus-2.png",
@@ -1648,6 +3456,14 @@
   "sha256": "2dcc9a125db3e7529fb5635a9c940ebe2d79c4e9b2b2c41bab21fde26b52637a",
   "variant": "variant-2"
  },
+ "zenaida-aurita": {
+  "bundle_file": "illustrations/zenaida-aurita.png",
+  "checked": 2,
+  "common": "Zenaida Dove",
+  "reason": "1 bird, fills 39%",
+  "sha256": "89260dd03e9a61b0898f6b383885a83b191e9bf432b53483f376b7644869a82c",
+  "variant": "variant-1"
+ },
  "zenaida-macroura": {
   "bundle_file": "illustrations/zenaida-macroura.png",
   "checked": 2,
@@ -1663,6 +3479,14 @@
   "reason": "1 bird, fills 19%",
   "sha256": "3da4723370fcff35fa6731315a315a78170a855e63a674d44213ee1accdd7e40",
   "variant": "variant-2"
+ },
+ "zonotrichia-atricapilla": {
+  "bundle_file": "illustrations/zonotrichia-atricapilla.png",
+  "checked": 2,
+  "common": "Golden-crowned Sparrow",
+  "reason": "1 bird, fills 47%",
+  "sha256": "da733943a1b99a579da3f198ae494b4e10e341c459d7a528dda0cca844843173",
+  "variant": "variant-1"
  },
  "zonotrichia-leucophrys": {
   "bundle_file": "illustrations/zonotrichia-leucophrys.png",

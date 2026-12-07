@@ -24,6 +24,9 @@
   "_photos_dir": "A folder of household photographs: photos.json ({slug: {sci, common, dir, photos: [{file, title, date, place, gallery, camera, link, by}]}}, slug = the scientific name lowercased with dashes) plus one sub-folder per species. Each bird with photos there gets a Photos tab. Blank: no Photos tab. Separate from the + photo uploads, which go in data/photos.",
   "photos_dir": "",
 
+  "_art_aliases": "Look-alikes: a bird with no art of its own in any library is drawn with a similar bird's art before falling back to a silhouette. Scientific-name slug -> slug (lowercase, hyphenated). Built in: poecile-carolinensis -> poecile-atricapillus, sitta-pusilla -> sitta-pygmaea, corvus-ossifragus -> corvus-brachyrhynchos; entries here add to or override those.",
+  "art_aliases": {},
+
   "_atlas": "The Atlas gives every species on the AviList world checklist a page (data/atlas_species.json, see build_atlas_species.py). eBird region codes here, e.g. [\"US\", \"CA\", \"MX\"], narrow it to those regions' checklists; [] is the whole world.",
   "atlas_regions": [],
 

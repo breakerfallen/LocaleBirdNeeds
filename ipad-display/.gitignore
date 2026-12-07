@@ -39,3 +39,6 @@ images/birds-of-america/*.png
 
 # Python bytecode
 __pycache__/
+
+# Illustration bundles from avianvisitors.com (install_bundles.py): ~3 GB, never committed.
+images/bundle-*/

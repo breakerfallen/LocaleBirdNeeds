@@ -37,6 +37,9 @@
   .pills { display: inline-flex; border: 1px solid var(--paper-edge); border-radius: 999px; overflow: hidden; background: var(--paper); }
   .pills button { font-family: inherit; font-size: 13.5px; padding: 7px 15px; border: none; background: transparent; color: var(--ink-soft); cursor: pointer; }
   .pills button.active { background: var(--ink); color: var(--paper); }
+  /* The library pickers can hold a dozen libraries: wrap as separate pills. */
+  .pills.wrap { display: flex; flex-wrap: wrap; gap: 6px; border: 0; border-radius: 0; overflow: visible; background: none; }
+  .pills.wrap button { border: 1px solid var(--paper-edge); border-radius: 999px; }
   .distwrap { display: flex; align-items: center; gap: 12px; }
   .distwrap input[type=range] { width: 190px; accent-color: var(--ink); }
   .distval { font-size: 15px; min-width: 52px; text-align: right; }
@@ -133,11 +136,11 @@
   </div>
   <div class="setrow">
     <div class="lab">Illustrations<div class="sub" id="libSub">Which image library draws the birds. Each is a folder in <code>images/</code> with a <code>library.json</code>.</div></div>
-    <div class="pills" id="libPills"></div>
+    <div class="pills wrap" id="libPills"></div>
   </div>
   <div class="setrow">
     <div class="lab">Fill gaps from<div class="sub">When the chosen library has no picture of a bird, take it from this one instead of showing a silhouette.</div></div>
-    <div class="pills" id="fallbackPills"></div>
+    <div class="pills wrap" id="fallbackPills"></div>
   </div>
   <div class="setrow">
     <div class="lab">Attribution<div class="sub" id="libCredits">Who made each library's illustrations, and under what terms.</div></div>

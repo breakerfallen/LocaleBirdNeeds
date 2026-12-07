@@ -109,14 +109,22 @@ Each phase ends with the app running and checked in the browser, then a commit. 
   - With Seen nearby, Heard or Photographed on, the contents page hides orders with no matching bird; Needs alone still lists them with a "complete" stamp.
   - A chip shows only while its source is on (Seen nearby: eBird; Heard: Heard; Photographed: the folder has photos). Needs always shows.
 - **Card pictures:** a photographed bird's card shows a small polaroid of its newest folder photo (no caption) in the picture slot; other cards keep their NN plate.
-- **Stamps: decide after phase 5.** Tried with NN art: every stamp prints "AVIANVISITORS", the stamps mask the bird out of AV's transparent cutouts so NN art comes out faint or blank, the kit is ~6 MB (fonts, textures), and stamp text can't be read at card size.
+- **Stamps: decide after phase 5.** (Now that phase 5 is in, the bundles are AV's own transparent cutouts, so stamps could draw from them instead of NN's woodblock art.) Tried with NN art: every stamp prints "AVIANVISITORS", the stamps mask the bird out of AV's transparent cutouts so NN art comes out faint or blank, the kit is ~6 MB (fonts, textures), and stamp text can't be read at card size.
 - Later, not this phase: the Sightings tab and its + photo uploads will change (to talk about separately).
 - Built: `/api/atlas-filters` (nearby codes, heard [code, sci] pairs, sci -> newest folder photo); chips in the Atlas header in place of the All / Needs button; polaroids on species cards.
 - Checked in headless Chrome: Heard (9 birds in 2 orders), Seen nearby (143 birds; 36 with Needs also on), Needs still listing all 27 orders, polaroids on the heard passerines, the chips offered on eBird-only, Heard-only and no-photo-folder installs, and the header at iPad width.
 
-### 5. Art
-- Look-alike fallback before silhouettes (the table in `puc/server.py`, from 91a68c1c).
-- Illustration bundles: installing a bundle from the avianvisitors.com catalog adds it as an NN image library, picked on the ⚙ page. This is new code (the PUC build had no bundle installer to move).
+### 5. Art — done
+- **Look-alikes:** a bird's own art (chosen library, then the fill-gaps library), then a look-alike's art, then a silhouette. PUC's three pairs (Carolina → Black-capped Chickadee, Brown-headed → Pygmy Nuthatch, Fish → American Crow) are the defaults; `art_aliases` in `config.json` adds or overrides pairs. No label anywhere when look-alike art is used.
+- **Bundles:** every official and community pack from avianvisitors.com except the Holiday overprints (~3.1 GB, 1,529 distinct species), each its own NN image library, picked on the ⚙ page as now.
+  - Installed by `install_bundles.py`, run once by hand (resumable, checks every file's SHA-256). A new install gets bundles only if someone runs it there. Images stay out of git.
+  - Official Japanese Woodblock is skipped (NN's woodblock library already has it).
+  - Official Birds of America fills in around the hand-picked plates in `images/birds-of-america/` (picks kept) by running NN's own `fetch_boa_art.py --all`, which prefers single-bird plates and skips birds that only have group plates (it needs Pillow; `.venv-sd/bin/python` has it).
+- Installed on this Mac: 10 bundle libraries (`images/bundle-*`, ~2.4 GB) plus Birds of America 209 → 437 birds (2 group-only birds skipped). `images/` is 3.1 GB.
+  - A bundle sometimes lists one bird twice, under old and new scientific names; both land on one file.
+  - Bundles name birds by the name they were drawn under; renamed ones are saved under the current eBird name, matched by common name.
+- Checked: look-alikes (Carolina Chickadee → Black-capped on the Heard collage while the chosen and fill-gaps libraries lack it; its page also offers the Florida bundle's own Carolina Chickadee), all 12 libraries on the ⚙ page (pickers now wrap), European Robin drawn from the England bundle, Atlas load time unchanged (~2 s).
+- Not done: `build_species_data.py --audit` for sizes of the newly illustrated species (fetch_boa_art suggests it).
 
 ### 6. Stats page
 - Heard only, shown when Heard is on. This is the largest move: Teddy's stats code is spread through the 15,000-line `apt.js`, not a separate file.
