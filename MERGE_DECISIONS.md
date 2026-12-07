@@ -71,7 +71,7 @@ Each phase ends with the app running and checked in the browser, then a commit. 
 - Descriptions snapshot (9,665 species) and art previews committed as `db0799c9`. `build_descriptions.py` is still running; commit the rest when it finishes.
 
 ### 1. Sources on the server — done
-- `config.json` has `"sources": {"needs": true, "heard": false}` (those are the defaults when it's absent) and a `"birdweather"` block for the station (see `config.example.json`). Until phase 7 they're set there.
+- `config.json` has `"sources": {"needs": true, "heard": false}` (those are the defaults when it's absent) and a `"birdweather"` block for the station (see `config.example.json`). Since phase 7 they only seed a new install; after that they live under ⚙ → Sources.
 - The BirdWeather mirror lives in `ipad-display/heard.py` (moved from `puc/server.py`): SQLite in `data/heard.db`, 2-minute polling, 30-day backfill. Its queries keep AvianVisitors' JSON shapes for the Stats page later.
 - New routes, all 404 while Heard is off: `/api/heard/status`, `/api/heard/recording?detection=`, and `/api/heard/<action>` for stats, lifelist, recent, species, timeseries, firstseen, calendar, rhythm, hourly.
 - With eBird off, `/api/nearby` answers 404 and `/api/species` skips the eBird call. `/api/config` reports `sources`.
@@ -95,7 +95,7 @@ Each phase ends with the app running and checked in the browser, then a commit. 
   - Daily chart of detections over the last 30 days.
   - The PUC detection list (newest 500): each row opens to its spectrogram with play, time, scrub and loop handles, as in PUC.
 - **Where tab** shows only while eBird is on.
-- **Photos tab** (new, only when the bird has photos in the household folder): the PUC folder + `photos.json` (PUC commits 448d87aa, f04b93f6), newest first with date · place, byline and link. `photos_dir` in `config.json` until phase 7. NN's own "+ photo" uploads stay in Sightings.
+- **Photos tab** (new, only when the bird has photos in the household folder): the PUC folder + `photos.json` (PUC commits 448d87aa, f04b93f6), newest first with date · place, byline and link. `photos_dir`, set under ⚙ → Sources since phase 7. NN's own "+ photo" uploads stay in Sightings.
 - Built: `app/recordings.js` (PUC's recording rows and spectrogram painter, moved from `apt.js`); `/api/heard/species` adds a 30-day `daily` count; `/api/household-photos?sci=` and `/household-photos/<slug>/<file>` serve only files `photos.json` lists.
 - Checked in headless Chrome: Eastern Phoebe's Heard tab (totals, chart, 47 recordings, a spectrogram painting, play, pause, loop) and Photos tab (6 photos with captions and pbase links); collage links landing on Heard / Where; Heard-only, eBird-only and no-photo-folder installs showing the right tabs; an old Photos link falling back to Sightings.
 - Left alone: `app/species.html`, an older species page nothing links to any more.
@@ -140,8 +140,17 @@ Each phase ends with the app running and checked in the browser, then a commit. 
 - **History:** the Heard mirror now pulls the station's whole history on first run (`backfill_days` defaults to `"all"`: back to BirdWeather's first detection for the station; a number still works), so ALL and First Detections are true. Station 18183 went from 30 days (844 detections) to Oct 15, 2025 onward (79,896).
 - Checked in headless Chrome on the test server: 24H and ALL, a past day with the calendar open, the by-hour table, light and dark, a 390 px phone width, and a timeline column opening Purple Martin's Heard tab. No console errors.
 
-### 7. Settings page
+### 7. Settings page — done
 - Extend the NN ⚙ page with the source switches and PUC settings (station ID, minimum confidence, photos folder).
+- **Decided:**
+  - Changes apply right away (as Days out does) and are saved with the other ⚙ settings; `config.json` values are only the starting point.
+  - A **Sources** group at the top: eBird on/off, Heard on/off with its stations and minimum confidence, and the photos folder (always shown; photos work with either source). Rows for a source that's off are hidden (Distance, Days out, Whose needs when eBird is off).
+  - **Stations:** up to 5 saved BirdWeather stations. A station ID is checked with BirdWeather before it's saved, and the page shows its name. Any of them can be ticked; the ticked ones are shown together. Every saved station keeps syncing, ticked or not. Removing one deletes its detections from the app's copy, after a confirm.
+  - The tick list is one shared setting, on the ⚙ page and as a "Stations ▾" dropdown beside the 1H–ALL picker on the Heard collage and Stats (only once 2+ stations are saved). At least one stays ticked.
+  - With 2+ stations ticked, the app names the station where it fits: each recording row on a bird's Heard tab, and "heard at <station>" in the collage pill.
+  - **Minimum confidence:** one slider, 0–95% in 5% steps, for all stations. It filters what's shown (every detection is kept), so changing it applies to the past too.
+- **Built:** ⚙ → Sources card in `app/settings.html`; `POST /api/settings` takes `sources`, `stations_on`, `min_confidence`, `photos_dir`, and the new `POST /api/stations` adds (checked with BirdWeather; bad ID, duplicate and the limit of 5 refused) or removes a station. The Heard mirror (`heard.db`) now records each detection's station (existing rows were given the first configured station) and keeps every detection; what's shown is filtered by ticked stations and minimum confidence. The sync always runs and picks up changes at once. `config.json`'s `sources`, `birdweather.station_id`, `birdweather.min_confidence` and `photos_dir` only seed a new install (`config.example.json` says so).
+- Checked on the test server, API and headless Chrome: adding station 17000 (BirdWeather App) next to 18183, both shown together (79,956), one at a time from the collage and Stats dropdown, station names on recording rows and in the pill, the 80% slider, eBird off hiding its rows, turning both sources off refused, removing 17000 with its confirm (rows and facts gone, also when removed mid-sync), and a 390 px phone width. No console errors. Test station removed and settings put back afterwards.
 
 ### 8. Retire the old copies
 - Archive AvianVisitorsPUC once every piece above is in.

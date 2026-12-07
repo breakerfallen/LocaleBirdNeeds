@@ -259,7 +259,7 @@
       <div class="t">Stats</div>
       <div class="s" id="crumbSub">heard at the station</div>
     </div>
-    <div id="winPick" role="group" aria-label="How far back"></div>
+    <div id="topPicks" style="display:flex;gap:8px;align-items:center;flex:none"><div id="winPick" role="group" aria-label="How far back"></div></div>
     <button id="themeBtn" class="iconbtn" aria-label="Theme">☾</button>
   </div>
 </header>
@@ -1118,10 +1118,20 @@ document.getElementById("themeBtn").addEventListener("click", () => {
   let saved = "timeline";
   try { saved = localStorage.getItem("nn-stats-chart") || "timeline"; } catch (e) {}
   setChart(saved === "hourly" ? "hourly" : "timeline", false);
-  try {
-    const st = await getJSON("/api/heard/collage");
-    if (st && st.status && st.status.station_name) document.getElementById("crumbSub").textContent = "heard at " + st.status.station_name;
-  } catch (e) {}
+  const showStations = async () => {
+    try {
+      const st = await getJSON("/api/heard/status");
+      document.getElementById("crumbSub").textContent = st.station_name ? "heard at " + st.station_name : "no station yet: add one under ⚙";
+    } catch (e) {}
+  };
+  // The station tick list, shared with the Heard collage and the ⚙ page.
+  const picker = mountStationPicker(document.getElementById("topPicks"), () => {
+    DATA.calendar = null;
+    showStations();
+    refreshStats(true);
+  });
+  if (cfg) picker.update(cfg.stations);
+  showStations();
   await refreshStats(true);
   // Live like the Heard collage; a past day stays as it is.
   setInterval(() => { if (!document.hidden && !hourlyDate) refreshStats(false); }, REFRESH_MS);

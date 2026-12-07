@@ -1783,6 +1783,9 @@ function renderHeardTab(panel, s) {
   panel.appendChild(axis);
 
   const dets = r.detections || [];
+  // With two or more stations shown, each recording names its station.
+  const names = r.stations || {};
+  if (Object.keys(names).length > 1) dets.forEach(d => { d.stationName = names[d.station] || ""; });
   const more = r.page && total > dets.length ? " (newest " + dets.length + ")" : "";
   panel.appendChild(el("div", "sechead later", "Recordings" + more));
   const ol = el("ol");

@@ -72,21 +72,69 @@
   select { font-family: inherit; font-size: 13.5px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--paper-edge); background: #fbf6e8; color: var(--ink); }
   html.dark select { background: #111111; }
   .lab code { font-size: 11px; }
+  /* Sources */
+  .setrow[hidden] { display: none; }
+  .setrow.col-row { flex-direction: column; align-items: stretch; }
+  .stations { display: flex; flex-direction: column; gap: 10px; }
+  .stationlist { list-style: none; margin: 0; padding: 0; max-height: none; }
+  .stationlist:empty { display: none; }
+  .stationlist label { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; cursor: pointer; }
+  .stationlist input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--ink); flex: none; }
+  .stationlist .st { color: var(--ink-soft); font-size: 12px; }
+  .addrow { display: flex; gap: 8px; align-items: center; }
+  .addrow input[type=text] { flex: 1; padding: 8px 12px; font-size: 15px; }
+  #stationId { max-width: 180px; }
 </style>
 </head>
 <body>
 <a class="back" href="index.html">&larr; Collage</a>
 <h1>Lists &amp; settings</h1>
 
-<div class="card" id="settings">
+<div class="card" id="sourcesCard">
+  <h2>Sources</h2>
   <div class="setrow">
+    <div class="lab">eBird<div class="sub">Nearby sightings from eBird, filtered by your life lists: the eBird collage.</div></div>
+    <div class="pills" id="needsPills"><button data-on="1">On</button><button data-on="0">Off</button></div>
+  </div>
+  <div class="setrow">
+    <div class="lab">Heard<div class="sub">What BirdWeather stations hear: the Heard collage, Stats, and each bird's Heard tab.</div></div>
+    <div class="pills" id="heardPills"><button data-on="1">On</button><button data-on="0">Off</button></div>
+  </div>
+  <div class="setrow col-row" data-source="heard">
+    <div class="lab">Stations<div class="sub" id="stationsSub">Up to 5 BirdWeather stations. Ticked ones are shown, together; every saved one keeps syncing. The ID is the number at the end of the station's page address, app.birdweather.com/stations/<b>12345</b>.</div></div>
+    <div class="stations">
+      <ul id="stationList" class="listbox stationlist"></ul>
+      <div class="addrow">
+        <input type="text" id="stationId" inputmode="numeric" placeholder="Station ID" autocomplete="off">
+        <button class="mini" id="stationAdd">Add station</button>
+      </div>
+    </div>
+  </div>
+  <div class="setrow" data-source="heard">
+    <div class="lab">Minimum confidence<div class="sub">Hide detections BirdWeather scored below this, everywhere and for the past too. Nothing is deleted.</div></div>
+    <div class="distwrap">
+      <input type="range" id="minConf" min="0" max="95" step="5">
+      <span class="distval" id="minConfVal">—</span>
+    </div>
+  </div>
+  <div class="setrow col-row">
+    <div class="lab">Photos folder<div class="sub" id="photosSub">Your own bird photographs: a folder with a <code>photos.json</code> (the PUC build's layout). They become the Atlas polaroids and each bird's Photos tab. Blank: none.</div></div>
+    <div class="addrow">
+      <input type="text" id="photosDir" placeholder="e.g. ~/Pictures/Bird Photos" autocomplete="off" spellcheck="false">
+      <button class="mini" id="photosSave">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="card" id="settings">
+  <div class="setrow" data-source="needs">
     <div class="lab">Distance<div class="sub">Radius from your center point. eBird caps this at 31 mi.</div></div>
     <div class="distwrap">
       <input type="range" id="dist" min="1" max="31" step="1">
       <span class="distval" id="distval">— mi</span>
     </div>
   </div>
-  <div class="setrow">
+  <div class="setrow" data-source="needs">
     <div class="lab">Days out<div class="sub">How recent a sighting must be to show.</div></div>
     <div class="pills" id="daysPills">
       <button data-days="1">1 day</button>
@@ -95,7 +143,7 @@
       <button data-days="30">30 days</button>
     </div>
   </div>
-  <div class="setrow">
+  <div class="setrow" data-source="needs">
     <div class="lab">Whose needs<div class="sub">Which person&#39;s needs the collage shows.</div></div>
     <div class="pills" id="whosePills"></div>
   </div>
@@ -287,7 +335,137 @@ async function loadSettings() {
   markPills(document.getElementById("abaPills"), "aba", String(cfg.aba_highlight == null ? 3 : cfg.aba_highlight));
   buildLibraryUI(cfg.libraries || [], cfg.library, cfg.fallback_library);
   applyTheme(cfg.theme);
+  showSourcesUI(cfg);
 }
+
+// ---- sources: eBird / Heard, the Heard stations, confidence, photos ----
+let SRC = { needs: true, heard: false };
+let STATIONS = [];
+function showSourcesUI(cfg) {
+  SRC = Object.assign({}, cfg.sources || SRC);
+  rememberSources(SRC);
+  markPills(document.getElementById("needsPills"), "on", SRC.needs ? "1" : "0");
+  markPills(document.getElementById("heardPills"), "on", SRC.heard ? "1" : "0");
+  // Rows for a source that's off are hidden.
+  document.querySelectorAll(".setrow[data-source]").forEach((r) => { r.hidden = !SRC[r.dataset.source]; });
+  const conf = Math.round((cfg.min_confidence || 0) * 100);
+  document.getElementById("minConf").value = conf;
+  showConf(conf);
+  document.getElementById("photosDir").value = cfg.photos_dir || "";
+  showPhotos(cfg);
+  renderStations(cfg.stations || [], cfg.stations_max || 5);
+}
+function showConf(pct) {
+  document.getElementById("minConfVal").textContent = pct ? pct + "%" : "0% (all)";
+}
+function showPhotos(cfg) {
+  const sub = document.getElementById("photosSub");
+  sub.dataset.base = sub.dataset.base || sub.innerHTML;
+  sub.innerHTML = sub.dataset.base + (cfg.photos_dir
+    ? ` <b>${cfg.photos_species || 0} bird${cfg.photos_species === 1 ? "" : "s"} in its photos.json.</b>` : "");
+}
+function stationState(st) {
+  if (st.last_error) return "can't sync: " + st.last_error;
+  if (st.backfilling) return "pulling its history…";
+  return `${(st.detections || 0).toLocaleString()} detections`;
+}
+function renderStations(list, max) {
+  STATIONS = list;
+  const ul = document.getElementById("stationList");
+  ul.innerHTML = "";
+  for (const st of list) {
+    const li = document.createElement("li");
+    li.className = "row";
+    li.innerHTML = `<label><input type="checkbox" ${st.shown ? "checked" : ""}>
+      <span><span class="nm">${escapeHTML(st.name || "Station " + st.id)}</span>
+      <span class="st"> · ${escapeHTML(st.id)} · ${escapeHTML(stationState(st))}</span></span></label>
+      <button class="rm" title="Remove this station" aria-label="Remove ${escapeHTML(st.name || st.id)}">×</button>`;
+    li.querySelector("input").addEventListener("change", (e) => tickStation(st.id, e.target.checked, e.target));
+    li.querySelector(".rm").addEventListener("click", () => removeStation(st));
+    ul.appendChild(li);
+  }
+  const full = list.length >= max;
+  document.getElementById("stationId").disabled = full;
+  document.getElementById("stationAdd").disabled = full;
+  document.getElementById("stationId").placeholder = full ? `${max} saved (the most)` : "Station ID";
+}
+async function tickStation(id, on, box) {
+  const ticked = STATIONS.filter((s) => (s.id === id ? on : s.shown)).map((s) => s.id);
+  try {
+    await postSettings({ stations_on: ticked });
+    STATIONS.forEach((s) => { if (s.id === id) s.shown = on; });
+    toast(ticked.length > 1 ? `Showing ${ticked.length} stations together` : "Showing one station");
+  } catch (e) {
+    box.checked = !on;
+    toast(e.message);
+  }
+}
+async function removeStation(st) {
+  const name = st.name || "station " + st.id;
+  if (!confirm(`Remove ${name}? Its ${(st.detections || 0).toLocaleString()} detections are deleted from this app (BirdWeather keeps them; adding it again pulls them again).`)) return;
+  try {
+    const r = await getJSON("/api/stations", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ remove: st.id }) });
+    renderStations(r.stations, 5);
+    toast(`Removed ${name}`);
+  } catch (e) { toast(e.message); }
+}
+async function addStation() {
+  const input = document.getElementById("stationId");
+  const id = input.value.trim().replace(/^.*\/stations\//, "").replace(/\D.*$/, "");
+  if (!id) { toast("Type the station's ID"); return; }
+  const btn = document.getElementById("stationAdd");
+  btn.disabled = true; btn.textContent = "Checking…";
+  try {
+    const r = await getJSON("/api/stations", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ add: id }) });
+    input.value = "";
+    renderStations(r.stations, 5);
+    toast(`Added ${r.station.name || "station " + id}; pulling its history`);
+  } catch (e) { toast(e.message); }
+  btn.textContent = "Add station";
+  btn.disabled = STATIONS.length >= 5;
+}
+document.getElementById("stationAdd").addEventListener("click", addStation);
+document.getElementById("stationId").addEventListener("keydown", (e) => { if (e.key === "Enter") addStation(); });
+for (const key of ["needs", "heard"]) {
+  document.getElementById(key + "Pills").addEventListener("click", async (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const on = b.dataset.on === "1";
+    if (SRC[key] === on) return;
+    try {
+      await postSettings({ sources: { [key]: on } });
+      toast(`${key === "needs" ? "eBird" : "Heard"} ${on ? "on" : "off"}`);
+      showSourcesUI(await fetchConfig());
+    } catch (err) { toast(err.message); }
+  });
+}
+let confTimer = null;
+document.getElementById("minConf").addEventListener("input", (e) => {
+  const pct = parseInt(e.target.value, 10);
+  showConf(pct);
+  clearTimeout(confTimer);
+  confTimer = setTimeout(async () => {
+    try {
+      await postSettings({ min_confidence: pct / 100 });
+      toast(pct ? `Hiding detections below ${pct}%` : "Showing every detection");
+    } catch (err) { toast(err.message); }
+  }, 350);
+});
+document.getElementById("photosSave").addEventListener("click", async () => {
+  const dir = document.getElementById("photosDir").value.trim();
+  try {
+    await postSettings({ photos_dir: dir });
+    const cfg = await fetchConfig();
+    showPhotos(cfg);
+    toast(dir ? `Photos from ${cfg.photos_species} birds` : "No photos folder");
+  } catch (err) { toast(err.message); }
+});
+// A station that is still pulling its history updates its count as it goes.
+setInterval(async () => {
+  if (document.hidden || !STATIONS.some((s) => s.backfilling)) return;
+  try { renderStations((await fetchConfig()).stations || [], 5); } catch (e) {}
+}, 5000);
 
 // ---- illustration libraries ----
 let LIBRARIES = [];

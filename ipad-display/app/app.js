@@ -159,6 +159,85 @@ function mountViewToggle(current, opts) {
   return bar;
 }
 
+// The Heard station tick list as a "Stations ▾" dropdown (Heard collage and
+// Stats, beside the window picker). One shared setting with the ⚙ page; only
+// shown once two or more stations are saved. onChange runs after a change is
+// saved, to reload the page's data.
+function mountStationPicker(host, onChange) {
+  if (!document.getElementById("stationPickStyle")) {
+    const st = document.createElement("style");
+    st.id = "stationPickStyle";
+    st.textContent = `
+      .stpick { position: relative; flex: none; font-size: 12px; }
+      .stpick[hidden] { display: none; }
+      .stpick > button { font: inherit; letter-spacing: .04em; min-height: 30px; padding: 0 12px;
+        border: 1px solid var(--paper-edge); border-radius: 999px; background: var(--paper);
+        color: var(--ink); cursor: pointer; max-width: 230px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .stpick .menu { position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+        min-width: 220px; padding: 6px; background: var(--paper); border: 1px solid var(--paper-edge);
+        border-radius: 10px; box-shadow: 0 6px 18px rgba(40,30,15,.16); z-index: 40; text-align: left; }
+      .stpick .menu[hidden] { display: none; }
+      .stpick label { display: flex; align-items: center; gap: 9px; padding: 7px 8px; border-radius: 7px;
+        cursor: pointer; color: var(--ink); font-size: 14px; white-space: nowrap; }
+      .stpick label:hover { background: var(--paper-edge); }
+      .stpick input { width: 16px; height: 16px; accent-color: var(--ink); margin: 0; }
+      .stpick .hint { color: var(--ink-soft); font-size: 11px; padding: 4px 8px 2px; }`;
+    document.head.appendChild(st);
+  }
+  const wrap = document.createElement("div");
+  wrap.className = "stpick";
+  wrap.hidden = true;
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.setAttribute("aria-haspopup", "true");
+  btn.setAttribute("aria-expanded", "false");
+  const menu = document.createElement("div");
+  menu.className = "menu";
+  menu.hidden = true;
+  wrap.append(btn, menu);
+  host.appendChild(wrap);
+  let stations = [];
+  const label = () => {
+    const on = stations.filter((s) => s.shown);
+    btn.textContent = (on.length === 1 ? on[0].name || "Station " + on[0].id
+      : on.length === stations.length ? "All " + on.length + " stations" : on.length + " stations") + " ▾";
+  };
+  const open = (yes) => { menu.hidden = !yes; btn.setAttribute("aria-expanded", yes ? "true" : "false"); };
+  btn.addEventListener("click", () => open(menu.hidden));
+  document.addEventListener("pointerdown", (e) => { if (!wrap.contains(e.target)) open(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") open(false); });
+  function update(list) {
+    stations = (list || []).map((s) => Object.assign({}, s));
+    wrap.hidden = stations.length < 2;
+    menu.innerHTML = "";
+    for (const st of stations) {
+      const row = document.createElement("label");
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = !!st.shown;
+      box.addEventListener("change", async () => {
+        const ticked = stations.filter((s) => (s.id === st.id ? box.checked : s.shown)).map((s) => s.id);
+        if (!ticked.length) { box.checked = true; return; }   // keep one
+        try {
+          await getJSON("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ stations_on: ticked }) });
+          st.shown = box.checked;
+          label();
+          if (onChange) onChange();
+        } catch (e) { box.checked = !box.checked; }
+      });
+      row.append(box, document.createTextNode(st.name || "Station " + st.id));
+      menu.appendChild(row);
+    }
+    const hint = document.createElement("div");
+    hint.className = "hint";
+    hint.textContent = "Ticked stations are shown together.";
+    menu.appendChild(hint);
+    label();
+  }
+  return { update };
+}
+
 function escapeHTML(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => (
     { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]

@@ -119,19 +119,31 @@ def load_config():
 CONFIG = load_config()
 
 
-def _load_sources():
+# The sources, the Heard stations, the minimum confidence and the photos
+# folder are ⚙ settings (load_settings); config.json's "sources",
+# "birdweather" and "photos_dir" only seed them on a new install.
+_problem = heard.configure(CONFIG.get("birdweather"), DATA_DIR)
+if _problem:
+    print("WARNING: %s; using the defaults." % _problem)
+    heard.configure({}, DATA_DIR)
+SEED_STATIONS, SEED_MIN_CONF = heard.seed_from_config(CONFIG.get("birdweather"))
+
+
+def config_sources():
     raw = CONFIG.get("sources")
     raw = raw if isinstance(raw, dict) else {}
-    sources = {"needs": bool(raw.get("needs", True)), "heard": bool(raw.get("heard", False))}
-    if sources["heard"]:
-        problem = heard.configure(CONFIG.get("birdweather"), DATA_DIR)
-        if problem:
-            print("WARNING: Heard is on but can't run: %s. Heard stays off." % problem)
-            sources["heard"] = False
-    return sources
+    return {"needs": bool(raw.get("needs", True)), "heard": bool(raw.get("heard", False))}
 
 
-SOURCES = _load_sources()
+def sources_now():
+    """Which sources are on, as the ⚙ page last set them."""
+    return load_settings()["sources"]
+
+
+def heard_apply(st=None):
+    """Hand the Heard settings to the sync and the queries."""
+    st = st or load_settings()
+    heard.apply(st["sources"]["heard"], st["stations"], st["stations_on"], st["min_confidence"])
 
 
 def read_json(path, default):
@@ -270,11 +282,37 @@ def load_settings():
     fallback = s.get("fallback_library", "birds-of-america")
     if fallback not in libs or fallback == library:
         fallback = ""
+    # Sources (at least one on) and the Heard stations: up to five saved
+    # BirdWeather station ids, the ticked ones shown (at least one while any
+    # is saved), and the confidence floor that hides low scores.
+    src = s.get("sources")
+    if isinstance(src, dict):
+        sources = {"needs": bool(src.get("needs")), "heard": bool(src.get("heard"))}
+    else:
+        sources = config_sources()
+    if not (sources["needs"] or sources["heard"]):
+        sources = config_sources() if any(config_sources().values()) else {"needs": True, "heard": False}
+    stations = s.get("stations", SEED_STATIONS)
+    stations = [str(x) for x in stations if heard.STATION_ID_RE.fullmatch(str(x))] if isinstance(stations, list) else []
+    stations = list(dict.fromkeys(stations))[:heard.MAX_STATIONS]
+    on = s.get("stations_on", stations)
+    on = [x for x in on if x in stations] if isinstance(on, list) else []
+    if stations and not on:
+        on = stations[:1]
+    try:
+        min_conf = round(float(s.get("min_confidence", SEED_MIN_CONF)) * 20) / 20
+    except (TypeError, ValueError):
+        min_conf = 0.0
+    min_conf = max(0.0, min(0.95, min_conf))
+    photos_dir = s.get("photos_dir", CONFIG.get("photos_dir") or "")
+    photos_dir = photos_dir.strip() if isinstance(photos_dir, str) else ""
     return {"dist_miles": dist_mi, "days": days, "heard_hours": heard_hours,
             "whose": whose, "theme": theme,
             "labels": labels, "flight_days": flight_days,
             "aba_highlight": aba_highlight,
-            "library": library, "fallback_library": fallback}
+            "library": library, "fallback_library": fallback,
+            "sources": sources, "stations": stations, "stations_on": on,
+            "min_confidence": min_conf, "photos_dir": photos_dir}
 
 
 def effective_dist_km(settings):
@@ -1122,21 +1160,28 @@ PHOTOS_DIR = os.path.join(DATA_DIR, "photos")
 # {slug: {sci, common, dir, photos: [{file, title, date, place, gallery,
 # camera, link, by}]}}, keyed by the slugified scientific name, and one
 # sub-folder per species named by the entry's "dir" (else the slug).
-HOUSEHOLD_DIR = (os.path.abspath(os.path.expanduser(str(CONFIG.get("photos_dir") or "")))
-                 if CONFIG.get("photos_dir") else "")
-_household_cache = {"mtime": None, "data": {}}
+_household_cache = {"path": None, "mtime": None, "data": {}}
+
+
+def household_dir():
+    """The household photos folder the ⚙ page set ("" = none)."""
+    d = load_settings()["photos_dir"]
+    return os.path.abspath(os.path.expanduser(d)) if d else ""
 
 
 def household_index():
-    """photos.json in the household folder, re-read when it changes."""
-    if not HOUSEHOLD_DIR:
+    """photos.json in the household folder, re-read when it (or the folder
+    setting) changes."""
+    base = household_dir()
+    if not base:
         return {}
-    path = os.path.join(HOUSEHOLD_DIR, "photos.json")
+    path = os.path.join(base, "photos.json")
     try:
         mt = os.path.getmtime(path)
     except OSError:
         return {}
-    if _household_cache["mtime"] != mt:
+    if _household_cache["mtime"] != mt or _household_cache["path"] != path:
+        _household_cache["path"] = path
         try:
             with open(path, encoding="utf-8") as f:
                 data = json.load(f)
@@ -1159,7 +1204,7 @@ def household_folder(slug):
     sub = str(entry.get("dir") or slug)
     if os.path.isabs(sub) or os.sep in sub or sub in ("", ".", ".."):
         return None
-    return os.path.join(HOUSEHOLD_DIR, sub)
+    return os.path.join(household_dir(), sub)
 
 
 def household_photos(sci):
@@ -1314,7 +1359,8 @@ class Handler(BaseHTTPRequestHandler):
         for h in heard.collage(st["heard_hours"]):
             o = {"speciesCode": taxonomy_code_for(h["sci"]) or "", "sciName": h["sci"],
                  "comName": h["com"], "lastHeardS": h["last_heard_s"],
-                 "heardToday": h["heard_today"], "bestConf": h["best_conf"]}
+                 "heardToday": h["heard_today"], "bestConf": h["best_conf"],
+                 "lastStation": h["last_station"]}
             o.update(enrich(o, table))
             is_new = bool(fly_window_s) and h["arrival_s"] is not None and h["arrival_s"] < fly_window_s
             o["isNew"] = is_new
@@ -1336,7 +1382,7 @@ class Handler(BaseHTTPRequestHandler):
           heard:  [code, sci] pairs heard within the Heard collage's window."""
         st = load_settings()
         out = {"nearby": None, "heard": None, "photographed": {}}
-        if SOURCES["needs"]:
+        if sources_now()["needs"]:
             try:
                 obs, _ = get_nearby_obs()
             except Exception:
@@ -1352,7 +1398,7 @@ class Handler(BaseHTTPRequestHandler):
                 if (now - seen).total_seconds() / 86400 <= limit and o.get("speciesCode"):
                     codes.add(o["speciesCode"])
             out["nearby"] = sorted(codes)
-        if SOURCES["heard"]:
+        if sources_now()["heard"]:
             out["heard"] = [[taxonomy_code_for(h["sci"]) or "", h["sci"]]
                             for h in heard.collage(st["heard_hours"])]
         for slug, entry in household_index().items():
@@ -1366,7 +1412,7 @@ class Handler(BaseHTTPRequestHandler):
     def handle_heard_get(self, path, qs):
         """/api/heard/<action>: the Heard source's queries, its recordings and
         its sync status. All 404 while Heard is off."""
-        if not SOURCES["heard"]:
+        if not sources_now()["heard"]:
             return self.send_json({"error": "Heard is off"}, 404)
         params = {k: v[0] for k, v in qs.items()}
         action = path[len("/api/heard/"):]
@@ -1428,11 +1474,16 @@ class Handler(BaseHTTPRequestHandler):
                                     or CONFIG.get("atlas_regions")),
                     "people": [{"id": p, "label": PEOPLE_LABELS[p]} for p in PEOPLE],
                     "life_counts": counts,
-                    "sources": SOURCES,
+                    "sources": st["sources"],
+                    "stations": heard.status()["stations"],
+                    "stations_max": heard.MAX_STATIONS,
+                    "min_confidence": st["min_confidence"],
+                    "photos_dir": st["photos_dir"],
+                    "photos_species": len(household_index()),
                 })
 
             if path == "/api/nearby":
-                if not SOURCES["needs"]:
+                if not sources_now()["needs"]:
                     return self.send_json({"error": "eBird needs are off"}, 404)
                 import time as _t
                 obs, fetched_at = get_nearby_obs()
@@ -1525,7 +1576,7 @@ class Handler(BaseHTTPRequestHandler):
                 data = ebird_get("/data/obs/geo/recent/%s?" % urllib.parse.quote(code) + q(
                     lat=CONFIG["lat"], lng=CONFIG["lng"], dist=dist_km,
                     back=CONFIG["back_days"], includeProvisional="true", maxResults=200)
-                ) if SOURCES["needs"] else []
+                ) if sources_now()["needs"] else []
                 table = load_species_table()
                 info = {}
                 if data:
@@ -1738,7 +1789,7 @@ class Handler(BaseHTTPRequestHandler):
         if parsed.path not in ("/api/lifelist", "/api/settings", "/api/note",
                                "/api/upload-image", "/api/delete-image",
                                "/api/bird-notes", "/api/bird-photos",
-                               "/api/plate-flags", "/api/libraries"):
+                               "/api/plate-flags", "/api/libraries", "/api/stations"):
             return self.send_json({"error": "unknown endpoint"}, 404)
         try:
             length = int(self.headers.get("Content-Length", 0))
@@ -1921,9 +1972,76 @@ class Handler(BaseHTTPRequestHandler):
                     fb = payload["fallback_library"] or ""
                     if fb == "" or (fb in libs and fb != cur["library"]):
                         cur["fallback_library"] = fb
+                if isinstance(payload.get("sources"), dict):
+                    src = dict(cur["sources"])
+                    for k in ("needs", "heard"):
+                        if isinstance(payload["sources"].get(k), bool):
+                            src[k] = payload["sources"][k]
+                    if not (src["needs"] or src["heard"]):
+                        return self.send_json({"error": "Keep at least one source on."}, 400)
+                    cur["sources"] = src
+                if isinstance(payload.get("stations_on"), list):
+                    on = [str(x) for x in payload["stations_on"] if str(x) in cur["stations"]]
+                    if cur["stations"] and not on:
+                        return self.send_json({"error": "Keep at least one station ticked."}, 400)
+                    cur["stations_on"] = on
+                if "min_confidence" in payload:
+                    try:
+                        cur["min_confidence"] = max(0.0, min(0.95, round(float(payload["min_confidence"]) * 20) / 20))
+                    except (TypeError, ValueError):
+                        pass
+                if isinstance(payload.get("photos_dir"), str):
+                    d = payload["photos_dir"].strip()
+                    full = os.path.abspath(os.path.expanduser(d)) if d else ""
+                    if full and not os.path.isfile(os.path.join(full, "photos.json")):
+                        return self.send_json({"error": "No photos.json in that folder."}, 400)
+                    cur["photos_dir"] = d
                 write_json_atomic(SETTINGS_PATH, cur)
+                heard_apply(cur)
                 return self.send_json({"ok": True, "settings": cur,
                                        "dist_km": effective_dist_km(cur)})
+
+            if parsed.path == "/api/stations":
+                # Add a BirdWeather station (checked with BirdWeather first;
+                # up to five) or remove one, deleting its detections.
+                cur = load_settings()
+                if "add" in payload:
+                    sid = str(payload.get("add") or "").strip()
+                    if not heard.STATION_ID_RE.fullmatch(sid):
+                        return self.send_json({"error": "A station ID is the number at the end of its BirdWeather page address."}, 400)
+                    if sid in cur["stations"]:
+                        return self.send_json({"error": "That station is already saved."}, 400)
+                    if len(cur["stations"]) >= heard.MAX_STATIONS:
+                        return self.send_json({"error": "Up to %d stations can be saved." % heard.MAX_STATIONS}, 400)
+                    try:
+                        station = heard.lookup_station(sid)
+                    except Exception:
+                        return self.send_json({"error": "Couldn't reach BirdWeather to check that station. Try again."}, 502)
+                    if not station:
+                        return self.send_json({"error": "BirdWeather has no station %s." % sid}, 404)
+                    conn = heard.db_connect()
+                    try:
+                        heard.remember_station(conn, sid, station)
+                    finally:
+                        conn.close()
+                    cur["stations"].append(sid)
+                    if not cur["stations_on"]:
+                        cur["stations_on"] = [sid]
+                    write_json_atomic(SETTINGS_PATH, cur)
+                    heard_apply(cur)
+                    return self.send_json({"ok": True, "station": {"id": sid, "name": station.get("name") or ""},
+                                           "stations": heard.status()["stations"]})
+                if "remove" in payload:
+                    sid = str(payload.get("remove") or "")
+                    if sid not in cur["stations"]:
+                        return self.send_json({"error": "No such saved station."}, 404)
+                    cur["stations"] = [x for x in cur["stations"] if x != sid]
+                    cur["stations_on"] = [x for x in cur["stations_on"] if x != sid] or cur["stations"][:1]
+                    write_json_atomic(SETTINGS_PATH, cur)
+                    heard_apply(cur)
+                    heard.remove_station(sid)
+                    return self.send_json({"ok": True, "stations": heard.status()["stations"]})
+                return self.send_json({"error": "add or remove required"}, 400)
 
             person = payload.get("person")
             action = payload.get("action")
@@ -2014,17 +2132,19 @@ def main():
     else:
         host_local = host
     bind_host = CONFIG.get("host", "127.0.0.1")
-    if SOURCES["heard"]:
-        heard.start()
+    heard.db_init(SEED_STATIONS[0] if SEED_STATIONS else None)
+    st = load_settings()
+    heard_apply(st)
+    heard.start()
+    sources = st["sources"]
     httpd = ThreadingHTTPServer((bind_host, port), Handler)
     print("\n  Needs Nearby is running.")
     print("  Sources: eBird needs %s, Heard %s." % (
-        "on" if SOURCES["needs"] else "off", "on" if SOURCES["heard"] else "off"))
-    if SOURCES["heard"]:
-        print("  Heard: BirdWeather station %s, checked every %d s." % (
-            heard.CFG["station_id"], heard.CFG["poll_seconds"]))
-    if not (SOURCES["needs"] or SOURCES["heard"]):
-        print("\n  ! Both sources are off — turn one on under \"sources\" in config.json.")
+        "on" if sources["needs"] else "off", "on" if sources["heard"] else "off"))
+    if sources["heard"]:
+        print("  Heard: BirdWeather station%s %s, checked every %d s." % (
+            "s" if len(st["stations"]) != 1 else "", ", ".join(st["stations"]) or "(none yet: add one on the ⚙ page)",
+            heard.CFG["poll_seconds"]))
     print("  Center: %s (%.4f, %.4f) — change in config.json." % (
         CONFIG.get("place_label", CONFIG.get("location_label", "home")),
         CONFIG["lat"], CONFIG["lng"]))
@@ -2036,7 +2156,7 @@ def main():
         print("  On the display device (same Wi-Fi), open one of:")
         print(f"      http://{host_local}:{port}")
         print(f"      http://{lan_ip()}:{port}")
-    if SOURCES["needs"] and not CONFIG.get("ebird_api_key"):
+    if sources["needs"] and not CONFIG.get("ebird_api_key"):
         print("\n  ! No eBird API key yet — set ebird_api_key in config.json.")
         print("    Get a free key at https://ebird.org/api/keygen")
     print("\n  Ctrl-C to stop.\n")

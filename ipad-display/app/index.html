@@ -150,14 +150,18 @@
 
   /* The window picker (from the AvianVisitors PUC build): how far back the
      collage looks. Fades with the nav pill so the picture stays clear. */
-  #winPick {
+  /* With the Heard stations dropdown beside it when 2+ stations are saved. */
+  #topPicks {
     position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 7;
+    display: flex; gap: 8px; align-items: center; transition: opacity .45s;
+  }
+  #topPicks.hidden { opacity: 0; pointer-events: none; }
+  #winPick {
     display: inline-flex; border: 1px solid var(--paper-edge); border-radius: 999px;
     background: var(--paper); overflow: hidden; font-size: 12px;
-    box-shadow: 0 2px 6px rgba(60,45,20,0.12); transition: opacity .45s;
+    box-shadow: 0 2px 6px rgba(60,45,20,0.12);
   }
   html.dark #winPick { box-shadow: none; }
-  #winPick.hidden { opacity: 0; pointer-events: none; }
   #winPick button {
     font: inherit; letter-spacing: .04em; min-height: 30px; padding: 0 12px;
     border: 0; background: none; color: var(--ink-soft); cursor: pointer;
@@ -173,7 +177,7 @@
   </svg>
 </a>
 
-<div id="winPick" role="group" aria-label="How far back"></div>
+<div id="topPicks"><div id="winPick" role="group" aria-label="How far back"></div></div>
 
 <div id="stage">
   <div id="collage"></div>
@@ -263,7 +267,9 @@ function highlight(tileEl, o) {
     // Heard: when, how often today, and how sure BirdNET was.
     const bits = [];
     const ago = agoFromSeconds(o.lastHeardS);
-    if (ago) bits.push(`heard ${ago}`);
+    // With two or more stations shown, which one heard it last.
+    if (ago) bits.push(`heard ${ago}` + (o.lastStation ? ` at ${o.lastStation}` : ""));
+    else if (o.lastStation) bits.push(`heard at ${o.lastStation}`);
     bits.push(o.heardToday === 1 ? "once today" : `${o.heardToday} times today`);
     if (typeof o.bestConf === "number") bits.push(`${Math.round(o.bestConf * 100)}% confidence`);
     const soft = document.createElement("span");
@@ -1088,6 +1094,7 @@ const HEARD_WINDOWS = [
 ];
 let heardHours = 24;
 let heardStatus = null;
+let STATION_PICK = null;
 
 function renderPicker() {
   const pick = document.getElementById("winPick");
@@ -1116,7 +1123,7 @@ function renderPicker() {
 if (NAV && "MutationObserver" in window) {
   const syncWithNav = () => {
     const navHidden = NAV.classList.contains("hidden");
-    document.getElementById("winPick").classList.toggle("hidden", navHidden);
+    document.getElementById("topPicks").classList.toggle("hidden", navHidden);
     document.getElementById("tip").classList.toggle("above-nav", !navHidden);
   };
   new MutationObserver(syncWithNav).observe(NAV, { attributes: true, attributeFilter: ["class"] });
@@ -1153,6 +1160,10 @@ async function refresh() {
       fetchedAt = data.fetched_at || 0;
     }
     renderPicker();
+    if (SOURCE === "heard") {
+      if (!STATION_PICK) STATION_PICK = mountStationPicker(document.getElementById("topPicks"), () => refresh());
+      STATION_PICK.update(c.stations);
+    }
     await layout();
   } catch (err) {
     errorEl.style.display = "block";

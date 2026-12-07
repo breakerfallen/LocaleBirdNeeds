@@ -7,8 +7,10 @@ from the AvianVisitors PUC build (puc/server.py); the queries keep the JSON
 shapes of AvianVisitors' birdnet-api.php so its Stats page can come over later.
 
 server.py owns the HTTP side: it calls configure() with the "birdweather"
-block of config.json, start() when the Heard source is on, then the functions
-below per request. Stdlib only.
+block of config.json and start() once, apply() whenever the ⚙ settings change
+(Heard on/off, the saved stations and which are ticked, the minimum
+confidence), then the functions below per request. Up to five stations are
+mirrored; queries see only the ticked ones. Stdlib only.
 """
 import datetime
 import json
@@ -18,6 +20,7 @@ import sqlite3
 import sys
 import threading
 import time
+import urllib.error
 import urllib.request
 
 try:
@@ -31,13 +34,16 @@ PAGE_SIZE = 500
 ALL_HOURS = 1000000  # the "ALL" window
 
 DEFAULTS = {
-    # The PUC's public station number: the digits in https://app.birdweather.com/stations/<id>
-    "station_id": "",
-    "backfill_days": "all",   # history to pull on first run: "all" (from the station's first detection) or a number of days
+    # How the mirror syncs (the "birdweather" block of config.json). Which
+    # stations, which of them are shown, and the confidence floor are ⚙
+    # settings, handed in through apply(); config.json's station_id and
+    # min_confidence only seed them on a new install.
+    "backfill_days": "all",   # history to pull for a newly added station: "all" (from its first detection) or a number of days
     "poll_seconds": 120,      # how often to ask BirdWeather for new detections
-    "min_confidence": 0.0,    # drop detections below this (0..1)
-    "timezone": "",           # blank: use the station's timezone from BirdWeather
+    "timezone": "",           # blank: use the (first shown) station's timezone from BirdWeather
 }
+MAX_STATIONS = 5
+STATION_ID_RE = re.compile(r"[1-9][0-9]{0,9}")
 
 CFG = dict(DEFAULTS)
 DB_PATH = None
@@ -45,27 +51,19 @@ DB_PATH = None
 
 def configure(raw, data_dir):
     """Validate the "birdweather" block of config.json. Returns an error
-    message when the Heard source can't run, else None."""
+    message when it has a bad value, else None."""
     global DB_PATH
     cfg = dict(DEFAULTS)
     if isinstance(raw, dict):
         for key in DEFAULTS:
             if key in raw:
                 cfg[key] = raw[key]
-    if os.environ.get("BIRDWEATHER_STATION_ID"):
-        cfg["station_id"] = os.environ["BIRDWEATHER_STATION_ID"]
-    sid = str(cfg["station_id"]).strip()
-    if not re.fullmatch(r"[1-9][0-9]{0,9}", sid):
-        return ('config.json needs "birdweather": {"station_id": ...}, the number in the '
-                "PUC's BirdWeather page URL, https://app.birdweather.com/stations/<id>")
     try:
-        cfg["station_id"] = sid
         if str(cfg["backfill_days"]).strip().lower() == "all":
             cfg["backfill_days"] = "all"
         else:
             cfg["backfill_days"] = max(1, min(3650, int(cfg["backfill_days"])))
         cfg["poll_seconds"] = max(30, int(cfg["poll_seconds"]))
-        cfg["min_confidence"] = max(0.0, min(1.0, float(cfg["min_confidence"])))
         cfg["timezone"] = str(cfg["timezone"] or "")
     except (TypeError, ValueError) as e:
         return 'config.json "birdweather" has a bad value (%s)' % e
@@ -73,6 +71,48 @@ def configure(raw, data_dir):
     CFG.update(cfg)
     DB_PATH = os.path.join(data_dir, "heard.db")
     return None
+
+
+def seed_from_config(raw):
+    """(station ids, min confidence) that config.json's "birdweather" block
+    asks for, for a new install's first settings."""
+    raw = raw if isinstance(raw, dict) else {}
+    sid = str(os.environ.get("BIRDWEATHER_STATION_ID") or raw.get("station_id") or "").strip()
+    try:
+        conf = max(0.0, min(0.95, float(raw.get("min_confidence", 0.0))))
+    except (TypeError, ValueError):
+        conf = 0.0
+    return ([sid] if STATION_ID_RE.fullmatch(sid) else []), conf
+
+
+# --------------------------------------------------------------------------
+# What the ⚙ page chose (set by server.py through apply())
+# --------------------------------------------------------------------------
+
+class Choice:
+    lock = threading.Lock()
+    enabled = False        # the Heard source is on
+    stations = []          # every saved station id, synced whether shown or not
+    shown = []             # the ticked ones: what every query sees
+    min_conf = 0.0         # detections below this are hidden (all are kept)
+
+
+_wake = threading.Event()
+
+
+def apply(enabled, stations, shown, min_conf):
+    """Take the ⚙ settings; the sync loop picks up a change at once."""
+    with Choice.lock:
+        Choice.enabled = bool(enabled)
+        Choice.stations = [s for s in stations if STATION_ID_RE.fullmatch(s)][:MAX_STATIONS]
+        Choice.shown = [s for s in shown if s in Choice.stations]
+        Choice.min_conf = float(min_conf)
+    _wake.set()
+
+
+def choice():
+    with Choice.lock:
+        return Choice.enabled, list(Choice.stations), list(Choice.shown), Choice.min_conf
 
 
 # --------------------------------------------------------------------------
@@ -92,12 +132,16 @@ CREATE TABLE IF NOT EXISTS detections (
     File_Name TEXT,
     Clip_Start REAL,
     Clip_End REAL,
-    Timestamp TEXT NOT NULL
+    Timestamp TEXT NOT NULL,
+    Station TEXT
 );
 CREATE INDEX IF NOT EXISTS detections_date ON detections (Date, Time);
 CREATE INDEX IF NOT EXISTS detections_sci ON detections (Sci_Name, Date, Time);
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
 """
+# Per-station facts live in meta under "st:<id>:<key>" (name, timezone, lat,
+# lon, earliest, backfill_days, last_sync).
+STATION_META = ("name", "timezone", "lat", "lon", "earliest", "backfill_days", "last_sync")
 
 
 def db_connect():
@@ -108,10 +152,26 @@ def db_connect():
     return conn
 
 
-def db_init():
+def db_init(first_station=None):
+    """Create or update the database. A mirror from before stations were
+    recorded held one station's detections; they are marked as first_station
+    (the station config.json named), and its meta moves to the st:<id> keys."""
     conn = db_connect()
     with conn:
         conn.executescript(SCHEMA)
+        cols = [r["name"] for r in conn.execute("PRAGMA table_info(detections)")]
+        if "Station" not in cols:
+            conn.execute("ALTER TABLE detections ADD COLUMN Station TEXT")
+        conn.execute("CREATE INDEX IF NOT EXISTS detections_station ON detections (Station, Date, Time)")
+        if first_station and conn.execute("SELECT 1 FROM detections WHERE Station IS NULL LIMIT 1").fetchone():
+            conn.execute("UPDATE detections SET Station = ? WHERE Station IS NULL", (first_station,))
+            old = {"station_name": "name", "timezone": "timezone", "lat": "lat", "lon": "lon",
+                   "earliest": "earliest", "backfill_days": "backfill_days", "last_sync": "last_sync"}
+            for key, new in old.items():
+                v = meta_get(conn, key)
+                if v is not None:
+                    meta_set(conn, "st:%s:%s" % (first_station, new), v)
+                    conn.execute("DELETE FROM meta WHERE key = ?", (key,))
     conn.close()
 
 
@@ -124,17 +184,44 @@ def meta_set(conn, key, value):
     conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)", (key, str(value)))
 
 
+def smeta(conn, sid, key, default=None):
+    return meta_get(conn, "st:%s:%s" % (sid, key), default)
+
+
+def shown_connect():
+    """A connection whose "detections" is what the ⚙ settings show: the
+    ticked stations, at or above the minimum confidence. A temporary view of
+    that name hides the table for this connection only, so every query below
+    reads the same filtered rows; the sync writes through its own connection."""
+    _, _, shown, conf = choice()
+    conn = db_connect()
+    ids = ",".join("'%s'" % s for s in shown if STATION_ID_RE.fullmatch(s)) or "NULL"
+    conn.execute("CREATE TEMP VIEW detections AS SELECT * FROM main.detections "
+                 "WHERE Station IN (%s) AND Confidence >= %.4f" % (ids, conf))
+    return conn
+
+
+def station_names(conn=None):
+    """{id: BirdWeather name} for every saved station."""
+    _, stations, _, _ = choice()
+    own = conn is None
+    conn = conn or db_connect()
+    try:
+        return {s: smeta(conn, s, "name") or ("Station %s" % s) for s in stations}
+    finally:
+        if own:
+            conn.close()
+
+
 # --------------------------------------------------------------------------
 # BirdWeather sync
 # --------------------------------------------------------------------------
 
 class SyncState:
     lock = threading.Lock()
-    station_name = ""
-    timezone = ""
-    last_sync = None
-    last_error = ""
-    backfilled = False
+    errors = {}            # station id -> last error ("" when fine)
+    last_sync = {}         # station id -> time.time() of the last good sync
+    backfilling = set()    # station ids still pulling their history
 
 
 def graphql(query, variables=None, timeout=60):
@@ -178,8 +265,9 @@ def local_clock(iso_timestamp):
     return dt.strftime("%Y-%m-%d"), dt.strftime("%H:%M:%S")
 
 
-def store_nodes(conn, nodes):
-    """Insert detections; return how many were new."""
+def store_nodes(conn, nodes, sid):
+    """Insert one station's detections; return how many were new. Every
+    detection is kept: the minimum confidence only hides (shown_connect)."""
     new = 0
     for node in nodes:
         try:
@@ -189,16 +277,18 @@ def store_nodes(conn, nodes):
             if not sci:
                 continue
             conf = float(node.get("confidence") or 0)
-            if conf < CFG["min_confidence"]:
-                continue
             date, tm = local_clock(node["timestamp"])
             sc = node.get("soundscape") or {}
             cur = conn.execute(
-                "INSERT OR IGNORE INTO detections (detection_id, Date, Time, Sci_Name, Com_Name, Confidence, "
-                "Score, Certainty, File_Name, Clip_Start, Clip_End, Timestamp) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                "INSERT INTO detections (detection_id, Date, Time, Sci_Name, Com_Name, Confidence, "
+                "Score, Certainty, File_Name, Clip_Start, Clip_End, Timestamp, Station) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) "
+                # A row stored before stations were recorded gets its station.
+                "ON CONFLICT(detection_id) DO UPDATE SET Station = excluded.Station "
+                "WHERE detections.Station IS NULL",
                 (det_id, date, tm, sci, (sp.get("commonName") or sci).strip(), conf,
                  node.get("score"), node.get("certainty"), sc.get("url"),
-                 sc.get("startTime"), sc.get("endTime"), node["timestamp"]),
+                 sc.get("startTime"), sc.get("endTime"), node["timestamp"], sid),
             )
             new += cur.rowcount
         except (KeyError, TypeError, ValueError):
@@ -206,33 +296,49 @@ def store_nodes(conn, nodes):
     return new
 
 
-def fetch_station(conn):
-    data = graphql(STATION_QUERY, {"id": CFG["station_id"]})
-    station = data.get("station")
-    if not station or str(station.get("id")) != CFG["station_id"]:
-        raise RuntimeError("BirdWeather station %s was not found" % CFG["station_id"])
-    with conn:
-        meta_set(conn, "station_name", station.get("name") or "")
-        meta_set(conn, "timezone", station.get("timezone") or "")
-        coords = station.get("coords") or {}
-        meta_set(conn, "lat", coords.get("lat") or "")
-        meta_set(conn, "lon", coords.get("lon") or "")
-        meta_set(conn, "earliest", station.get("earliestDetectionAt") or "")
-    with SyncState.lock:
-        SyncState.station_name = station.get("name") or ""
-        SyncState.timezone = CFG["timezone"] or station.get("timezone") or ""
+def lookup_station(sid):
+    """BirdWeather's record of a station, or None when there's no such
+    station. Raises on a network or API failure."""
+    if not STATION_ID_RE.fullmatch(str(sid)):
+        return None
+    try:
+        station = graphql(STATION_QUERY, {"id": str(sid)}, timeout=20).get("station")
+    except urllib.error.HTTPError as e:
+        if e.code == 404:          # BirdWeather answers an unknown station with a 404
+            return None
+        raise
+    if not station or str(station.get("id")) != str(sid):
+        return None
     return station
 
 
-def sync_period(conn, days, stop_when_known=False, log=print):
-    """Walk BirdWeather's detections (newest first) for the last `days` days.
+def fetch_station(conn, sid):
+    station = lookup_station(sid)
+    if not station:
+        raise RuntimeError("BirdWeather station %s was not found" % sid)
+    remember_station(conn, sid, station)
+    return station
+
+
+def remember_station(conn, sid, station):
+    coords = station.get("coords") or {}
+    with conn:
+        meta_set(conn, "st:%s:name" % sid, station.get("name") or "")
+        meta_set(conn, "st:%s:timezone" % sid, station.get("timezone") or "")
+        meta_set(conn, "st:%s:lat" % sid, coords.get("lat") or "")
+        meta_set(conn, "st:%s:lon" % sid, coords.get("lon") or "")
+        meta_set(conn, "st:%s:earliest" % sid, station.get("earliestDetectionAt") or "")
+
+
+def sync_period(conn, sid, days, stop_when_known=False, log=print):
+    """Walk one station's detections (newest first) for the last `days` days.
     With stop_when_known, stop at the first page that adds nothing new."""
     after = None
     total_new = 0
     pages = 0
     while True:
         data = graphql(DETECTIONS_QUERY, {
-            "ids": [CFG["station_id"]],
+            "ids": [sid],
             "period": {"count": days, "unit": "day"},
             "first": PAGE_SIZE,
             "after": after,
@@ -240,30 +346,30 @@ def sync_period(conn, days, stop_when_known=False, log=print):
         block = data["detections"]
         nodes = block.get("nodes") or []
         with conn:
-            new = store_nodes(conn, nodes)
+            new = store_nodes(conn, nodes, sid)
         total_new += new
         pages += 1
         if pages == 1 and not stop_when_known:
-            log("  %s detections in the last %d days on BirdWeather" % (block.get("totalCount"), days))
+            log("  Heard %s: %s detections in the last %d days on BirdWeather" % (sid, block.get("totalCount"), days))
         info = block.get("pageInfo") or {}
         if not info.get("hasNextPage") or not nodes:
             break
         if stop_when_known and new == 0:
             break
         after = info.get("endCursor")
-        if not stop_when_known and pages % 10 == 0:
-            log("  ... %d pages, %d stored" % (pages, total_new))
+        if not stop_when_known and pages % 20 == 0:
+            log("  Heard %s: ... %d pages, %d stored" % (sid, pages, total_new))
     return total_new
 
 
-def backfill_span(conn):
+def backfill_span(conn, sid):
     """Days of history to pull: the configured number, or for "all" every day
     back to the station's first detection (the Stats page's ALL and First
     Detections need the whole history)."""
     if CFG["backfill_days"] != "all":
         return CFG["backfill_days"]
     try:
-        first = datetime.datetime.fromisoformat(meta_get(conn, "earliest") or "")
+        first = datetime.datetime.fromisoformat(smeta(conn, sid, "earliest") or "")
         if first.tzinfo is None:
             first = first.replace(tzinfo=datetime.timezone.utc)
         span = (datetime.datetime.now(datetime.timezone.utc) - first).days + 2
@@ -272,60 +378,122 @@ def backfill_span(conn):
         return 3650
 
 
+def sync_station(conn, sid):
+    fetch_station(conn, sid)
+    if smeta(conn, sid, "backfill_days") != str(CFG["backfill_days"]):
+        with SyncState.lock:
+            SyncState.backfilling.add(sid)
+        days = backfill_span(conn, sid)
+        print("  Heard: backfilling %d days from BirdWeather station %s ..." % (days, sid))
+        n = sync_period(conn, sid, days)
+        with conn:
+            meta_set(conn, "st:%s:backfill_days" % sid, CFG["backfill_days"])
+        print("  Heard: stored %d detections from station %s" % (n, sid))
+        with SyncState.lock:
+            SyncState.backfilling.discard(sid)
+    n = sync_period(conn, sid, 1, stop_when_known=True)
+    if n:
+        print("  Heard %s  station %s  +%d detections" % (time.strftime("%H:%M:%S"), sid, n))
+    with conn:
+        meta_set(conn, "st:%s:last_sync" % sid, datetime.datetime.now(datetime.timezone.utc).isoformat())
+
+
 def sync_loop():
     conn = db_connect()
-    first = True
     while True:
-        try:
-            fetch_station(conn)
-            if first:
-                done = meta_get(conn, "backfill_days")
-                if done != str(CFG["backfill_days"]):
-                    days = backfill_span(conn)
-                    print("  Heard: backfilling %d days from BirdWeather station %s ..." % (
-                        days, CFG["station_id"]))
-                    n = sync_period(conn, days)
-                    with conn:
-                        meta_set(conn, "backfill_days", CFG["backfill_days"])
-                    print("  Heard: stored %d new detections" % n)
-                first = False
-            n = sync_period(conn, 1, stop_when_known=True)
-            if n:
-                print("  Heard %s  +%d detections" % (time.strftime("%H:%M:%S"), n))
-            with SyncState.lock:
-                SyncState.last_sync = time.time()
-                SyncState.last_error = ""
-                SyncState.backfilled = True
-            with conn:
-                meta_set(conn, "last_sync", datetime.datetime.now(datetime.timezone.utc).isoformat())
-        except Exception as exc:  # keep polling through outages
-            with SyncState.lock:
-                SyncState.last_error = str(exc)
-            print("  Heard sync failed: %s" % exc, file=sys.stderr)
-        time.sleep(CFG["poll_seconds"])
+        _wake.clear()
+        enabled, stations, _, _ = choice()
+        if enabled:
+            for sid in stations:
+                if sid not in choice()[1]:
+                    continue          # removed while this round ran
+                try:
+                    sync_station(conn, sid)
+                    if sid not in choice()[1]:
+                        remove_station(sid)   # removed mid-sync: drop what it wrote
+                        continue
+                    with SyncState.lock:
+                        SyncState.last_sync[sid] = time.time()
+                        SyncState.errors[sid] = ""
+                except Exception as exc:  # keep polling through outages
+                    with SyncState.lock:
+                        SyncState.errors[sid] = str(exc)
+                        SyncState.backfilling.discard(sid)
+                    print("  Heard sync failed for station %s: %s" % (sid, exc), file=sys.stderr)
+        _wake.wait(CFG["poll_seconds"])
 
 
 def start():
-    """Create the database and start mirroring the station in the background."""
+    """Start the background sync. It runs for the life of the server and
+    idles while the Heard source is off or has no stations."""
     db_init()
     threading.Thread(target=sync_loop, name="birdweather-sync", daemon=True).start()
 
 
-def status():
+def remove_station(sid):
+    """Delete a station's detections and facts from the mirror (BirdWeather
+    keeps them; adding the station again pulls them again)."""
+    conn = db_connect()
+    try:
+        with conn:
+            conn.execute("DELETE FROM detections WHERE Station = ?", (sid,))
+            conn.execute("DELETE FROM meta WHERE key LIKE ?", ("st:%s:%%" % sid,))
+    finally:
+        conn.close()
     with SyncState.lock:
-        return {
-            "station_id": CFG["station_id"], "station_name": SyncState.station_name,
-            "timezone": SyncState.timezone, "backfilled": SyncState.backfilled,
-            "last_sync": SyncState.last_sync, "last_error": SyncState.last_error,
-        }
+        SyncState.errors.pop(sid, None)
+        SyncState.last_sync.pop(sid, None)
+
+
+def status():
+    """Sync state of every saved station, and the names of the shown ones."""
+    enabled, stations, shown, conf = choice()
+    conn = db_connect()
+    try:
+        names = station_names(conn)
+        counts = {r["Station"]: r["n"] for r in conn.execute(
+            "SELECT Station, COUNT(*) AS n FROM detections GROUP BY Station")}
+    finally:
+        conn.close()
+    with SyncState.lock:
+        rows = [{"id": s, "name": names.get(s), "shown": s in shown,
+                 "detections": counts.get(s, 0),
+                 "last_sync": SyncState.last_sync.get(s),
+                 "last_error": SyncState.errors.get(s, ""),
+                 "backfilling": s in SyncState.backfilling} for s in stations]
+    shown_rows = [r for r in rows if r["shown"]]
+    return {
+        "stations": rows,
+        "station_name": " + ".join(r["name"] for r in shown_rows),
+        "timezone": (station_tz_name() or ""),
+        "min_confidence": conf,
+        "backfilled": all(not r["backfilling"] for r in shown_rows),
+        "last_sync": max([r["last_sync"] or 0 for r in shown_rows] or [0]) or None,
+        "last_error": "; ".join(r["last_error"] for r in shown_rows if r["last_error"]),
+    }
 
 
 # --------------------------------------------------------------------------
 # Station clock
 # --------------------------------------------------------------------------
 
+def station_tz_name():
+    """config.json's timezone, else the first shown station's own. (Shown
+    stations in different timezones share the first one's clock for "today".)"""
+    if CFG["timezone"]:
+        return CFG["timezone"]
+    _, _, shown, _ = choice()
+    if not shown or DB_PATH is None:
+        return ""
+    conn = db_connect()
+    try:
+        return smeta(conn, shown[0], "timezone") or ""
+    finally:
+        conn.close()
+
+
 def station_tz():
-    name = CFG["timezone"] or SyncState.timezone
+    name = station_tz_name()
     if name and ZoneInfo is not None:
         try:
             return ZoneInfo(name)
@@ -461,8 +629,8 @@ def api_species(conn, params):
     limit = int_param(params, "limit", 500, 1, 1000)
     offset = int_param(params, "offset", 0, 0, 10**9)
     dets = q_rows(conn,
-        "SELECT detection_id, Date AS d, Time AS t, CAST(detection_id AS TEXT) AS file, Confidence AS conf "
-        "FROM detections WHERE Sci_Name = ? ORDER BY Date DESC, Time DESC LIMIT ? OFFSET ?",
+        "SELECT detection_id, Date AS d, Time AS t, CAST(detection_id AS TEXT) AS file, Confidence AS conf, "
+        "Station AS station FROM detections WHERE Sci_Name = ? ORDER BY Date DESC, Time DESC LIMIT ? OFFSET ?",
         (sci, limit, offset))
     summary = q_one(conn,
         "SELECT Com_Name AS com, COUNT(*) AS total, MIN(Date||' '||Time) AS first_seen, "
@@ -475,7 +643,9 @@ def api_species(conn, params):
         "SELECT Date AS date, COUNT(*) AS detections FROM detections "
         "WHERE Sci_Name = :s AND Date >= DATE(:a,'-29 day') AND Date <= :a GROUP BY Date ORDER BY Date",
         {"s": sci, "a": anchor})
+    _, _, shown, _ = choice()
     return {"sci": sci, "summary": summary, "detections": dets, "daily": daily, "today": anchor,
+            "stations": {s: n for s, n in station_names().items() if s in shown},
             "page": {"limit": limit, "offset": offset, "returned": len(dets)}}
 
 
@@ -597,12 +767,21 @@ def collage(hours):
     now = station_now()
     anchor = now.strftime("%Y-%m-%d %H:%M:%S")
     today = now.strftime("%Y-%m-%d")
-    conn = db_connect()
+    conn = shown_connect()
     try:
         rows = q_rows(conn,
             "SELECT Sci_Name AS sci, MAX(Com_Name) AS com, MAX(Date||' '||Time) AS last_heard, "
             "MAX(Confidence) AS best_conf FROM detections WHERE " + window_clause(hours) +
             " GROUP BY Sci_Name", {"anchor": anchor})
+        # With two or more stations shown, which one heard each bird last
+        # (SQLite takes the bare column from the row holding the MAX).
+        _, _, shown, _ = choice()
+        last_at = {}
+        if len(shown) > 1:
+            names = station_names(conn)
+            last_at = {r["sci"]: names.get(r["st"], "") for r in q_rows(conn,
+                "SELECT Sci_Name AS sci, Station AS st, MAX(Date||' '||Time) AS t FROM detections "
+                "WHERE " + window_clause(hours) + " GROUP BY Sci_Name", {"anchor": anchor})}
         if not rows:
             return []
         today_n = {r["sci"]: r["n"] for r in q_rows(conn,
@@ -633,6 +812,7 @@ def collage(hours):
             "heard_today": today_n.get(r["sci"], 0),
             "best_conf": r["best_conf"],
             "arrival_s": _age_s(now, arrived) if counted else None,
+            "last_station": last_at.get(r["sci"]),
         })
     return out
 
@@ -649,7 +829,7 @@ def run_action(action, params):
     fn = ACTIONS.get(action)
     if not fn:
         return 404, {"error": "unknown action"}
-    conn = db_connect()
+    conn = shown_connect()
     try:
         return 200, fn(conn, params)
     except ApiError as e:
@@ -661,7 +841,7 @@ def run_action(action, params):
 def recording_url(params):
     """The BirdWeather soundscape URL for a detection id, or the best-scoring
     recording of a species; None when there isn't one."""
-    conn = db_connect()
+    conn = shown_connect()
     try:
         row = None
         det = params.get("detection") or params.get("file")

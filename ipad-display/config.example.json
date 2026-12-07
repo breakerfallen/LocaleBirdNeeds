@@ -15,10 +15,10 @@
   "_who": "The household: id -> display name. Ids are lowercase slugs (they become data/life_<id>.json and settings values). Any number of people works; the UI builds itself from this list.",
   "people": { "kathryn": "Kathryn", "melissa": "Melissa" },
 
-  "_sources": "Where the birds come from; turn on either or both. needs: nearby eBird sightings filtered by the household's life lists (uses the eBird key and center point above). heard: detections from a BirdWeather PUC station, set up under birdweather below.",
+  "_sources": "Where the birds come from; turn on either or both. This and station_id, min_confidence and photos_dir below only set up a new install: after the first run they live under ⚙ → Sources (data/settings.json). needs: nearby eBird sightings filtered by the household's life lists (uses the eBird key and center point above). heard: detections from a BirdWeather PUC station, set up under birdweather below.",
   "sources": { "needs": true, "heard": false },
 
-  "_birdweather": "Only used when heard is on. station_id is the number at the end of the station's page URL, https://app.birdweather.com/stations/<id>. backfill_days: history pulled on first run, all (back to the station's first detection, which the Stats page needs) or a number of days. poll_seconds: how often to check for new birds. min_confidence: drop detections below this (0..1; 0 keeps everything). timezone: blank uses the station's own.",
+  "_birdweather": "Only used when heard is on. station_id: the first station (more, up to 5, are added under ⚙); the number at the end of the station's page URL, https://app.birdweather.com/stations/<id>. backfill_days: history pulled on first run, all (back to the station's first detection, which the Stats page needs) or a number of days. poll_seconds: how often to check for new birds. min_confidence: hide detections below this (0..0.95; 0 shows everything; nothing is deleted). timezone: blank uses the station's own.",
   "birdweather": { "station_id": "", "backfill_days": "all", "poll_seconds": 120, "min_confidence": 0.0, "timezone": "" },
 
   "_photos_dir": "A folder of household photographs: photos.json ({slug: {sci, common, dir, photos: [{file, title, date, place, gallery, camera, link, by}]}}, slug = the scientific name lowercased with dashes) plus one sub-folder per species. Each bird with photos there gets a Photos tab. Blank: no Photos tab. Separate from the + photo uploads, which go in data/photos.",
