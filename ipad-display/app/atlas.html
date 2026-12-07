@@ -75,6 +75,12 @@
     padding-right: 28px; background-repeat: no-repeat; background-position: right 10px center;
     background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%23888'/></svg>"); }
   select.pill.on { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='white'/></svg>"); }
+  .chips { display: flex; gap: 5px; flex: none; }
+  .chips .pill { min-height: 32px; padding: 0 11px; font-size: 12.5px; }
+  .polaroid { flex: none; box-sizing: border-box; background: #f4f1ea; border: 1px solid #d8d2c4;
+              box-shadow: 0 2px 5px rgba(0,0,0,.35); padding: 6% 6% 16%; transform: rotate(-2deg); }
+  .polaroid img { width: 100%; height: 100%; object-fit: cover; display: block; background: #222; }
+  html.dark .sprow .platecol .polaroid img { filter: none; }
   .linkpill { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px;
               border: 1px solid var(--accent); border-radius: 22px; color: var(--accent);
               font-size: 13px; white-space: nowrap; }
@@ -403,7 +409,7 @@
       <div class="s" id="crumbSub"></div>
     </div>
     <select id="scopeSel" class="pill on" aria-label="Scope"></select>
-    <button id="needsBtn" class="pill">All</button>
+    <div id="filterChips" class="chips" role="group" aria-label="Filters"></div>
     <button id="themeBtn" class="iconbtn" aria-label="Theme">☾</button>
   </div>
 </header>
@@ -520,6 +526,9 @@ const S = {
   spId: null,         // speciesCode
   tab: "about",
   needs: false,
+  nearby: false,      // filter chips: they combine (a bird must match each one on)
+  heard: false,
+  photo: false,
   who: null,          // person id or null
   plates: false,     // contents: show the plates-to-redo list
   q: "",
@@ -598,6 +607,18 @@ function plateImg(r, size, pose, lib) {
   img.onerror = () => { img.onerror = null; img.src = "/images/placeholder.svg"; };
   if (size) { img.style.width = size + "px"; img.style.height = size + "px"; }
   return img;
+}
+// A photographed bird's card shows a small polaroid of its newest household
+// photo in the plate's slot; the rest keep their plate.
+function cardPicture(s, size) {
+  const url = photoOf(s);
+  if (!url) return plateImg(s, size);
+  const fig = el("span", "polaroid");
+  fig.style.width = size + "px"; fig.style.height = Math.round(size * 1.12) + "px";
+  const img = el("img"); img.src = url; img.alt = s.comName + " photo"; img.loading = "lazy";
+  img.onerror = () => fig.replaceWith(plateImg(s, size));
+  fig.appendChild(img);
+  return fig;
 }
 function needDots(r) {
   const w = el("span", "dots");
@@ -737,11 +758,50 @@ const orderRep = (o) => (o.repName && o.fams.flatMap(f => f.sps).find(s => s.com
 const famRep = (f) => f.sps.find(s => s.hasArt) || f.sps[0];
 
 // Filters compose: Needs (global), person, family pills, sort.
+// ---- filter chips ----------------------------------------------------------
+// /api/atlas-filters: nearby / heard are null while their source is off;
+// photographed maps sci -> the newest household-folder photo.
+let FILT = { nearby: null, heard: null, photographed: {} };
+let NEARBY = new Set(), HEARD_CODES = new Set(), HEARD_SCI = new Set();
+function setFilters(f) {
+  FILT = f || { nearby: null, heard: null, photographed: {} };
+  NEARBY = new Set(FILT.nearby || []);
+  HEARD_CODES = new Set((FILT.heard || []).map(h => h[0]).filter(Boolean));
+  HEARD_SCI = new Set((FILT.heard || []).map(h => h[1]));
+}
+const loadFilters = () => getJSON("/api/atlas-filters").then(setFilters).catch(() => {});
+const photoOf = (s) => (FILT.photographed || {})[s.sciName] || null;
+// The chips on offer: Seen nearby only while eBird is on, Heard only while
+// Heard is on, Photographed only when the household folder has photos.
+function chipList() {
+  const l = [["needs", "Needs"]];
+  if (FILT.nearby) l.push(["nearby", "Seen nearby"]);
+  if (FILT.heard) l.push(["heard", "Heard"]);
+  if (Object.keys(FILT.photographed || {}).length) l.push(["photo", "Photographed"]);
+  return l;
+}
+const chipOn = (key) => S[key] && chipList().some(c => c[0] === key);
+const anyFilter = () => chipList().some(c => S[c[0]]);
+function passes(s) {
+  if (chipOn("needs") && !needsAny(s)) return false;
+  if (chipOn("nearby") && !NEARBY.has(s.speciesCode)) return false;
+  if (chipOn("heard") && !HEARD_CODES.has(s.speciesCode) && !HEARD_SCI.has(s.sciName)) return false;
+  if (chipOn("photo") && !photoOf(s)) return false;
+  return true;
+}
+function renderChips() {
+  const box = document.getElementById("filterChips");
+  box.textContent = "";
+  chipList().forEach(([key, label]) => {
+    const b = btn("pill" + (S[key] ? " on" : ""), label, () => nav({ [key]: !S[key] }, false));
+    b.setAttribute("aria-pressed", S[key] ? "true" : "false");
+    box.appendChild(b);
+  });
+}
 function visible(fam) {
   let l = fam.sps;
   if (S.who) l = l.filter(s => needsFor(s, S.who));
-  if (S.needs) l = l.filter(needsAny);
-  return l;
+  return l.filter(passes);
 }
 function sortList(l) {
   const c = l.slice();
@@ -761,7 +821,7 @@ function nav(next, push) {
 }
 function snapshot() {
   return { view: S.view, oi: S.oi, famKey: S.famKey, spId: S.spId, tab: S.tab,
-           needs: S.needs, who: S.who };
+           needs: S.needs, nearby: S.nearby, heard: S.heard, photo: S.photo, who: S.who };
 }
 window.addEventListener("popstate", (e) => {
   if (e.state) { Object.assign(S, e.state, { q: "", quiz: null }); render(); }
@@ -803,7 +863,7 @@ function speciesRow(s, opts) {
   const row = btn("sprow", "", () => openSpecies(s));
   const plate = el("span", "platecol");
   const size = prefs.scale ? scalePx(s.lengthIn) : (opts.big ? 74 : 70);
-  plate.appendChild(plateImg(s, size));
+  plate.appendChild(cardPicture(s, size));
   if (prefs.scale) plate.appendChild(el("span", "lencap", lenL(s.lengthIn)));
   const body = el("span", "body");
   const nm = el("span", "nm", s.comName);
@@ -875,9 +935,7 @@ function renderHeader() {
   }
   sb.value = sc.id;
   sb.classList.toggle("on", sc.id !== "world");
-  const nb = document.getElementById("needsBtn");
-  nb.textContent = S.needs ? "Needs" : "All";
-  nb.classList.toggle("on", S.needs);
+  renderChips();
   document.getElementById("themeBtn").textContent =
     document.documentElement.classList.contains("dark") ? "☾" : "☀";
 }
@@ -916,7 +974,7 @@ function renderContentsBody(body) {
       s.comName.toLowerCase().includes(q) || (s.sciName || "").toLowerCase().includes(q) ||
       s._fam.name.toLowerCase().includes(q) || s._order.name.toLowerCase().includes(q) ||
       s._order.sci.toLowerCase().includes(q) || (s.lastLoc || "").toLowerCase().includes(q)
-    ).filter(s => !S.needs || needsAny(s)).slice(0, 40);
+    ).filter(passes).slice(0, 40);
     const box = el("div"); box.style.padding = "16px 0 0";
     box.appendChild(el("div", "resultline", hits.length + " match" + (hits.length === 1 ? "" : "es")));
     for (const s of hits) {
@@ -952,8 +1010,12 @@ function renderContentsBody(body) {
   ORDERS.forEach((o, i) => {
     const sps = o.fams.flatMap(f => f.sps);
     const need = sps.filter(needsAny).length;
+    const match = sps.filter(passes).length;
+    // Seen nearby / Heard / Photographed hide orders with no matching bird;
+    // Needs alone still lists them with a "complete" stamp.
+    if (!match && ["nearby", "heard", "photo"].some(chipOn)) return;
     const done = S.needs && need === 0;
-    const famN = S.needs ? o.fams.filter(f => f.sps.some(needsAny)).length : o.fams.length;
+    const famN = anyFilter() ? o.fams.filter(f => f.sps.some(passes)).length : o.fams.length;
     const card = btn("ordercard", "", () => openOrder(o));
     if (done) card.appendChild(el("span", "donestamp", "complete"));
     const rep = orderRep(o);
@@ -966,7 +1028,7 @@ function renderContentsBody(body) {
     if (o.blurb) cb.appendChild(el("span", "blurb", o.blurb));
     const stats = el("span", "statline");
     stats.appendChild(el("span", "", famN + (famN === 1 ? " family" : " families")));
-    stats.appendChild(el("span", "", S.needs ? need + " of " + sps.length + " species" : sps.length + " species"));
+    stats.appendChild(el("span", "", anyFilter() ? match + " of " + sps.length + " species" : sps.length + " species"));
     stats.appendChild(el("span", "need",
       done ? "complete" : (S.needs ? "still needed" : (need ? need + " needed" : "complete"))));
     cb.appendChild(stats);
@@ -1089,14 +1151,14 @@ function renderOrder(root) {
 
   wrap.appendChild(personPills());
 
-  const shown = o.fams.filter(f => !S.needs || visible(f).length > 0);
+  const shown = o.fams.filter(f => !anyFilter() || visible(f).length > 0);
   wrap.appendChild(controlRow(true, shown, sps.length));
 
   for (const f of shown) {
     const list = sortList(visible(f));
     const fneed = f.sps.filter(needsAny).length;
     const person = S.who && peopleOf(CFG).find(p => p.id === S.who);
-    const countText = list.length + ((S.needs || S.who) ? " of " + f.sps.length : " species");
+    const countText = list.length + ((anyFilter() || S.who) ? " of " + f.sps.length : " species");
     const needText = person ? person.label + " needs"
       : (S.needs ? "still needed" : (fneed ? fneed + " needed" : "complete"));
     const head = famContainer(f, countText, needText);
@@ -1929,9 +1991,8 @@ function render() {
 }
 
 /* ============================== wiring ================================== */
-mountViewToggle("atlas", { before: document.getElementById("needsBtn") });
+mountViewToggle("atlas", { before: document.getElementById("filterChips") });
 document.getElementById("backBtn").addEventListener("click", upLevel);
-document.getElementById("needsBtn").addEventListener("click", () => nav({ needs: !S.needs }, false));
 // Flipping scope rebuilds the notebook; step back to the contents so the
 // current order or family can't vanish from under the page.
 document.getElementById("scopeSel").addEventListener("change", (e) => {
@@ -1953,6 +2014,9 @@ document.getElementById("themeBtn").addEventListener("click", () => {
 // was current when the tab was first opened.
 let lastRowsJSON = "";
 async function refreshRows() {
+  const before = JSON.stringify(FILT);
+  await loadFilters();
+  if (JSON.stringify(FILT) !== before) render();
   try {
     const [c, rows] = await Promise.all([getJSON("/api/config"), getJSON("/api/atlas")]);
     const j = JSON.stringify(rows);
@@ -1969,6 +2033,7 @@ window.addEventListener("pageshow", (e) => { if (e.persisted) refreshRows(); });
 Promise.all([
   getJSON("/api/config").then(c => { CFG = c; applyTheme(c.theme); }).catch(() => { CFG = { people: [] }; }),
   getJSON("/api/atlas").then(rows => { ROWS_ALL = rows; lastRowsJSON = JSON.stringify(rows); }),
+  loadFilters(),
 ]).then(() => {
   buildTaxonomy();
   try { history.replaceState(snapshot(), ""); } catch (e) {}

@@ -1284,6 +1284,42 @@ class Handler(BaseHTTPRequestHandler):
         out.sort(key=lambda x: x["lengthIn"], reverse=True)
         return {"obs": out, "hours": st["heard_hours"], "status": heard.status()}
 
+    @staticmethod
+    def _atlas_filters():
+        """What the Atlas filter chips need. A list is null while its source
+        is off; photographed maps sci -> the newest folder photo's URL.
+          nearby: species codes reported on eBird within the distance setting
+                  and Days out (the eBird collage's window), needed or not.
+          heard:  [code, sci] pairs heard within the Heard collage's window."""
+        st = load_settings()
+        out = {"nearby": None, "heard": None, "photographed": {}}
+        if SOURCES["needs"]:
+            try:
+                obs, _ = get_nearby_obs()
+            except Exception:
+                obs = []
+            now = datetime.datetime.now()
+            limit = st["days"] + 0.999
+            codes = set()
+            for o in obs:
+                try:
+                    seen = datetime.datetime.fromisoformat(str(o.get("obsDt", "")).replace(" ", "T"))
+                except ValueError:
+                    continue
+                if (now - seen).total_seconds() / 86400 <= limit and o.get("speciesCode"):
+                    codes.add(o["speciesCode"])
+            out["nearby"] = sorted(codes)
+        if SOURCES["heard"]:
+            out["heard"] = [[taxonomy_code_for(h["sci"]) or "", h["sci"]]
+                            for h in heard.collage(st["heard_hours"])]
+        for slug, entry in household_index().items():
+            if not isinstance(entry, dict) or not entry.get("sci"):
+                continue
+            photos = household_photos(entry["sci"])
+            if photos:
+                out["photographed"][entry["sci"]] = photos[0]["url"]
+        return out
+
     def handle_heard_get(self, path, qs):
         """/api/heard/<action>: the Heard source's queries, its recordings and
         its sync status. All 404 while Heard is off."""
@@ -1484,6 +1520,9 @@ class Handler(BaseHTTPRequestHandler):
                                        "topics": entry.get("topics", {}),
                                        "sightings": entry.get("sightings", []),
                                        "attach": entry.get("attach", {})})
+
+            if path == "/api/atlas-filters":
+                return self.send_json(self._atlas_filters())
 
             if path == "/api/household-photos":
                 sci = qs.get("sci", [""])[0].strip()
