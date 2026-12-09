@@ -13,7 +13,7 @@ This app is absorbing the PUC build that used to live in `~/Development/AvianVis
 `MERGE_DECISIONS.md` in this folder records what was decided and the build order.
 Follow it, and don't make choices it leaves open: ask.
 
-- `~/Development/AvianVisitorsPUC` is a **read-only source** to copy from. Never edit it, never run it, never commit there.
+- `~/Development/AvianVisitorsPUC` is archived (`eBirdStatus/archive/AvianVisitorsPUC.zip`; the folder is in the Trash). Don't unpack or run it; ask if something from it is needed.
 - `~/Development/eBirdStatus/ipad-display.retired` is an old copy, now archived. Never use it.
 
 ## Rules

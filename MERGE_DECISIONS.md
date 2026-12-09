@@ -152,7 +152,7 @@ Each phase ends with the app running and checked in the browser, then a commit. 
 - **Built:** ⚙ → Sources card in `app/settings.html`; `POST /api/settings` takes `sources`, `stations_on`, `min_confidence`, `photos_dir`, and the new `POST /api/stations` adds (checked with BirdWeather; bad ID, duplicate and the limit of 5 refused) or removes a station. The Heard mirror (`heard.db`) now records each detection's station (existing rows were given the first configured station) and keeps every detection; what's shown is filtered by ticked stations and minimum confidence. The sync always runs and picks up changes at once. `config.json`'s `sources`, `birdweather.station_id`, `birdweather.min_confidence` and `photos_dir` only seed a new install (`config.example.json` says so).
 - Checked on the test server, API and headless Chrome: adding station 17000 (BirdWeather App) next to 18183, both shown together (79,956), one at a time from the collage and Stats dropdown, station names on recording rows and in the pill, the 80% slider, eBird off hiding its rows, turning both sources off refused, removing 17000 with its confirm (rows and facts gone, also when removed mid-sync), and a 390 px phone width. No console errors. Test station removed and settings put back afterwards.
 
-### 8. Retire the old copies
+### 8. Retire the old copies — done
 - Archive AvianVisitorsPUC once every piece above is in.
 - Rename `ipad-display/` to `app/`, updating paths, README and launch configs. Wait until `build_descriptions.py` has finished, since it runs from that folder.
 - **Decided:**
@@ -160,7 +160,7 @@ Each phase ends with the app running and checked in the browser, then a commit. 
   - AvianVisitorsPUC is archived the way `ipad-display.retired` was: zipped to `eBirdStatus/archive/AvianVisitorsPUC.zip`, every file checked against the zip, then the folder moved to the Trash.
   - Claude stops both running servers first (the app on 8080 and the PUC server on 8090) and doesn't restart either; the household starts the app again from `app/`.
 - **Done:** `ipad-display/` renamed to `app/` and its `app/` web folder to `web/` (`server.py` serves `web/`; `build_silhouettes.py`, READMEs, docs, CLAUDE.md and both launch configs updated). Checked from the new folder on a test server: every page, script and API answered, collage, Atlas and ⚙ rendered with no console errors. The app on 8080 was stopped and left off.
-- **Not done yet:** archiving AvianVisitorsPUC. Its server was restarted by another Claude session right after it was stopped, so its database was still being written while it was zipped; the zip in `eBirdStatus/archive/` is not final and the folder is still in place.
+- **AvianVisitorsPUC archived:** its server (8090) had been restarted by another Claude session, so it was stopped again and left off; the folder was zipped to `eBirdStatus/archive/AvianVisitorsPUC.zip` (1.6 GB, all 1,593 files unpacked and compared byte for byte, its git history included) and moved to the Trash.
 
 ### After the merge
 - Simple mode (what it hides), then hosting.
