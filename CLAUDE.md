@@ -5,7 +5,7 @@ One bird-collage app with two data sources, each switched on or off per install:
 - **eBird** (`needs`): nearby eBird sightings, filtered by the household's life lists.
 - **Heard** (`heard`): detections from a BirdWeather PUC station.
 
-Both can be on at once. The app lives in `ipad-display/` (to be renamed `app/`).
+Both can be on at once. The app lives in `app/` (renamed from `ipad-display/`); its web pages are in `app/web/`.
 
 ## A merge is in progress
 

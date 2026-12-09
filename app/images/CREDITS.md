@@ -25,7 +25,7 @@ required, non-commercial use only, share-alike.
   **Teddy Warner** (https://github.com/Twarner491/AvianVisitors), branch
   `avian-visitors`, `avian/assets/illustrations/`.
   The empty-nest illustration shown when nothing is needed
-  (`app/vendor/images/nest.webp`) is from the same project
+  (`web/vendor/images/nest.webp`) is from the same project
   (`avian/frontend/nest.webp`), same license.
   `_illustration_sources.json` records the repo-slug → installed-slug mapping
   used at install time.

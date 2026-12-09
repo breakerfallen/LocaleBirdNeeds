@@ -3,7 +3,7 @@
 *A live collage of the nearby birds you still **need** — sourced from eBird,
 drawn to scale in the kachō-e woodblock style.*
 
-![The collage in dark mode: birds drawn to scale on true black](ipad-display/docs/screenshot.png)
+![The collage in dark mode: birds drawn to scale on true black](app/docs/screenshot.png)
 
 A local, self-hosted bird board for a spare tablet, iPad, or any second screen.
 It shows birds reported near a point you choose in the last 30 days that are
@@ -18,12 +18,12 @@ life lists, settings, and images never leave your machine.
 
 ## Get started
 
-Everything lives in [`ipad-display/`](ipad-display/). See its
-**[README](ipad-display/README.md)** for setup, configuration, the Atlas and
+Everything lives in [`app/`](app/). See its
+**[README](app/README.md)** for setup, configuration, the Atlas and
 settings, updating life lists, and troubleshooting. The short version:
 
 ```
-cd ipad-display
+cd app
 cp config.example.json config.json     # add your free eBird API key, location, and people
 python3 fetch_bundled_art.py           # copy in the illustrations (see below)
 python3 server.py                      # open the printed address on your display device
@@ -48,16 +48,16 @@ The lineage: **LocaleBirdNeeds → [AvianVisitors](README.avianvisitors.md) →
 
 ## Credits & license
 
-Audubon's *Birds of America* plates (optional, `ipad-display/fetch_boa_art.py`)
+Audubon's *Birds of America* plates (optional, `app/fetch_boa_art.py`)
 are *No Copyright — United States* via the AvianVisitors bundle. The 249 bundled
 kachō-e illustrations are by **Teddy Warner**
 ([AvianVisitors](https://github.com/Twarner491/AvianVisitors)); they are not
-re-committed here — `ipad-display/fetch_bundled_art.py` copies them from this
+re-committed here — `app/fetch_bundled_art.py` copies them from this
 repository's own `avian/assets/illustrations/`. The species-code-named
 illustrations added by this project are by
 **[Breakerfallen](https://github.com/Breakerfallen)**. Anything you upload is
 credited to you.
 
-Licensed **CC BY-NC-SA 4.0** ([full text](ipad-display/LICENSE)) — attribution
+Licensed **CC BY-NC-SA 4.0** ([full text](app/LICENSE)) — attribution
 required, non-commercial use only, share-alike — matching the parent project.
-Per-image credits are in `ipad-display/images/CREDITS.md`.
+Per-image credits are in `app/images/CREDITS.md`.

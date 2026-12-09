@@ -51,7 +51,7 @@ Shared as-is: a personal project, maintained as we use it.
 ## Run it (every time)
 
 ```
-cd ipad-display
+cd app
 python3 server.py
 ```
 
@@ -152,7 +152,7 @@ controls in one place:
 - **Whose needs** — any one person, or everyone.
 - **Bird names** — **Off** (default) · **Below** · **Nested**. Both on-settings
   write the bird's common name in **Caveat** (a handwriting face, SIL OFL,
-  bundled in `app/vendor/fonts/` — no webfont call).
+  bundled in `web/vendor/fonts/` — no webfont call).
   **Below** parks a caption under the tile. **Nested** sets the name *on* the
   bird — the baseline is traced from a run of its own outline (a stretch of back
   or belly), smoothed, and pushed just off the ink, then the name is set along
@@ -441,7 +441,7 @@ python3 build_species_data.py --audit
 
 It lists every species the atlas has recorded that has no row, as paste-ready
 lines. Fill in a real body length (bill to tail) and a shape from
-`app/vendor/silhouettes/`, add them to `SPECIES` in the script, then re-run it
+`web/vendor/silhouettes/`, add them to `SPECIES` in the script, then re-run it
 without `--audit` to rebuild the table.
 
 The fallback means the board never breaks on an unlisted bird — but it is
@@ -482,14 +482,14 @@ deliberate pass rather than waiting to notice.
 - `server.py` — the local server: serves the app, proxies eBird, edits the lists
 - `config.json` — your eBird key, people, location, radius, port (copy from
   `config.example.json`; gitignored — never commit it)
-- `app/` — the pages (`index.html` collage, `atlas.html` atlas, `species.html`
+- `web/` — the pages (`index.html` collage, `atlas.html` atlas, `species.html`
   detail, `settings.html` lists & settings, `app.js`, vendored Leaflet,
   silhouettes + the Caveat font used for optional bird names)
 - `data/` — the life lists, your sightings export and per-species notes,
   `settings.json`, the species length/shape table, the hourly sightings cache,
   and the cumulative atlas registry
 - `images/<library>/` — the image libraries (`woodblock/`, `birds-of-america/`,
-  yours), each with a `library.json`; silhouettes live in `app/vendor/`
+  yours), each with a `library.json`; silhouettes live in `web/vendor/`
 - `build_species_data.py` / `build_silhouettes.py` — regenerate the table and
   silhouettes; `fetch_bundled_art.py` / `fetch_boa_art.py` — install the
   woodblock and Birds of America libraries; `build_images.py` — optional

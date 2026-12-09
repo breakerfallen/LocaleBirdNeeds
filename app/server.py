@@ -32,7 +32,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import heard
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-APP_DIR = os.path.join(ROOT, "app")
+WEB_DIR = os.path.join(ROOT, "web")
 DATA_DIR = os.path.join(ROOT, "data")
 IMAGES_DIR = os.path.join(ROOT, "images")
 EBIRD_BASE = "https://api.ebird.org/v2"
@@ -1306,13 +1306,13 @@ class Handler(BaseHTTPRequestHandler):
     def resolve_static(self, path):
         # Map a URL path to a file on disk, jailed to known roots.
         if path == "/" or path == "":
-            return os.path.join(APP_DIR, "index.html")
+            return os.path.join(WEB_DIR, "index.html")
         if path.startswith("/images/"):
             base, rel = IMAGES_DIR, path[len("/images/"):]
         elif path.startswith("/data/"):
             base, rel = DATA_DIR, path[len("/data/"):]
         else:
-            base, rel = APP_DIR, path.lstrip("/")
+            base, rel = WEB_DIR, path.lstrip("/")
         rel = urllib.parse.unquote(rel)
         full = os.path.normpath(os.path.join(base, rel))
         if not full.startswith(os.path.normpath(base) + os.sep) and full != os.path.normpath(base):

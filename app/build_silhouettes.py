@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Writes the typed bird silhouettes into app/vendor/silhouettes/. One SVG per
+Writes the typed bird silhouettes into web/vendor/silhouettes/. One SVG per
 body-shape group referenced by data/species_data.json ("shape" field). Pure
 local generation, no network. Run once:
 
@@ -125,7 +125,7 @@ SHAPES = {
 
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
-    out_dir = os.path.join(here, "app", "vendor", "silhouettes")
+    out_dir = os.path.join(here, "web", "vendor", "silhouettes")
     os.makedirs(out_dir, exist_ok=True)
     for shape, inner in SHAPES.items():
         body = inner.strip().replace("{f}", FILL)

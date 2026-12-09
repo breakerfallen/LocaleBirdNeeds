@@ -19,7 +19,7 @@ recorded here, reached from a link in the collage footer. Where the collage show
 around *right now and still needed*, the Atlas is the cumulative record — it only grows.
 Tapping a card opens that species' detail page.
 
-The file is `ipad-display/app/atlas.html` — 187 lines including its own `<style>` and
+The file is `app/web/atlas.html` — 187 lines including its own `<style>` and
 `<script>`.
 
 ---
@@ -139,7 +139,7 @@ light in this theme; the woodblock art does not.
 **Body face** is `"Hoefler Text", "Songti SC", "Yu Mincho", Georgia, serif` — a serif stack
 with CJK fallbacks suiting the woodblock idiom.
 
-**Caveat** (SIL OFL) is bundled at `app/vendor/fonts/Caveat.ttf` and already carries the
+**Caveat** (SIL OFL) is bundled at `web/vendor/fonts/Caveat.ttf` and already carries the
 collage's handwritten bird names — the obvious candidate for a notebook's hand.
 
 **Motifs already in play:** warm mulberry paper, sumi-ink silhouettes, a red seal accent,
@@ -153,7 +153,7 @@ birds drawn to scale, names lettered along a bird's own back.
   Python standard-library server. No bundler, no framework, no npm. A redesign ships as one
   edited `atlas.html`.
 - **Nothing leaves the machine.** The running app talks to the eBird API and nothing else —
-  no webfonts, no CDNs, no analytics. Any font or asset must be vendored into `app/vendor/`.
+  no webfonts, no CDNs, no analytics. Any font or asset must be vendored into `web/vendor/`.
 - **Both themes, always.** Light and dark are a user setting persisted server-side; the board
   is normally left on dark.
 - **Touch first.** Primary device is an iPad in a kiosk, often behind Guided Access. No hover,

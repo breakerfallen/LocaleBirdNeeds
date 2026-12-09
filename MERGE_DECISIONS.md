@@ -1,6 +1,6 @@
 # Merge decisions: Needs Nearby + AvianVisitors PUC → one app
 
-NN = Needs Nearby (LocaleBirdNeeds/ipad-display). AV = AvianVisitors as the PUC build runs it.
+NN = Needs Nearby (LocaleBirdNeeds/app, called ipad-display until phase 8). AV = AvianVisitors as the PUC build runs it.
 
 ## Overall
 - **Base:** the Needs Nearby code in the LocaleBirdNeeds repo (breakerfallen/LocaleBirdNeeds). The PUC server and the chosen AV pieces move in; AvianVisitorsPUC is retired after.
@@ -155,7 +155,12 @@ Each phase ends with the app running and checked in the browser, then a commit. 
 ### 8. Retire the old copies
 - Archive AvianVisitorsPUC once every piece above is in.
 - Rename `ipad-display/` to `app/`, updating paths, README and launch configs. Wait until `build_descriptions.py` has finished, since it runs from that folder.
-  - _To settle when we get there:_ the web files already live in `ipad-display/app/`, so the rename gives `app/app/` unless that inner folder is renamed too (e.g. `app/web/`).
+- **Decided:**
+  - The inner web-pages folder `ipad-display/app/` becomes `web/`, so the pages end up in `app/web/` (not `app/app/`).
+  - AvianVisitorsPUC is archived the way `ipad-display.retired` was: zipped to `eBirdStatus/archive/AvianVisitorsPUC.zip`, every file checked against the zip, then the folder moved to the Trash.
+  - Claude stops both running servers first (the app on 8080 and the PUC server on 8090) and doesn't restart either; the household starts the app again from `app/`.
+- **Done:** `ipad-display/` renamed to `app/` and its `app/` web folder to `web/` (`server.py` serves `web/`; `build_silhouettes.py`, READMEs, docs, CLAUDE.md and both launch configs updated). Checked from the new folder on a test server: every page, script and API answered, collage, Atlas and ⚙ rendered with no console errors. The app on 8080 was stopped and left off.
+- **Not done yet:** archiving AvianVisitorsPUC. Its server was restarted by another Claude session right after it was stopped, so its database was still being written while it was zipped; the zip in `eBirdStatus/archive/` is not final and the folder is still in place.
 
 ### After the merge
 - Simple mode (what it hides), then hosting.

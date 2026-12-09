@@ -12,7 +12,7 @@ a bundle always brings birds this table has never heard of:
 
 No network, no API. Lengths are average total body length in inches (bill to
 tail), curated for Colorado Front Range species. "shape" picks one of the
-built-in silhouettes in app/vendor/silhouettes/. Anything the live eBird feed
+built-in silhouettes in web/vendor/silhouettes/. Anything the live eBird feed
 reports that isn't in this table falls back to a generic songbird silhouette
 scaled to a default length — so the app never breaks on an unlisted bird; that
 species just looks generic until you add a row here and re-run.
@@ -526,7 +526,7 @@ def audit(here):
     for common, sci in sorted(missing):
         print(f'    "{sci}":{" " * max(1, 28 - len(sci))}("{common}", ?, "?"),')
     print("\nAdd them to SPECIES above with a real body length (bill to tail) and\n"
-          "a shape from app/vendor/silhouettes/, then re-run without --audit.")
+          "a shape from web/vendor/silhouettes/, then re-run without --audit.")
     return 1
 
 

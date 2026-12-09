@@ -40,8 +40,8 @@ also makes idea 2 work per person.
   days, theme, names and flight window can be per device. The server already
   returns all nearby sightings and the client filters by need, so per-device
   "whose" costs nothing.
-- Files: `app/app.js` (read overrides, merge into the config object every
-  page uses), `app/settings.html` (the device toggle), `server.py` (no
+- Files: `web/app.js` (read overrides, merge into the config object every
+  page uses), `web/settings.html` (the device toggle), `server.py` (no
   change beyond accepting `?whose=` on `/api/nearby` if filtering moves
   server-side — it need not).
 
@@ -172,7 +172,7 @@ when few birds are around. It needs no PNG: it is a web page, and a future
 frame could screenshot it the way upstream's does.
 
 **Plan (if and when).**
-- `app/journal.html`: today's fresh arrivals and needs as a page, Caveat
+- `web/journal.html`: today's fresh arrivals and needs as a page, Caveat
   for the counts, the existing species data for names, links to species
   pages. A footer toggle to flip the iPad between collage and journal, or an
   automatic switch when fewer than N birds are on the board.
