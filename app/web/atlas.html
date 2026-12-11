@@ -83,7 +83,17 @@
      arrow across the whole pill: set them again. */
   select.pill.on { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='white'/></svg>");
     background-repeat: no-repeat; background-position: right 10px center; }
-  .chips { display: flex; gap: 5px; flex: none; }
+  .cog { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+  .cog svg { width: 19px; height: 19px; display: block; }
+  header .inner.filterbar { padding-top: 0; gap: 8px; flex-wrap: wrap; }
+  .filterlbl { font-size: 11px; color: var(--ink-soft); letter-spacing: .04em; text-transform: uppercase; }
+  .chips { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+  .chips .sub { display: inline-flex; gap: 4px; align-items: center; margin: 0 4px 0 -1px; }
+  .chips .sub .whopill { min-height: 30px; }
+  .toolrow { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; padding: 18px 0 4px;
+             border-top: 1px dotted var(--paper-edge); margin-top: 22px; }
+  .toolrow.top { border-top: 0; margin-top: 0; padding-top: 14px; }
+  .toolrow .filterlbl { margin-right: 4px; }
   .chips .pill { min-height: 32px; padding: 0 11px; font-size: 12.5px; }
   .polaroid { flex: none; box-sizing: border-box; background: #f4f1ea; border: 1px solid #d8d2c4;
               box-shadow: 0 2px 5px rgba(0,0,0,.35); padding: 3px 3px 9px; transform: rotate(-2deg); }
@@ -479,8 +489,16 @@
       <div class="s" id="crumbSub"></div>
     </div>
     <select id="scopeSel" class="pill on" aria-label="Scope"></select>
-    <div id="filterChips" class="chips" role="group" aria-label="Filters"></div>
-    <button id="themeBtn" class="iconbtn" aria-label="Theme">☾</button>
+    <a class="iconbtn cog" href="settings.html" title="Lists &amp; settings" aria-label="Lists and settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3.2"></circle>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+      </svg>
+    </a>
+  </div>
+  <div class="inner filterbar" id="filterBar">
+    <span class="filterlbl">Show only</span>
+    <div id="filterChips" class="chips" role="group" aria-label="Show only"></div>
   </div>
 </header>
 <div id="error" style="display:none;"></div>
@@ -860,6 +878,20 @@ const curSp = () => FLAT.find(s => s.speciesCode === S.spId) || null;
 const orderRep = (o) => (o.repName && o.fams.flatMap(f => f.sps).find(s => s.comName === o.repName))
   || o.fams.flatMap(f => f.sps).find(s => s.hasArt) || o.fams[0].sps[0];
 const famRep = (f) => f.sps.find(s => s.hasArt) || f.sps[0];
+// An order's cover bird: its drawing, else the household's photo, else its
+// stamp, never the made-up typed silhouette (no library draws the Greater
+// Roadrunner, the Cuckoos' cover bird).
+function repPicture(rep, size) {
+  if (rep.hasArt) return plateImg(rep, size);
+  const url = photoOf(rep);
+  if (url) {
+    const img = el("img"); img.src = url; img.alt = rep.comName + " photo";
+    img.style.width = size + "px"; img.style.height = size + "px"; img.style.objectFit = "cover";
+    img.style.borderRadius = "4px";
+    return img;
+  }
+  return stampOf(rep, size) || plateImg(rep, size);
+}
 
 // Filters compose: Needs (global), person, family pills, sort.
 // ---- filter chips ----------------------------------------------------------
@@ -1134,7 +1166,7 @@ function renderContentsBody(body) {
     if (done) card.appendChild(el("span", "donestamp", "complete"));
     const rep = orderRep(o);
     const plate = el("span", "plate");
-    plate.append(plateImg(rep, 96), el("span", "repname", rep.comName));
+    plate.append(repPicture(rep, 96), el("span", "repname", rep.comName));
     const cb = el("span", "body");
     const tr = el("span", "titlerow");
     tr.append(el("span", "nm", o.name), el("span", "pageno", "№ " + D2(i + 1)));
@@ -1429,7 +1461,7 @@ function renderOrder(root) {
   const mast = el("div", "masthead");
   const rep = orderRep(o);
   const plate = el("div", "plate");
-  plate.append(plateImg(rep, 128), el("div", "repname", rep.comName));
+  plate.append(repPicture(rep, 128), el("div", "repname", rep.comName));
   const mb = el("div", "body");
   if (o.blurb) mb.appendChild(el("div", "blurb", o.blurb));
   const sps = o.fams.flatMap(f => f.sps);
