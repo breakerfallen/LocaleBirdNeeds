@@ -60,13 +60,23 @@
      than full-ink so the birds still read first. */
   /* ABA rarity: a small red seal with the code, like a stamp in the corner of
      the plate, on birds at or above the threshold set in the cog. */
+  /* It rides with the name: inline after a caption, or centred where the
+     caption would be when the bird has no name. A nested name gets a stamped
+     digit at its end instead (.abaDot / .abaDigit). */
   .tile .abaSeal {
-    position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px;
+    display: inline-block; vertical-align: 0.1em; margin-left: 0.3em;
+    min-width: 16px; height: 16px;
     padding: 0 4px; border-radius: 999px; box-sizing: border-box;
     font: 600 10px/16px "Hoefler Text", Georgia, serif; letter-spacing: .02em;
     color: var(--paper); background: var(--seal); text-align: center;
     box-shadow: 0 1px 2px rgba(0,0,0,0.25); pointer-events: none;
   }
+  .tile > .abaSeal {
+    position: absolute; top: 100%; left: 50%; margin: 3px 0 0;
+    transform: translateX(-50%);
+  }
+  .tile .abaDot { fill: var(--seal); }
+  .tile .abaDigit { font-family: "Hoefler Text", Georgia, serif; font-weight: 600; fill: var(--paper); }
   .tile.rare .art img { filter: drop-shadow(0 0 6px var(--seal)); }
   .tile .name {
     position: absolute; top: 100%; left: 50%;
@@ -429,6 +439,8 @@ const LABEL_WEIGHT = 400;
 // being given away were close — a goose by 18, a pintail by 12 — and those
 // read better on the back even though the belly is calmer on paper.
 const LABEL_BACK_BIAS = 22;
+const SEAL_PX = 16;          // the ABA seal's diameter (matches .abaSeal)
+const SEAL_EM = 1.1;         // room a nested name leaves for its stamped digit, in em
 
 // Least-squares line through (x, y) samples -> {m, b, bow}.
 function fitRun(xs, ys) {
@@ -681,19 +693,30 @@ function kinkOf(pts, emFine) {
 function measureLabels(items, mode) {
   for (const it of items) {
     it.label = null; it.labelW = 0; it.labelH = 0; it.labelPx = 0; it.labelBox = null;
-    if (mode === "off") continue;
+    const rare = isRare(it.o);
+    // A rarity seal with no name to follow still sits where the name would:
+    // centred under the art, with its own small strip reserved.
+    const sealOnly = () => {
+      if (!rare) return;
+      it.label = { mode: "seal" };
+      it.labelBox = { x0: (it.W - SEAL_PX) / 2, y0: it.H, x1: (it.W + SEAL_PX) / 2, y1: it.H + 3 + SEAL_PX };
+    };
+    if (mode === "off") { sealOnly(); continue; }
     const name = it.o.comName || it.o.sciName;
     // Judge the drawing by its bulk, not its width. Tiles are sized so W*H
     // tracks length², so sqrt(W*H) is the bird's on-screen size whatever its
     // pose — width alone quietly punishes upright birds, and an owl or a
     // bittern would go unnamed beside a shorter but wider sandpiper.
     const size = Math.sqrt(it.W * it.H);
-    if (!name || size < LABEL_MIN_TILE) continue;
+    if (!name || size < LABEL_MIN_TILE) { sealOnly(); continue; }
     // Type tracks that same size, so lettering stays in proportion across a
     // flock that runs from a kinglet to a crane.
     const px = Math.round(Math.max(12, Math.min(20, size * 0.14)));
     labelCtx.font = `${LABEL_WEIGHT} ${px}px Hand, cursive`;
-    const textW = Math.ceil(labelCtx.measureText(name).width);
+    const nameW = Math.ceil(labelCtx.measureText(name).width);
+    // Room for the seal after the name, so the baseline or caption strip is
+    // long enough to carry both.
+    const textW = nameW + (rare ? Math.ceil(px * SEAL_EM) : 0);
     it.labelPx = px;
 
     if (mode === "nested" && it.fine) {
@@ -759,7 +782,7 @@ function measureLabels(items, mode) {
           y0 = Math.min(y0, Math.min(ty, ty - placed.dir * band));
           y1 = Math.max(y1, Math.max(ty, ty - placed.dir * band));
         }
-        it.label = { mode: "nested", name, px, d };
+        it.label = { mode: "nested", name, px, d, rare };
         it.labelBox = { x0, y0, x1, y1 };
         continue;
       }
@@ -767,9 +790,9 @@ function measureLabels(items, mode) {
       // is left bare, which is the same escape upstream's tangent tier gives.
     }
 
-    const w = Math.min(textW + 6, it.W * 1.7);
+    const w = Math.min(nameW + (rare ? SEAL_PX + Math.ceil(px * 0.3) : 0) + 6, it.W * 1.7);
     const h = LABEL_GAP + Math.round(px * 1.2);
-    it.label = { mode: "below", name, px, w };
+    it.label = { mode: "below", name, px, w, rare };
     it.labelW = w; it.labelH = h;
     it.labelBox = { x0: (it.W - w) / 2, y0: it.H, x1: (it.W + w) / 2, y1: it.H + h };
   }
@@ -982,15 +1005,18 @@ async function layout() {
     art.appendChild(img);
 
     a.append(art);
-    if (isRare(o)) {
-      a.classList.add("rare");
+    const makeSeal = () => {
       const seal = document.createElement("span");
       seal.className = "abaSeal";
       seal.textContent = String(o.abaCode);
       seal.title = `ABA code ${o.abaCode}`;
-      a.appendChild(seal);
-    }
-    if (it.label && it.label.mode === "nested") {
+      return seal;
+    };
+    let stamp = null; // a nested name's digit, ringed once it is laid out
+    if (isRare(o)) a.classList.add("rare");
+    if (it.label && it.label.mode === "seal") {
+      a.appendChild(makeSeal());
+    } else if (it.label && it.label.mode === "nested") {
       // <textPath> sets each glyph on its own local tangent, so the name bends
       // with the bird's edge instead of standing on a chord through it.
       const NS = "http://www.w3.org/2000/svg";
@@ -1012,7 +1038,21 @@ async function layout() {
       tp.setAttribute("href", `#${id}`);
       tp.setAttribute("startOffset", "50%");
       tp.setAttribute("text-anchor", "middle");
-      tp.textContent = it.label.name;
+      tp.appendChild(document.createTextNode(it.label.name));
+      if (it.label.rare) {
+        // The code follows the name along the same line, as a paper-coloured
+        // digit on a seal-red disc drawn behind it after layout.
+        const dg = document.createElementNS(NS, "tspan");
+        dg.setAttribute("class", "abaDigit");
+        dg.setAttribute("dx", (it.label.px * 0.4).toFixed(1));
+        dg.setAttribute("font-size", (it.label.px * 0.62).toFixed(1));
+        dg.textContent = String(o.abaCode);
+        tp.appendChild(dg);
+        const ttl = document.createElementNS(NS, "title");
+        ttl.textContent = `ABA code ${o.abaCode}`;
+        text.appendChild(ttl);
+        stamp = { svg, text, idx: it.label.name.length, r: it.label.px * 0.5 };
+      }
       text.appendChild(tp);
       svg.append(defs, text);
       a.appendChild(svg);
@@ -1021,9 +1061,22 @@ async function layout() {
       nm.textContent = it.label.name;
       nm.style.fontSize = `${it.label.px}px`;
       nm.className = "name";
+      if (it.label.rare) nm.appendChild(makeSeal());
       a.appendChild(nm);
     }
     collage.appendChild(a);
+    if (stamp) {
+      // Laid out now, so the digit's box is known: put the disc under it.
+      try {
+        const b = stamp.text.getExtentOfChar(stamp.idx);
+        const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        c.setAttribute("class", "abaDot");
+        c.setAttribute("cx", (b.x + b.width / 2).toFixed(1));
+        c.setAttribute("cy", (b.y + b.height / 2).toFixed(1));
+        c.setAttribute("r", stamp.r.toFixed(1));
+        stamp.svg.insertBefore(c, stamp.text);
+      } catch (e) { /* digit not laid out (off the path): leave it bare */ }
+    }
     placed.push({ o, left, top, W: it.W, H: it.H, sil: it.sil, el: a });
   }
 
