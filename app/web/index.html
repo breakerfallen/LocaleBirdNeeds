@@ -881,7 +881,8 @@ async function layout() {
   const people = peopleOf(cfg);
   const labels = people.map((p) => p.label);
   const whoLabel = whose === "both"
-    ? (labels.join(" or ") || "anyone")
+    ? (labels.length > 2 ? labels.slice(0, -1).join(", ") + " or " + labels[labels.length - 1]
+                         : labels.join(" or ") || "anyone")
     : ((people.find((p) => p.id === whose) || {}).label || whose);
   const whoVerb = whose === "both" && people.length > 1 ? "need" : "needs";
   const fetchedStr = fetchedAt ? new Date(fetchedAt * 1000).toLocaleString() : "—";

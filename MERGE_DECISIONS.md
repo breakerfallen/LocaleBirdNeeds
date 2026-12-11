@@ -210,5 +210,8 @@ Asked for by the household: compare a bird's woodblock pictures, keep one perche
 - On the Heard collage, tapping **Heard** opens a popup of the stations with tick boxes and **All** (one, several or all); the same ticks as the ⚙ page.
 - Only the install's first place feeds the Atlas's "seen here" record, so looking at another place doesn't make its birds look local.
 
+### People
+- A third person, **Carl**, is in this install's `config.json` (`people`). Each person gets a life-list column on the ⚙ page and *still needs* / *has seen* in the Atlas Show menu. Until a person's life list is uploaded, the collage counts no needs for them. "Whose needs" on the ⚙ page reads *Everyone* with more than two people.
+
 ### After the merge
 - Simple mode (what it hides), then hosting.

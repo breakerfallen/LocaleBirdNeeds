@@ -778,7 +778,7 @@ document.getElementById("whosePills").addEventListener("click", async (e) => {
   const b = e.target.closest("button"); if (!b) return;
   markPills(e.currentTarget, "whose", b.dataset.whose);
   await postSettings({ whose: b.dataset.whose });
-  toast(`Showing ${b.dataset.whose === "both" ? "both lists" : LABEL[b.dataset.whose] + "'s needs"}`);
+  toast(`Showing ${b.dataset.whose === "both" ? (Object.keys(LABEL).length > 2 ? "everyone's lists" : "both lists") : LABEL[b.dataset.whose] + "'s needs"}`);
 });
 const LABEL_TOAST = { off: "Names off", below: "Names below each bird", nested: "Names set along each bird" };
 document.getElementById("labelPills").addEventListener("click", async (e) => {
