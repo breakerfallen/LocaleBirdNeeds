@@ -20,6 +20,7 @@ Stdlib only — no pip install needed.
 import datetime
 import json
 import os
+import random
 import re
 import socket
 import sys
@@ -233,26 +234,62 @@ def mark_centrepiece(birds):
             o["plate"] = plate["img"]
 
 
+# Japanese Woodblock is one choice made of several packs in the same style:
+# the main set (images/woodblock) and the community packs, each still in its
+# own folder with its own credit (MERGE_DECISIONS, "Woodblock packs").
+WOODBLOCK = "woodblock"
+WOODBLOCK_NEAR = ("bundle-us-fl", "bundle-southern-ontario")   # North American packs first
+
+
 def woodblock_packs():
-    """The community Japanese Woodblock packs (same style as the woodblock
-    set), the biggest first: Centrepiece fills woodblock's gaps from them."""
+    """The community packs in the woodblock style (Japanese Woodblock and
+    Kachō-e), in the order a bird's picture is looked for after the main
+    set: North American packs, then the rest, biggest first."""
     libs = list_libraries()
+    if _wb_cache.get("libs") is libs:
+        return list(_wb_cache["packs"])
     counts = library_counts()
-    packs = [l for l, m in libs.items() if l != CENTRE_AROUND and "woodblock" in m["name"].lower()]
-    return sorted(packs, key=lambda l: (-counts.get(l, 0), l))
+    packs = [l for l, m in libs.items() if l != WOODBLOCK and
+             ("woodblock" in m["name"].lower() or "kach" in m["name"].lower())]
+    packs = sorted(packs, key=lambda l: (l not in WOODBLOCK_NEAR,
+                                         WOODBLOCK_NEAR.index(l) if l in WOODBLOCK_NEAR else 0,
+                                         -counts.get(l, 0), l))
+    _wb_cache.update(libs=libs, packs=packs)
+    return list(packs)
+
+
+_wb_cache = {}
+
+
+def woodblock_group():
+    return [WOODBLOCK] + woodblock_packs() if WOODBLOCK in list_libraries() else []
 
 
 def library_order():
-    """Libraries to try for a bird's art, most preferred first. Centrepiece:
-    woodblock, then the other woodblock packs; never a plate (the day's
-    centre bird gets its plate separately, in mark_centrepiece)."""
+    """Libraries to try for a bird's art, most preferred first; Japanese
+    Woodblock stands for its whole group of packs. Centrepiece: the
+    woodblock group only, never a plate (the day's centre bird gets its
+    plate separately, in mark_centrepiece)."""
     st = load_settings()
+    group = woodblock_group()
     if st["centrepiece"]:
-        return [CENTRE_AROUND] + woodblock_packs()
-    order = [st["library"]] if st["library"] else []
-    if st["fallback_library"] and st["fallback_library"] not in order:
-        order.append(st["fallback_library"])
+        return group
+    order = []
+    for lib in (st["library"], st["fallback_library"]):
+        for l in (group if lib == WOODBLOCK else [lib] if lib else []):
+            if l not in order:
+                order.append(l)
     return order
+
+
+# The household's own pick of which woodblock pack draws a bird, made on
+# the bird's Atlas page: {scientific-name slug: library}.
+ART_PICKS_PATH = os.path.join(DATA_DIR, "art_picks.json")
+
+
+def art_picks():
+    picks = read_json(ART_PICKS_PATH, {})
+    return picks if isinstance(picks, dict) else {}
 
 
 HEARD_HOURS = (1, 12, 24, 168, heard.ALL_HOURS)  # the Heard picker: 1H 12H 24H 7D ALL
@@ -309,9 +346,13 @@ def load_settings():
     # fetched. An empty fallback means silhouettes only.
     libs = list_libraries()
     library = s.get("library", LEGACY_LIBRARY)
+    if library in woodblock_packs():
+        library = WOODBLOCK          # a woodblock pack is part of Japanese Woodblock
     if library not in libs:
         library = LEGACY_LIBRARY if LEGACY_LIBRARY in libs else next(iter(libs), "")
     fallback = s.get("fallback_library", "birds-of-america")
+    if fallback in woodblock_packs():
+        fallback = WOODBLOCK
     if fallback not in libs or fallback == library:
         fallback = ""
     # Centrepiece: an Illustrations choice of its own. Woodblock draws the
@@ -756,6 +797,13 @@ def enrich(obs, table):
         return (p, _find_image(lib, look, "_flight")) if p else (None, None)
 
     order = library_order()
+    # The household's pick of woodblock pack for this bird goes first within
+    # the woodblock group (when that pack has it).
+    pick = art_picks().get(bslug)
+    group = set(woodblock_group())
+    if pick in order and pick in woodblock_packs() + [WOODBLOCK]:
+        first = min(order.index(l) for l in order if l in woodblock_group())
+        order = order[:first] + [pick] + [l for l in order[first:] if l != pick]
     every_lib = order + [l for l in list_libraries() if l not in set(order)]
     owns = {lib: own(lib) for lib in every_lib}
     use_look = bool(look) and not any(owns[lib][0] for lib in order)
@@ -776,11 +824,12 @@ def enrich(obs, table):
         if not p:
             continue
         art.append({"library": lib, "libraryName": list_libraries()[lib]["name"],
-                    "img": p, "imgFlight": f, "credit": _credit_for(p)})
+                    "img": p, "imgFlight": f, "credit": _credit_for(p),
+                    "woodblock": lib in group, "picked": lib == pick})
     return {
         "lengthIn": length_in, "shape": shape, "guessedSize": guessed,
         "img": img, "imgFlight": flight, "hasArt": bool(perched),
-        "library": lib_used, "credit": _credit_for(perched), "art": art,
+        "library": lib_used, "credit": _credit_for(perched), "art": art, "artKey": bslug,
         "abaCode": (aba_codes().get("codes") or {}).get(code),
     }
 
@@ -1324,16 +1373,40 @@ def household_folder(slug):
     return os.path.join(household_dir(), sub)
 
 
+# Starred household photos: stars.json beside photos.json, {slug: [file, ...]}.
+# A starred photo is the one that stands for the bird (its Atlas card); with
+# several starred, one is picked at random each time. Kept apart from
+# photos.json so a fresh copy of the folder's index doesn't lose the stars.
+def household_stars_path():
+    base = household_dir()
+    return os.path.join(base, "stars.json") if base else ""
+
+
+def household_stars():
+    path = household_stars_path()
+    data = read_json(path, {}) if path and os.path.exists(path) else {}
+    return data if isinstance(data, dict) else {}
+
+
 def household_photos(sci):
-    """A species' household photos, newest first, each with its URL."""
+    """A species' household photos, newest first, each with its URL and
+    whether it's starred."""
     slug = household_slug(sci)
     entry = household_index().get(slug)
     if not isinstance(entry, dict):
         return []
-    out = [dict(p, url="/household-photos/%s/%s" % (slug, urllib.parse.quote(p["file"])))
+    stars = set(household_stars().get(slug) or [])
+    out = [dict(p, url="/household-photos/%s/%s" % (slug, urllib.parse.quote(p["file"])),
+                starred=p["file"] in stars)
            for p in entry.get("photos", []) if isinstance(p, dict) and p.get("file")]
     out.sort(key=lambda p: str(p.get("date") or ""), reverse=True)
     return out
+
+
+def household_pick(photos):
+    """The photo that stands for the bird: a random starred one, else the newest."""
+    starred = [p for p in photos if p.get("starred")]
+    return random.choice(starred) if starred else (photos[0] if photos else None)
 
 # Species descriptions for the About tab, built by build_descriptions.py from
 # Wikipedia lead extracts (CC BY-SA; each entry carries its article URL for
@@ -1463,7 +1536,18 @@ class Handler(BaseHTTPRequestHandler):
     @staticmethod
     def _libraries_payload():
         counts = library_counts()
-        return [dict(meta, count=counts.get(lib, 0)) for lib, meta in list_libraries().items()]
+        packs = set(woodblock_packs())
+        out = []
+        for lib, meta in list_libraries().items():
+            row = dict(meta, count=counts.get(lib, 0), inGroup=lib in packs)
+            if lib == WOODBLOCK:
+                # One choice for the whole group: birds any of its packs draws.
+                birds = set()
+                for l in woodblock_group():
+                    birds |= {b for b in _images_index(l) if b.endswith("_perched")}
+                row.update(groupCount=len(birds), groupPacks=len(packs) + 1)
+            out.append(row)
+        return out
 
     @staticmethod
     def _heard_collage():
@@ -1494,7 +1578,8 @@ class Handler(BaseHTTPRequestHandler):
     @staticmethod
     def _atlas_filters():
         """What the Atlas filter chips need. A list is null while its source
-        is off; photographed maps sci -> the newest folder photo's URL.
+        is off; photographed maps sci -> the URL of a random starred folder
+        photo, else the newest.
           nearby: species codes reported on eBird within the distance setting
                   and Days out (the eBird collage's window), needed or not.
           heard:  [code, sci] pairs heard within the Heard collage's window."""
@@ -1522,9 +1607,9 @@ class Handler(BaseHTTPRequestHandler):
         for slug, entry in household_index().items():
             if not isinstance(entry, dict) or not entry.get("sci"):
                 continue
-            photos = household_photos(entry["sci"])
-            if photos:
-                out["photographed"][entry["sci"]] = photos[0]["url"]
+            pick = household_pick(household_photos(entry["sci"]))
+            if pick:
+                out["photographed"][entry["sci"]] = pick["url"]
         return out
 
     def handle_heard_get(self, path, qs):
@@ -1913,7 +1998,8 @@ class Handler(BaseHTTPRequestHandler):
         if parsed.path not in ("/api/lifelist", "/api/settings", "/api/note",
                                "/api/upload-image", "/api/delete-image",
                                "/api/bird-notes", "/api/bird-photos",
-                               "/api/plate-flags", "/api/libraries", "/api/stations"):
+                               "/api/plate-flags", "/api/art-pick", "/api/libraries", "/api/stations",
+                               "/api/photo-stars"):
             return self.send_json({"error": "unknown endpoint"}, 404)
         try:
             length = int(self.headers.get("Content-Length", 0))
@@ -1924,6 +2010,45 @@ class Handler(BaseHTTPRequestHandler):
 
             if parsed.path == "/api/libraries":
                 return self.handle_new_library(payload)
+
+            if parsed.path == "/api/photo-stars":
+                # Star or unstar one household photo: {sci, file, starred}.
+                sci = (payload.get("sci") or "").strip()
+                fname = payload.get("file") or ""
+                slug = household_slug(sci)
+                entry = household_index().get(slug)
+                listed = {p.get("file") for p in (entry or {}).get("photos", []) if isinstance(p, dict)}
+                if not sci or not isinstance(entry, dict) or fname not in listed:
+                    return self.send_json({"error": "no such photo"}, 400)
+                stars = household_stars()
+                files = [f for f in (stars.get(slug) or []) if f in listed and f != fname]
+                if payload.get("starred"):
+                    files.append(fname)
+                if files:
+                    stars[slug] = files
+                else:
+                    stars.pop(slug, None)
+                write_json_atomic(household_stars_path(), stars)
+                pick = household_pick(household_photos(sci))
+                return self.send_json({"ok": True, "starred": files,
+                                       "photo": pick["url"] if pick else None})
+
+            if parsed.path == "/api/art-pick":
+                # Which woodblock pack draws this bird ("" = the default
+                # order: main set, then North American packs, then the rest).
+                key = str(payload.get("key") or "")
+                lib = str(payload.get("library") or "")
+                if not re.fullmatch(r"[a-z]+(-[a-z]+)*", key):
+                    return self.send_json({"error": "valid bird key required"}, 400)
+                if lib and lib not in woodblock_group():
+                    return self.send_json({"error": "Only a woodblock pack can be picked."}, 400)
+                picks = art_picks()
+                if lib:
+                    picks[key] = lib
+                else:
+                    picks.pop(key, None)
+                write_json_atomic(ART_PICKS_PATH, picks)
+                return self.send_json({"ok": True, "pick": lib})
 
             if parsed.path == "/api/plate-flags":
                 # A flag names one version of a bird's art: "<library>:<pose>",

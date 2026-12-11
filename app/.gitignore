@@ -46,3 +46,6 @@ images/bundle-*/
 # The household's bird photographs (photos.json + a folder per bird), the
 # default photos folder: personal, and it travels with the app folder.
 /photos/
+
+# Which woodblock pack draws each bird, picked on its Atlas page.
+data/art_picks.json

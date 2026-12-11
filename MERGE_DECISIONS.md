@@ -179,5 +179,12 @@ From a happy accident: woodblock had no Fish Crow, so its full Birds of America 
 - **Fish Crow's size** was 36 in (Wikipedia's wingspan, read as its length); it's now 15 in, curated in `build_species_data.py`. Curated sizes now drop a Wikipedia range that is far off (11 such ranges, e.g. Great Blue Heron "4.8–6 in"); 14 other crows' estimates moved from 17.7 to 17.5 in.
 - Checked on the test server: one plate on each collage (24 h, 7 days, eBird) and on a phone width, the Fish Crow drawn from the Florida woodblock pack, sizes compared before picking "large". No console errors. This install's settings were put back (Centrepiece off) for the household to choose.
 
+### Woodblock packs (after phase 8)
+The ⚙ Illustrations row had more choices than styles: the main Japanese Woodblock set, 8 regional Japanese Woodblock packs and Canberra / ACT Kachō-e all share one style.
+- They are **one choice, "Japanese Woodblock (10 packs)"**. Each pack stays in its own folder with its own credit (Attribution still lists them all, and `install_bundles.py` can still update them); only the ⚙ rows and the bird pages treat them as one. Birds of America and Evolutionary Impressionist stay separate. A setting that named a pack becomes Japanese Woodblock.
+- **Which picture:** the household picks per bird on its Atlas page (pills read "Woodblock · England, UK"; "Use this woodblock picture", "Back to the default"), saved in `data/art_picks.json` (not in git). Unpicked: the main set, then the North American packs (Florida, Southern Ontario), then the rest, biggest first. Centrepiece uses the same order.
+- The Iceland Gull is picked as the England, UK drawing (the one whose chest was repaired), since the default order would now give it the Florida drawing.
+- Checked on the test server: ⚙ shows Birds of America, Evolutionary Impressionist, Japanese Woodblock (10 packs), Centrepiece; picking on the Iceland Gull's page changes the collage's picture; a non-woodblock pick is refused.
+
 ### After the merge
 - Simple mode (what it hides), then hosting.

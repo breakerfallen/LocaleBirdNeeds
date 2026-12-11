@@ -83,7 +83,7 @@
   .chips { display: flex; gap: 5px; flex: none; }
   .chips .pill { min-height: 32px; padding: 0 11px; font-size: 12.5px; }
   .polaroid { flex: none; box-sizing: border-box; background: #f4f1ea; border: 1px solid #d8d2c4;
-              box-shadow: 0 2px 5px rgba(0,0,0,.35); padding: 6% 6% 16%; transform: rotate(-2deg); }
+              box-shadow: 0 2px 5px rgba(0,0,0,.35); padding: 3px 3px 9px; transform: rotate(-2deg); }
   .stampslot { flex: none; position: relative; display: block; }
   .stampslot > .stamp-fit { position: absolute; transition: none; pointer-events: none; }
   /* AV's own Atlas grid rule (stamps.css .atlas-grid .stamp): each design is
@@ -92,7 +92,10 @@
     transform: translate(-50%, -50%) scale(var(--scale, 1)) rotate(var(--tilt, 0deg));
     transform-origin: 50% 50%; filter: none !important; }
   .stampslot .stamp .face { box-shadow: none; }
-  .polaroid img { width: 100%; height: 100%; object-fit: cover; display: block; background: #222; }
+  /* .sprow .platecol img (contain + drop shadow) would otherwise win and shrink
+     the photo to fit; a polaroid's photo fills its window, cropped. */
+  .polaroid img, .sprow .platecol .polaroid img { width: 100%; height: 100%; object-fit: cover;
+    object-position: center; display: block; background: #222; filter: none; }
   html.dark .sprow .platecol .polaroid img { filter: none; }
   .linkpill { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px;
               border: 1px solid var(--accent); border-radius: 22px; color: var(--accent);
@@ -202,7 +205,6 @@
                          filter: drop-shadow(0 2px 3px rgba(60,45,20,0.15)); }
   html.dark .sprow .platecol img { filter: none; }
   html.dark .sprow .platecol img[src*="/vendor/silhouettes/"] { filter: invert(0.82) brightness(1.05); }
-  .lencap { font-family: var(--hand); font-size: 14px; color: var(--ink-soft); line-height: 1; }
   .sprow .body { flex: 1; min-width: 0; padding-bottom: 2px; }
   .sprow .nm { display: block; font-size: 16.5px; line-height: 1.2; text-wrap: pretty; }
   .sprow .sci { font-size: 11.5px; }
@@ -348,13 +350,18 @@
   .photocap { font-size: 12px; color: var(--ink-soft); margin-top: 11px;
               line-height: 1.5; text-wrap: pretty; }
 
+  .pickrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .heardchart { display: flex; align-items: flex-end; gap: 2px; height: 74px; margin: 6px 0 4px;
                 border-bottom: 1px solid var(--paper-edge); }
   .heardchart .bar { flex: 1 1 0; min-width: 0; background: var(--ink); opacity: .78; border-radius: 1px 1px 0 0; }
   .heardchart .bar.zero { background: transparent; }
   .heardaxis { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10px;
                color: var(--ink-soft); letter-spacing: .03em; margin-bottom: 4px; }
-  .hphoto { margin: 0; min-width: 0; }
+  .hphoto { margin: 0; min-width: 0; position: relative; }
+  .hphoto .star { position: absolute; top: 6px; right: 6px; z-index: 2; width: 34px; height: 34px;
+                  border-radius: 50%; border: 0; background: rgba(0,0,0,.45); color: #fff;
+                  font-size: 19px; line-height: 34px; padding: 0; cursor: pointer; }
+  .hphoto .star.on { background: var(--accent); color: var(--paper); }
   .hphoto a { display: block; }
   .hphoto img { width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block;
                 border-radius: 4px; border: 1px solid var(--paper-edge); }
@@ -533,9 +540,10 @@ function scopeRows() {
   ROWS = sc.field ? ROWS_ALL.filter(r => r[sc.field] === true) : ROWS_ALL;
 }
 const PREFS_KEY = "nn-atlas-prefs";
-let prefs = { sort: "az", scale: false, collapsed: {}, scope: "region" };
+let prefs = { sort: "az", sil: false, collapsed: {}, scope: "region" };
 try { Object.assign(prefs, JSON.parse(localStorage.getItem(PREFS_KEY) || "{}")); } catch (e) {}
 if (prefs.world) { prefs.scope = "world"; delete prefs.world; }   // pre-roll-up setting
+delete prefs.scale;   // the old "To scale" pill, now gone
 const savePrefs = () => { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (e) {} };
 
 const S = {
@@ -596,7 +604,6 @@ function fmtD(iso, long) {
 }
 const lenL = (n) => (n % 1 ? String(+n.toFixed(2)) : String(n)) + "″";
 const D2 = (n) => (n < 10 ? "0" : "") + n;
-const scalePx = (len) => Math.max(20, Math.min(140, 18 + len * 2.05));
 
 // ABA rarity: the code is always shown when known; a bird at or above the
 // ⚙ threshold is marked as a rarity.
@@ -631,7 +638,17 @@ function plateImg(r, size, pose, lib) {
 // photo in the plate's slot; the rest keep their plate.
 // The rest get their family's AvianVisitors stamp, drawn from the board's art
 // (AV's egg nest for a bird with no art); a plate if the stamps didn't load.
+// With the Silhouette pill on, every card shows the bird's typed silhouette
+// instead, so the shapes can be compared.
+function silImg(s, size) {
+  const img = el("img");
+  img.src = "/vendor/silhouettes/" + (s.shape || "songbird") + ".svg?v=3";
+  img.alt = s.comName + " (silhouette)";
+  img.style.width = size + "px"; img.style.height = size + "px";
+  return img;
+}
 function cardPicture(s, size) {
+  if (prefs.sil) return silImg(s, size);
   const url = photoOf(s);
   if (!url) return stampOf(s, size) || plateImg(s, size);
   const fig = el("span", "polaroid");
@@ -898,9 +915,7 @@ function speciesRow(s, opts) {
   opts = opts || {};
   const row = btn("sprow", "", () => openSpecies(s));
   const plate = el("span", "platecol");
-  const size = prefs.scale ? scalePx(s.lengthIn) : (opts.big ? 74 : 70);
-  plate.appendChild(cardPicture(s, size));
-  if (prefs.scale) plate.appendChild(el("span", "lencap", lenL(s.lengthIn)));
+  plate.appendChild(cardPicture(s, opts.big ? 74 : 70));
   const body = el("span", "body");
   const nm = el("span", "nm", s.comName);
   if (opts.big) nm.style.fontSize = "17px";
@@ -1088,6 +1103,28 @@ function toggleFlag(s, lib, pose) {
     .catch(() => { s.plateFlags = was; s.plateFlag = was.length > 0; render(); });
   render();
 }
+// A woodblock pack's pill: "Woodblock · England, UK" rather than the pack's
+// long name; the main set stays "Japanese Woodblock".
+function artLabel(a) {
+  if (!a.woodblock || a.library === "woodblock") return a.libraryName;
+  return "Woodblock · " + a.libraryName.replace(/^.*Japanese Woodblock\s*-\s*/, "");
+}
+function pickArt(s, lib) {
+  getJSON("/api/art-pick", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ key: s.artKey, library: lib }) })
+    .then(() => {
+      if (!lib) { location.reload(); return; }
+      // The picked pack moves to the front of the woodblock pictures.
+      const i = s.art.findIndex(a => a.library === lib);
+      const firstWood = s.art.findIndex(a => a.woodblock);
+      const [a] = s.art.splice(i, 1);
+      s.art.splice(firstWood, 0, a);
+      s.art.forEach(x => { x.picked = x.library === lib; });
+      if (s.art[0].woodblock) { s.img = a.img; s.imgFlight = a.imgFlight; s.library = lib; }
+      render();
+    })
+    .catch((e) => alert(e.message || "Couldn't save that pick."));
+}
 function libName(id) { const a = (FLAT.flatMap(s => s.art || [])).find(a => a.library === id); return a ? a.libraryName : id; }
 
 function renderPlatesView(body, flagged) {
@@ -1154,8 +1191,8 @@ function controlRow(showCollapse, scopeFams, orderSize) {
   row.appendChild(btn("pill" + (prefs.sort === "recent" ? " on" : ""), "Recent",
     () => { prefs.sort = "recent"; savePrefs(); render(); }));
   row.appendChild(el("span", "spacer"));
-  row.appendChild(btn("pill" + (prefs.scale ? " on" : ""), "To scale",
-    () => { prefs.scale = !prefs.scale; savePrefs(); render(); }));
+  row.appendChild(btn("pill" + (prefs.sil ? " on" : ""), "Silhouette",
+    () => { prefs.sil = !prefs.sil; savePrefs(); render(); }));
   if (showCollapse) {
     const anyOpen = scopeFams.some(f => famOpen(f, orderSize));
     row.appendChild(btn("pill", anyOpen ? "Collapse all" : "Expand all", () => {
@@ -1224,7 +1261,7 @@ function renderFamily(root) {
   left.appendChild(btn("pill" + (prefs.sort === "az" ? " on" : ""), "A–Z", () => { prefs.sort = "az"; savePrefs(); render(); }));
   left.appendChild(btn("pill" + (prefs.sort === "recent" ? " on" : ""), "Recent", () => { prefs.sort = "recent"; savePrefs(); render(); }));
   const right = el("div"); right.style.display = "flex"; right.style.gap = "6px"; right.style.alignItems = "center";
-  right.appendChild(btn("pill" + (prefs.scale ? " on" : ""), "To scale", () => { prefs.scale = !prefs.scale; savePrefs(); render(); }));
+  right.appendChild(btn("pill" + (prefs.sil ? " on" : ""), "Silhouette", () => { prefs.sil = !prefs.sil; savePrefs(); render(); }));
   right.appendChild(btn("pill ghost-accent", "Quiz me", startQuiz));
   row.append(left, right);
   wrap.appendChild(row);
@@ -1255,7 +1292,7 @@ function renderSpecies(root) {
   if ((s.art || []).length > 1) {
     s.art.forEach(a => {
       const on = shown && a.library === shown.library;
-      poses.appendChild(btn("pill" + (on ? " on" : ""), a.libraryName,
+      poses.appendChild(btn("pill" + (on ? " on" : ""), artLabel(a) + (a.picked ? " ✓" : ""),
         () => nav({ art: a.library, pose: "perched" }, false)));
     });
   }
@@ -1275,6 +1312,22 @@ function renderSpecies(root) {
   const badge = el("span", "needbadge" + (ns.length ? " hot" : ""), needTxt);
   nl.append(badge, el("span", "loc", s.lastLoc || ""));
   left.appendChild(nl);
+
+  // Japanese Woodblock is several packs; when more than one draws this bird,
+  // the household picks which one the collage uses (else main set first,
+  // then the North American packs, then the rest).
+  const wood = (s.art || []).filter(a => a.woodblock);
+  if (shown && shown.woodblock && wood.length > 1) {
+    const row = el("div", "pickrow"); row.style.marginTop = "10px";
+    const used = wood[0];   // the group's first is the woodblock picture drawn
+    if (shown.library === used.library) {
+      row.appendChild(el("span", "len", shown.picked ? "Your woodblock pick" : "The woodblock picture used"));
+      if (shown.picked) row.appendChild(btn("pill", "Back to the default", () => pickArt(s, "")));
+    } else {
+      row.appendChild(btn("pill", "Use this woodblock picture", () => pickArt(s, shown.library)));
+    }
+    left.appendChild(row);
+  }
 
   // Working note for the artist: flag a plate for re-rendering. The flagged
   // set is listed from the contents page.
@@ -1706,13 +1759,34 @@ function householdPhotos(s) {
   return null;
 }
 
+// A starred photo stands for the bird on its Atlas card; with several
+// starred, the card picks one at random. Unstarred, the newest is used.
+function starPhoto(s, p) {
+  const sci = s.sciName, on = !p.starred;
+  p.starred = on; render();
+  getJSON("/api/photo-stars", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ sci, file: p.file, starred: on }) })
+    .then(r => { if (r.photo) FILT.photographed[sci] = r.photo; })
+    .catch(() => { p.starred = !on; render(); });
+}
+
 function renderPhotosTab(panel, s) {
   const photos = householdPhotos(s);
   panel.appendChild(el("div", "sechead", "Photos"));
   if (!photos) { panel.appendChild(el("div", "photocap", "Loading…")); return; }
+  if (photos.length > 1) panel.appendChild(el("div", "photocap",
+    photos.some(p => p.starred)
+      ? "★ starred photos stand for the bird; with more than one, it picks at random."
+      : "Star a photo to have it stand for the bird; until then the newest does."));
   const grid = el("div", "photogrid");
   photos.forEach(p => {
     const fig = el("figure", "hphoto");
+    if (photos.length > 1) {
+      const st = btn("star" + (p.starred ? " on" : ""), p.starred ? "★" : "☆", (e) => { e.preventDefault(); e.stopPropagation(); starPhoto(s, p); });
+      st.title = p.starred ? "Unstar" : "Star: show this photo for the bird";
+      st.setAttribute("aria-pressed", p.starred ? "true" : "false");
+      fig.appendChild(st);
+    }
     const img = el("img"); img.src = p.url; img.alt = p.title || s.comName; img.loading = "lazy";
     if (p.link && /^https?:\/\//.test(p.link)) {
       const a = el("a"); a.href = p.link; a.target = "_blank"; a.rel = "noopener";

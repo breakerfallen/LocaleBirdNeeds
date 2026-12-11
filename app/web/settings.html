@@ -218,7 +218,7 @@
     </div>
   </div>
   <div class="setrow">
-    <div class="lab">Illustrations<div class="sub" id="libSub">Which image library draws the birds. Each is a folder in <code>images/</code> with a <code>library.json</code>. <b>Centrepiece</b>: Japanese Woodblock birds (gaps filled from the other woodblock packs) around one Birds of America plate, a different bird each day.</div></div>
+    <div class="lab">Illustrations<div class="sub" id="libSub">Which image library draws the birds. Each is a folder in <code>images/</code> with a <code>library.json</code>. <b>Japanese Woodblock</b> takes in every woodblock pack installed (main set first, then North American packs, then the rest); pick a bird's picture on its Atlas page. <b>Centrepiece</b>: Japanese Woodblock birds (gaps filled from the other woodblock packs) around one Birds of America plate, a different bird each day.</div></div>
     <div class="pills wrap" id="libPills"></div>
   </div>
   <div class="setrow" id="fallbackRow">
@@ -585,9 +585,11 @@ function buildLibraryUI(libs, current, fallback) {
   LIBRARIES = libs;
   const pills = document.getElementById("libPills");
   pills.innerHTML = "";
-  for (const l of libs) {
+  // A woodblock pack is part of the one Japanese Woodblock choice.
+  for (const l of libs.filter((x) => !x.inGroup)) {
     const b = document.createElement("button");
-    b.dataset.lib = l.id; b.textContent = `${l.name} (${l.count})`;
+    b.dataset.lib = l.id;
+    b.textContent = l.groupPacks > 1 ? `${l.name} (${l.groupPacks} packs)` : `${l.name} (${l.count})`;
     b.title = [l.author, l.license].filter(Boolean).join(" · ");
     pills.appendChild(b);
   }
@@ -601,7 +603,7 @@ function buildLibraryUI(libs, current, fallback) {
   }
   const fb = document.getElementById("fallbackPills");
   fb.innerHTML = "";
-  for (const l of libs) {
+  for (const l of libs.filter((x) => !x.inGroup)) {
     if (l.id === current) continue;
     const b = document.createElement("button");
     b.dataset.fallback = l.id; b.textContent = l.name;
