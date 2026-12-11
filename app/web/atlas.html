@@ -123,7 +123,6 @@
              padding: 0 11px; border-radius: 17px; font-size: 11.5px; flex: none;
              border: 1px solid var(--paper-edge); color: var(--ink-soft); }
   .whopill .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-  .needdot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
 
   /* ---- search ---- */
   .searchrow { display: flex; align-items: center; gap: 10px;
@@ -180,7 +179,6 @@
          font-size: 9.5px; font-weight: 600; letter-spacing: .04em; vertical-align: middle;
          border: 1px solid var(--paper-edge); color: var(--ink-soft); background: transparent; }
   .aba.rare { border-color: var(--seal); color: var(--seal); }
-  .sprow.rare { box-shadow: inset 3px 0 0 var(--seal); }
   /* ---- order page ---- */
   .masthead { display: flex; gap: 16px; align-items: flex-start; padding: 16px 0;
               border-bottom: 1px solid var(--paper-edge); }
@@ -219,7 +217,13 @@
            border-bottom: 1px dashed var(--paper-edge); text-align: left;
            padding: 12px 2px 11px; min-height: 56px; }
   .sprow .platecol { flex: none; width: 92px; display: flex; flex-direction: column;
-                     align-items: center; justify-content: flex-end; gap: 4px; }
+                     align-items: center; justify-content: flex-end; gap: 4px; position: relative; }
+  /* This device's person has seen it: a ticked box on the picture's corner. */
+  .sprow .seentick { position: absolute; top: 0; right: 4px; width: 18px; height: 18px;
+                     display: flex; align-items: center; justify-content: center;
+                     background: var(--paper); border: 1.5px solid var(--you); border-radius: 4px;
+                     color: var(--you); font-size: 13px; font-weight: 700; line-height: 1;
+                     box-shadow: 0 1px 2px rgba(0,0,0,0.18); }
   .sprow .platecol img { object-fit: contain;
                          filter: drop-shadow(0 2px 3px rgba(60,45,20,0.15)); }
   html.dark .sprow .platecol img { filter: none; }
@@ -232,7 +236,6 @@
   .sprow .tag { display: block; font-family: var(--hand); font-size: 15px;
                 color: var(--accent); margin-top: 3px; line-height: 1; }
   .sprow .right { flex: none; display: flex; align-items: center; gap: 6px; padding-bottom: 3px; }
-  .sprow .dots { display: inline-flex; align-items: center; gap: 4px; }
   .chev { color: var(--ink-soft); font-size: 14px; }
   .ordhead { font-size: 20px; line-height: 1; padding: 22px 0 4px;
              border-bottom: 1px solid var(--paper-edge); }
@@ -780,7 +783,6 @@ function abaBadge(r) {
   return b;
 }
 const andList = (xs) => xs.length > 2 ? xs.slice(0, -1).join(", ") + " and " + xs[xs.length - 1] : xs.join(" and ");
-const needers = (r) => peopleOf(CFG).map((p, i) => ({ p, i })).filter(x => needsFor(r, x.p.id));
 const daysAgo = (iso) => { const d = parseISO(iso); return d ? Math.max(0, Math.round((Date.now() - d) / 864e5)) : null; };
 
 // Every library's version of a bird comes back in r.art (the board's pick
@@ -837,19 +839,6 @@ function stampOf(s, size) {
   fit.style.setProperty("--fit-scale", Math.min(size / w, h / fh).toFixed(4));
   fit.style.left = (size - w) / 2 + "px"; fit.style.top = (h - fh) / 2 + "px";
   return slot;
-}
-function needDots(r) {
-  const w = el("span", "dots");
-  w.style.display = "inline-flex"; w.style.alignItems = "center"; w.style.gap = "4px";
-  // Two separate dots in two colors for a bird both people need — never one
-  // merged swatch.
-  needers(r).forEach(({ p, i }) => {
-    const d = el("span", "needdot");
-    d.style.background = personColor(i);
-    d.title = p.label + " needs";
-    w.appendChild(d);
-  });
-  return w;
 }
 
 /* ======================= taxonomy grouping ============================== */
@@ -1153,17 +1142,23 @@ function speciesRow(s, opts) {
   const row = btn("sprow", "", () => openSpecies(s));
   const plate = el("span", "platecol");
   plate.appendChild(cardPicture(s, opts.big ? 74 : 70));
+  const me = deviceUser(CFG);
+  if (me && s.needs && s.needs[me.id] === false) {
+    const t = el("span", "seentick", "✓");
+    t.title = me.label + " has seen this";
+    t.setAttribute("aria-label", me.label + " has seen this");
+    plate.appendChild(t);
+  }
   const body = el("span", "body");
   const nm = el("span", "nm", s.comName);
   if (opts.big) nm.style.fontSize = "17px";
   const sci = el("span", "sci", s.sciName); sci.style.fontSize = "11.5px";
   const badge = abaBadge(s);
   if (badge) nm.appendChild(badge);
-  if (isRare(s)) row.classList.add("rare");
   const meta = el("span", "meta", rowMeta(s));
   body.append(nm, sci, meta);
   const right = el("span", "right");
-  right.append(needDots(s), el("span", "chev", "›"));
+  right.append(el("span", "chev", "›"));
   row.append(plate, body, right);
   return row;
 }
@@ -1259,7 +1254,7 @@ function renderContentsBody(body) {
       const body2 = el("span"); body2.style.flex = "1"; body2.style.minWidth = "0";
       body2.append(el("span", "nm", s.comName),
                    el("span", "path", s._order.name + " › " + s._fam.name));
-      row.append(plateImg(s, 38), body2, needDots(s));
+      row.append(plateImg(s, 38), body2);
       box.appendChild(row);
     }
     body.appendChild(box);
