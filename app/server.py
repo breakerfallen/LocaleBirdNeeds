@@ -384,6 +384,19 @@ def keep_woodblock(code, sci, perched_lib, flight_lib):
                 rej = read_json(rej_path, [])
                 rej = sorted(set(rej if isinstance(rej, list) else []) | set(names))
                 write_json_atomic(rej_path, rej)
+    # A needs-work flag on a picture that's gone goes with it.
+    flags = plate_flags()
+    entry = flags.get(code) or {}
+    keep = {"%s:perched" % perched_lib, "%s:flight" % flight_lib}
+    gone = [k for k in entry if k.split(":")[0] in files and k not in keep]
+    if gone:
+        for k in gone:
+            entry.pop(k)
+        if entry:
+            flags[code] = entry
+        else:
+            flags.pop(code, None)
+        write_json_atomic(PLATE_FLAGS_PATH, flags)
     picks = art_picks()
     picks[bslug] = {"perched": perched_lib, "flight": flight_lib if has_flight else perched_lib}
     write_json_atomic(ART_PICKS_PATH, picks)

@@ -237,7 +237,7 @@
   .picktile .packname { color: #d8d0bc; font-size: 11.5px; text-align: center; }
   .picknote { color: var(--ink-soft); font-size: 12.5px; margin-top: 8px; }
   .needswork { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
-  .worknote { flex: 1; min-width: 12em; max-width: 26em; font: inherit; font-size: 13px; padding: 5px 10px;
+  .worknote { flex: 1; min-width: 16em; max-width: 30em; font: inherit; font-size: 13px; padding: 5px 10px;
               border: 1px solid var(--paper-edge); border-radius: 8px; background: var(--paper); color: var(--ink); }
   .flagnote { display: block; color: var(--accent); font-size: 12.5px; font-style: italic; }
   .wholine { font-family: var(--hand); font-size: 20px; color: var(--ink-soft); padding: 6px 0 2px; }
@@ -1265,7 +1265,9 @@ function pickCard(s) {
       row.appendChild(tile);
     });
     card.appendChild(row);
-    if (done) card.appendChild(needsWork(s, done[pose], pose));
+    // Flag the selected picture while choosing, or the kept one after.
+    const chosen = done ? done[pose] : sel[pose];
+    if (chosen) card.appendChild(needsWork(s, chosen, pose, w[pose].length > 1 && !done));
   }
 
   if (done) {
@@ -1295,18 +1297,21 @@ function keepPicks(s, sel, others) {
     .catch(e => alert(e.message || "Couldn't keep those."));
 }
 // "Needs work": a flag on the kept picture, with the reason.
-function needsWork(s, lib, pose) {
+function needsWork(s, lib, pose, named) {
   const row = el("div", "needswork");
   const key = flagKey(lib, pose);
   const note = (s.plateNotes || {})[key];
+  const which = named ? " (" + artLabel((s.art || []).find(a => a.library === lib) || { libraryName: lib })
+    .replace(/^Woodblock · /, "") + ")" : "";
   if (flagIsSet(s, lib, pose)) {
-    row.append(el("span", "flagnote", "✍ needs work" + (note ? ": “" + note + "”" : "")),
+    row.append(el("span", "flagnote", "✍ needs work" + which + (note ? ": “" + note + "”" : "")),
                btn("pill", "Clear", () => saveNeedsWork(s, lib, pose, false, "")));
     return row;
   }
-  const input = el("input"); input.type = "text"; input.placeholder = "Needs work? Say why…";
+  const input = el("input"); input.type = "text";
+  input.placeholder = "Needs work? Say why…";
   input.maxLength = 300; input.className = "worknote";
-  const save = btn("pill", "✍ Mark needs work", () => saveNeedsWork(s, lib, pose, true, input.value.trim()));
+  const save = btn("pill", "✍ Mark" + (which ? which.replace(/[()]/g, "") : "") + " as needs work", () => saveNeedsWork(s, lib, pose, true, input.value.trim()));
   input.addEventListener("keydown", e => { if (e.key === "Enter") save.click(); });
   row.append(input, save);
   return row;
