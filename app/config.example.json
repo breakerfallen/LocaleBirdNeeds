@@ -15,6 +15,9 @@
   "_who": "The household: id -> display name. Ids are lowercase slugs (they become data/life_<id>.json and settings values). Any number of people works; the UI builds itself from this list.",
   "people": { "kathryn": "Kathryn", "melissa": "Melissa" },
 
+  "_in_app": "People who record sightings in this app rather than on eBird (ids from people). Their bird pages get '+ <name> saw it' while nothing records them seeing the bird; a saved sighting (data/app_sightings.json) puts it on their life list.",
+  "in_app": [],
+
   "_sources": "Where the birds come from; turn on either or both. This and station_id, min_confidence and photos_dir below only set up a new install: after the first run they live under ⚙ → Sources (data/settings.json). needs: nearby eBird sightings filtered by the household's life lists (uses the eBird key and center point above). heard: detections from a BirdWeather PUC station, set up under birdweather below.",
   "sources": { "needs": true, "heard": true },
 

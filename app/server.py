@@ -590,10 +590,29 @@ def life_path(person):
     return os.path.join(DATA_DIR, "life_%s.json" % person)
 
 
+# People who record their sightings in this app rather than on eBird
+# (config.json "in_app"). Each sighting saved from a bird page goes in
+# data/app_sightings.json ({person: {speciesCode: [{id, date, loc, sci}]}})
+# and counts as that bird being on their life list.
+APP_SIGHTINGS_PATH = os.path.join(DATA_DIR, "app_sightings.json")
+
+
+def in_app_people():
+    return [p for p in (CONFIG.get("in_app") or []) if p in PEOPLE]
+
+
+def app_sightings():
+    data = read_json(APP_SIGHTINGS_PATH, {})
+    return data if isinstance(data, dict) else {}
+
+
 def load_life_sets():
     sets = {}
+    app = app_sightings()
     for person in PEOPLE:
-        entries = read_json(life_path(person), [])
+        entries = list(read_json(life_path(person), []))
+        for rows in (app.get(person) or {}).values():
+            entries += [{"sci": r.get("sci")} for r in rows if r.get("sci")]
         s = set()
         for e in entries:
             sci = (e.get("sci") or "").lower()
@@ -1139,6 +1158,55 @@ def get_nearby_obs(place=None):
 
 
 STATES_PATH = os.path.join(DATA_DIR, "ebird_states.json")
+PLACE_REGIONS_PATH = os.path.join(DATA_DIR, "place_regions.json")
+
+
+def place_region(place):
+    """The state or province an eBird place is in ({code, country}), from the
+    nearest eBird hotspot, looked up once per spot and kept on disk."""
+    key = "%.4f,%.4f" % (place["lat"], place["lng"])
+    known = read_json(PLACE_REGIONS_PATH, {})
+    if key in known:
+        return known[key]
+    spots = ebird_get("/ref/hotspot/geo?" + q(lat=place["lat"], lng=place["lng"], dist=50, fmt="json")) or []
+    best = min(spots, key=lambda h: (h.get("lat", 0) - place["lat"]) ** 2 + (h.get("lng", 0) - place["lng"]) ** 2,
+               default=None)
+    if not best or not best.get("subnational1Code"):
+        return None
+    out = {"code": best["subnational1Code"], "country": best.get("countryCode") or best["subnational1Code"][:2]}
+    known[key] = out
+    write_json_atomic(PLACE_REGIONS_PATH, known)
+    return out
+
+
+def ebird_areas(st=None):
+    """The eBird tab's area pills: near each eBird place, each place's state,
+    each place's country. The first is the place the collage shows."""
+    st = st or load_settings()
+    miles = st["dist_miles"]
+    names = {r["code"]: r["name"] for r in (read_json(STATES_PATH, None) or [])}
+    places = sorted(st["places"], key=lambda p: p["id"] != st["place"])
+    near, states, countries = [], [], []
+    for p in st["places"]:
+        near.append({"key": "near:" + p["id"], "label": p["name"],
+                     "sub": "Within %d mi of %s" % (miles, p["name"])})
+    for p in places:
+        try:
+            reg = place_region(p)
+        except Exception:
+            reg = None
+        if not reg:
+            continue
+        if reg["code"] not in [a["code"] for a in states]:
+            states.append({"key": "region:" + reg["code"], "code": reg["code"],
+                           "label": names.get(reg["code"], reg["code"]),
+                           "sub": "Anywhere in " + names.get(reg["code"], reg["code"])})
+        if reg["country"] not in [a["code"] for a in countries]:
+            label = {"US": "US", "CA": "Canada"}.get(reg["country"], reg["country"])
+            countries.append({"key": "region:" + reg["country"], "code": reg["country"], "label": label,
+                              "sub": "Anywhere in " + ("the US" if label == "US" else label)})
+    return {"areas": near + states + countries, "default": "near:" + st["place"],
+            "local": "near:" + st["places"][0]["id"]}
 
 
 def ebird_states():
@@ -1265,6 +1333,64 @@ def _qualified_loc(row):
     if region and region.lower() not in loc.lower():
         loc = (loc + " · " + region) if loc else region
     return loc, info.get("lat"), info.get("lng")
+
+
+_seen_where_cache = {"key": None, "data": ({}, {})}
+
+
+def _seen_where_build():
+    """Where each person has seen each bird, and how finely that is known.
+    Returns (where, levels): where = {person: {speciesCode: set of eBird
+    region codes ("US-CO", "GB-ENG"), or "ABA" when only the ABA Area is
+    known}}; levels = {person: "places" | "aba"}. People not in levels
+    can't be placed at all.
+
+    An uploaded sightings export (its State/Province column) is the real
+    answer. Until one is uploaded, config.json's "seen_where" can stand in
+    for a person: "like:<other>" = seen wherever <other> saw the same bird;
+    "aba" = their whole life list is in the ABA Area."""
+    where, levels = {}, {}
+    for p in PEOPLE:
+        mine = {}
+        for sci, rows in read_json(sightings_path(p), {}).items():
+            code = taxonomy_code_for(sci)
+            if not code:
+                continue
+            for r in rows:
+                st = (r.get("state") or "").strip().upper()
+                if st:
+                    mine.setdefault(code, set()).add(st)
+        if mine:
+            where[p], levels[p] = mine, "places"
+    for p, rule in (CONFIG.get("seen_where") or {}).items():
+        if p not in PEOPLE or p in levels or not isinstance(rule, str):
+            continue
+        codes = {taxonomy_code_for(e.get("sci")) for e in read_json(life_path(p), [])} - {None}
+        if not codes:
+            continue
+        if rule.startswith("like:") and levels.get(rule[5:]) == "places":
+            other = where[rule[5:]]
+            where[p] = {c: set(other[c]) for c in codes if c in other}
+            levels[p] = "places"
+        elif rule == "aba":
+            where[p] = {c: {"ABA"} for c in codes}
+            levels[p] = "aba"
+    return where, levels
+
+
+def seen_where():
+    """(where, levels) — see _seen_where_build; cached on the exports."""
+    key = []
+    for p in PEOPLE:
+        for path in (sightings_path(p), life_path(p)):
+            try:
+                key.append(os.path.getmtime(path))
+            except OSError:
+                key.append(0)
+    key = tuple(key)
+    if _seen_where_cache["key"] != key:
+        _seen_where_cache.update(key=key, data=_seen_where_build())
+    return _seen_where_cache["data"]
 
 
 def seeded_atlas_entries():
@@ -1899,6 +2025,12 @@ class Handler(BaseHTTPRequestHandler):
                     "has_aba": bool(aba_codes().get("codes") or CONFIG.get("aba_regions")
                                     or CONFIG.get("atlas_regions")),
                     "people": [{"id": p, "label": PEOPLE_LABELS[p]} for p in PEOPLE],
+                    "in_app": in_app_people(),
+                    # How finely each person's sightings can be placed
+                    # ("places" / "aba"), and what the ABA Area is made of,
+                    # for the Atlas's Area menu.
+                    "located": seen_where()[1],
+                    "aba_regions": CONFIG.get("aba_regions") or CONFIG.get("atlas_regions") or [],
                     "life_counts": counts,
                     "sources": st["sources"],
                     "stations": heard.status()["stations"],
@@ -1963,6 +2095,7 @@ class Handler(BaseHTTPRequestHandler):
                 active = {p: s for p, s in life_sets.items() if s}
                 table = load_species_table()
                 region, aba = atlas_scopes()
+                where, _ = seen_where()
                 out = []
                 flags = plate_flags()
                 for code, e in atlas.items():
@@ -1987,6 +2120,9 @@ class Handler(BaseHTTPRequestHandler):
                     row["inRegion"] = code in region if region is not None else None
                     row["inAba"] = code in aba if aba is not None else None
                     row["needs"] = need_status(e.get("sciName"), active)
+                    # Where each person with a located export saw it, so
+                    # "has seen" / "still needs" can follow the Area menu.
+                    row["seenIn"] = {p: sorted(m.get(code, ())) for p, m in where.items()}
                     row.update(enrich(e, table))
                     row.update(taxonomy_fields(e.get("speciesCode")))
                     row.update(description_fields(e.get("sciName")))
@@ -2005,12 +2141,24 @@ class Handler(BaseHTTPRequestHandler):
                 # Same radius the board is using (the cog setting), not the
                 # static config default — otherwise the detail page shows
                 # sightings from outside the chosen circle.
-                dist_km = effective_dist_km(load_settings())
-                here = cur_place()
-                data = ebird_get("/data/obs/geo/recent/%s?" % urllib.parse.quote(code) + q(
-                    lat=here["lat"], lng=here["lng"], dist=dist_km,
-                    back=CONFIG["back_days"], includeProvisional="true", maxResults=200)
-                ) if sources_now()["needs"] else []
+                # area= picks where: near:<place id> (that place's circle)
+                # or region:<code> (a state, province or country).
+                st = load_settings()
+                dist_km = effective_dist_km(st)
+                area = qs.get("area", [""])[0]
+                here = next((p for p in st["places"] if "near:" + p["id"] == area), None) or cur_place(st)
+                region = area[7:] if area.startswith("region:") else ""
+                if region and not re.fullmatch(r"[A-Z]{2}(-[A-Z0-9]{1,3})?", region):
+                    return self.send_json({"error": "bad region"}, 400)
+                if not sources_now()["needs"]:
+                    data = []
+                elif region:
+                    data = ebird_get("/data/obs/%s/recent/%s?" % (region, urllib.parse.quote(code)) + q(
+                        back=CONFIG["back_days"], includeProvisional="true"))
+                else:
+                    data = ebird_get("/data/obs/geo/recent/%s?" % urllib.parse.quote(code) + q(
+                        lat=here["lat"], lng=here["lng"], dist=dist_km,
+                        back=CONFIG["back_days"], includeProvisional="true", maxResults=200))
                 table = load_species_table()
                 info = {}
                 if data:
@@ -2030,6 +2178,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"sightings": data, "info": info,
                                        "mine": mine, "note": note,
                                        "people": [{"id": p, "label": PEOPLE_LABELS[p]} for p in PEOPLE]})
+
+            if path == "/api/ebird-areas":
+                if not sources_now()["needs"]:
+                    return self.send_json({"error": "eBird is off"}, 404)
+                return self.send_json(ebird_areas())
 
             if path == "/api/species-art":
                 code = qs.get("code", [""])[0]
@@ -2133,8 +2286,12 @@ class Handler(BaseHTTPRequestHandler):
                                          "subId": r.get("subId") or ""})
                         if mine:
                             out[p] = mine
+                app = {}
+                for p, by in app_sightings().items():
+                    if p in PEOPLE and by.get(code):
+                        app[p] = by[code]
                 return self.send_json({"people": [{"id": p, "label": PEOPLE_LABELS[p]} for p in PEOPLE],
-                                       "sightings": out})
+                                       "sightings": out, "app": app, "in_app": in_app_people()})
 
             if path == "/api/species-search":
                 term = (qs.get("q", [""])[0] or "").strip().lower()
@@ -2241,7 +2398,7 @@ class Handler(BaseHTTPRequestHandler):
                                "/api/upload-image", "/api/delete-image",
                                "/api/bird-notes", "/api/bird-photos",
                                "/api/plate-flags", "/api/art-pick", "/api/woodblock-keep", "/api/places", "/api/libraries", "/api/stations",
-                               "/api/photo-stars"):
+                               "/api/photo-stars", "/api/app-sightings"):
             return self.send_json({"error": "unknown endpoint"}, 404)
         try:
             length = int(self.headers.get("Content-Length", 0))
@@ -2408,6 +2565,35 @@ class Handler(BaseHTTPRequestHandler):
                 write_json_atomic(BIRD_NOTES_PATH, notes)
                 return self.send_json({"ok": True, "field": entry.get("field", []),
                                        "id": entry.get("id", [])})
+
+            # A sighting saved in the app by someone who doesn't use eBird
+            # (config.json "in_app"), or {remove: id} to take one back.
+            if parsed.path == "/api/app-sightings":
+                person = payload.get("person") or ""
+                code = (payload.get("code") or "").strip().lower()
+                if person not in in_app_people():
+                    return self.send_json({"error": "that person doesn't record sightings in the app"}, 400)
+                if not re.fullmatch(r"[a-z0-9]+", code):
+                    return self.send_json({"error": "valid species code required"}, 400)
+                data = app_sightings()
+                rows = data.setdefault(person, {}).setdefault(code, [])
+                if payload.get("remove"):
+                    rows[:] = [r for r in rows if r.get("id") != payload["remove"]]
+                else:
+                    sci = (payload.get("sci") or "").strip()
+                    if taxonomy_code_for(sci) != code:
+                        return self.send_json({"error": "scientific name doesn't match the species"}, 400)
+                    date = payload.get("date") or ""
+                    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+                        date = datetime.date.today().isoformat()
+                    import time as _t
+                    rows.append({"id": "a%d" % int(_t.time() * 1000), "date": date,
+                                 "loc": (payload.get("loc") or "").strip()[:300], "sci": sci})
+                    rows.sort(key=lambda r: r["date"], reverse=True)
+                if not rows:
+                    del data[person][code]
+                write_json_atomic(APP_SIGHTINGS_PATH, data)
+                return self.send_json({"ok": True, "rows": data.get(person, {}).get(code, [])})
 
             if parsed.path == "/api/bird-photos":
                 import base64 as _b64, time as _t

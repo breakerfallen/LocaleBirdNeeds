@@ -261,29 +261,36 @@
   .wholine { font-family: var(--hand); font-size: 20px; color: var(--ink-soft); padding: 6px 0 2px; }
 
   /* ---- species page ---- */
-  .spcols { display: grid; grid-template-columns: 1fr; gap: 18px 30px;
-            align-items: start; padding-top: 12px; }
-  @media (min-width: 760px) { .spcols { grid-template-columns: minmax(240px, 340px) 1fr; } }
-  .heroCol { padding-bottom: 78px; }
-  .hero { width: 100%; height: 230px; display: flex; align-items: flex-end;
-          justify-content: center; border: 1px solid var(--paper-edge);
-          border-radius: 5px; overflow: hidden; }
+  /* the picture (with its strip of controls) beside the name */
+  .bphead { display: grid; grid-template-columns: 1fr; gap: 14px 24px; align-items: start; padding-top: 12px; }
+  @media (min-width: 640px) { .bphead { grid-template-columns: 280px 1fr; } }
+  .bppic { border: 1px solid var(--paper-edge); border-radius: 5px; overflow: hidden; background: var(--card); }
+  .hero { width: 100%; height: 200px; display: flex; align-items: flex-end;
+          justify-content: center; padding: 6px 6px 0; overflow: hidden; }
   .hero.herostamp { align-items: center; justify-content: center; }
   .stamp .stampslot { margin: 0 auto; }
   .hero img { max-width: 100%; max-height: 100%; object-fit: contain; }
-  .poserow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
-  .poserow .len { flex: 1; text-align: right; font-family: var(--hand);
-                  font-size: 17px; color: var(--ink-soft); }
-  .needline { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--paper-edge);
-              display: flex; align-items: baseline; gap: 8px; }
-  .needbadge { font-family: var(--mono); font-size: 9.5px; letter-spacing: .06em;
-               text-transform: uppercase; padding: 3px 7px; border-radius: 3px; flex: none;
-               color: var(--ink-soft); border: 1px solid var(--paper-edge); }
-  .needbadge.hot { color: var(--paper); background: var(--accent); border-color: var(--accent); }
-  .needline .loc { font-size: 12px; color: var(--ink-soft); text-wrap: pretty; }
-  .titlerow2 { display: flex; align-items: flex-start; gap: 16px; }
-  .titlerow2 h1 { margin: 0; font-size: 30px; line-height: 1.1; font-weight: 500; text-wrap: pretty; }
-  .titlerow2 .csci { font-style: italic; color: var(--ink-soft); font-size: 14px; margin-top: 3px; }
+  .picstrip { display: flex; align-items: center; gap: 6px; padding: 5px 6px;
+              border-top: 1px solid var(--paper-edge); }
+  .artsel { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink-soft);
+            font: inherit; font-size: 12.5px; padding: 3px 0; cursor: pointer; }
+  .artname { flex: 1; min-width: 0; font-size: 12.5px; color: var(--ink-soft); white-space: nowrap;
+             overflow: hidden; text-overflow: ellipsis; }
+  .seg { display: inline-flex; flex: none; border: 1px solid var(--paper-edge); border-radius: 11px; overflow: hidden; }
+  .seg button { padding: 3px 9px; font-size: 11.5px; color: var(--ink-soft); }
+  .seg button.on { background: var(--accent); color: var(--paper); }
+  .flagbtn { flex: none; width: 28px; height: 28px; border-radius: 14px; font-size: 14px; opacity: .7; }
+  .flagbtn:hover { opacity: 1; background: var(--paper-edge); }
+  .flagbtn.on { opacity: 1; background: var(--accent); color: var(--paper); }
+  .bppic .flagnote { padding: 0 8px 6px; }
+  .bptitle h1 { margin: 0; font-size: 30px; line-height: 1.1; font-weight: 500; text-wrap: pretty; }
+  .bptitle .csci { font-style: italic; color: var(--ink-soft); font-size: 14px; margin-top: 3px; }
+  .whochips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .whochip { font-family: var(--mono); font-size: 11px; letter-spacing: .03em; padding: 4px 10px;
+             border-radius: 12px; border: 1px solid var(--paper-edge); background: var(--card); color: var(--ink); }
+  .whochip:hover { border-color: var(--accent); }
+  .whochip .ok { color: var(--you); font-weight: 700; }
+  .whochip.need { background: var(--accent); border-color: var(--accent); color: var(--paper); }
   .taxpath { font-size: 11.5px; color: var(--ink-soft); margin-top: 5px; letter-spacing: .02em; }
   .statrow { display: flex; flex-wrap: wrap; gap: 5px 14px; margin-top: 11px;
              font-family: var(--mono); font-size: 10.5px; letter-spacing: .03em; color: var(--ink-soft); }
@@ -293,6 +300,41 @@
   .stamp img { width: 100%; height: 62px; object-fit: contain; display: block; }
   .stamp .no { font-family: var(--mono); font-size: 7.5px; letter-spacing: .06em;
                text-align: center; margin-top: 3px; color: var(--ink-soft); }
+  /* Sightings: who / date / where / from what, one row each */
+  .toolrow { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 8px; }
+  .sawform { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; padding: 10px 12px;
+             border: 1px solid var(--accent); border-radius: 6px; background: var(--card); }
+  .sawform .lbl { font-family: var(--hand); font-size: 19px; color: var(--accent); }
+  .sawform input[type=text] { flex: 1; min-width: 10em; }
+  .listed { border-bottom: 1px solid var(--paper-edge); margin-bottom: 2px; }
+  .srow { display: grid; grid-template-columns: 76px 104px 1fr auto; gap: 4px 10px; align-items: baseline;
+          padding: 10px 0; border-top: 1px dotted var(--paper-edge); font-size: 14px; }
+  .listed .srow:first-child { border-top: 0; }
+  .srow .d { font-family: var(--mono); font-size: 11.5px; }
+  .srow .l { min-width: 0; text-wrap: pretty; color: var(--ink); text-decoration: none; }
+  .srow .src { font-family: var(--mono); font-size: 10px; color: var(--ink-soft); white-space: nowrap; }
+  .srow.undated .d, .srow.undated .l { color: var(--ink-soft); }
+  .srow .more { grid-column: 3 / 5; }
+  .srow .more .txt { font-size: 13.5px; color: var(--ink-soft); }
+  .srow .entryact { margin-top: 4px; }
+  .srow .minibtn { min-height: 24px; padding: 0 10px; font-size: 12px; }
+  .whopill { align-self: center; display: block; font-family: var(--mono); font-size: 10px; line-height: 1.6;
+             letter-spacing: .05em; text-transform: uppercase; padding: 0 6px; border-radius: 10px;
+             color: var(--paper); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .whopill.w0 { background: var(--you); } .whopill.w1 { background: var(--mel); }
+  .whopill.w2 { background: #2f5f7a; } .whopill.w3 { background: var(--seal); }
+  .whopill.wn { background: var(--ink-soft); }
+  /* one bar of choices (eBird areas, Heard stations) */
+  .segrow { display: flex; flex-wrap: wrap; margin-bottom: 6px; }
+  .segbar { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--paper-edge); border-radius: 18px;
+            background: var(--card); padding: 2px; gap: 2px; }
+  .segpill { min-height: 30px; padding: 0 14px; border-radius: 15px; font-size: 13.5px; color: var(--ink-soft); white-space: nowrap; }
+  .segpill:hover { color: var(--ink); background: var(--paper); }
+  .segpill.on { background: var(--ink); color: var(--paper); }
+  .areasub { font-family: var(--mono); font-size: 11px; color: var(--ink-soft); margin: 4px 0 10px; }
+  .localrec { margin-top: 14px; padding: 10px 12px; background: var(--card); border: 1px solid var(--paper-edge);
+              border-radius: 5px; font-size: 13.5px; }
+  .localrec b { font-weight: 600; }
   .tabbar { display: flex; gap: 3px; overflow-x: auto; margin: 16px -14px 0;
             padding: 0 14px; border-bottom: 1px solid var(--paper-edge); }
   .tabbar::-webkit-scrollbar { height: 0; }
@@ -686,9 +728,9 @@ const S = {
 const notesCache = {};     // code -> {field:[], id:[]}
 const photosCache = {};    // code -> [urls]
 const mySightCache = {};   // code -> {people, sightings} from /api/my-sightings
-const heardCache = {};     // sci -> /api/heard/species answer (Heard tab)
+const heardCache = {};     // "sci|station" -> /api/heard/species answer (Heard tab)
 const householdCache = {}; // sci -> household photos (Photos tab), [] when none
-const whereCache = {};     // code -> sightings[]
+const whereCache = {};     // "code|area" -> eBird reports (eBird tab)
 let whereMap = null;
 
 /* ============================ helpers =================================== */
@@ -963,6 +1005,25 @@ const photoOf = (s) => (FILT.photographed || {})[s.sciName] || null;
 // is on); the stations "Heard at …" (while Heard is on); Photographed when
 // the photos folder has photos.
 const seenBy = (s, pid) => !!(s.needs && s.needs[pid] === false);
+// "Has seen" / "still needs" follow the Area menu: in the ABA area or a
+// state they mean seen (or not) THERE, from where the sightings export puts
+// each observation (or config.json's stand-in for a person without one).
+// CFG.located says how finely: "places" = by state, "aba" = only whether in
+// the ABA Area. Where that isn't enough for the area, it stays the whole
+// life list, and the count says so.
+const locLevel = (pid) => ((CFG && CFG.located) || {})[pid] || null;
+const areaHasCode = (rc, id) => id === "aba"
+  ? rc === "ABA" || ((CFG && CFG.aba_regions && CFG.aba_regions.length) ? CFG.aba_regions : ["US", "CA", "PM"])
+      .some(a => rc === a || rc.startsWith(a + "-"))
+  : rc === id;
+const byArea = (pid) => {
+  const id = curScope().id, lv = locLevel(pid);
+  return id !== "world" && (lv === "places" || (lv === "aba" && id === "aba"));
+};
+const seenInArea = (s, pid) => byArea(pid)
+  ? ((s.seenIn || {})[pid] || []).some(rc => areaHasCode(rc, curScope().id))
+  : seenBy(s, pid);
+const needsInArea = (s, pid) => byArea(pid) ? !seenInArea(s, pid) : needsFor(s, pid);
 function showList() {
   const l = [["all", "All birds"]];
   peopleOf(CFG).forEach(p => {
@@ -990,8 +1051,8 @@ function passes(s) {
   if (k === "heard") return HEARD_CODES.has(s.speciesCode) || HEARD_SCI.has(s.sciName);
   if (k === "photo") return !!photoOf(s);
   if (k.startsWith("near:")) return (PLACE_SETS[k.slice(5)] || new Set()).has(s.speciesCode);
-  if (k.startsWith("need:")) return needsFor(s, k.slice(5));
-  if (k.startsWith("seen:")) return seenBy(s, k.slice(5));
+  if (k.startsWith("need:")) return needsInArea(s, k.slice(5));
+  if (k.startsWith("seen:")) return seenInArea(s, k.slice(5));
   return true;
 }
 // The Show row under the header: Show [menu] in [Area], and a count of what
@@ -1011,6 +1072,11 @@ function renderChips() {
   const n = pool.filter(passes).length;
   document.getElementById("showCount").textContent =
     (anyFilter() ? n.toLocaleString() + " of " : "") + pool.length.toLocaleString() + " species";
+  const sp = showPerson();
+  const anywhere = sp && curScope().id !== "world" && !byArea(sp.p.id);
+  document.getElementById("showCount").title = anywhere
+    ? sp.p.label + "'s eBird data doesn't say where in this area, so this goes by the whole life list." : "";
+  if (anywhere) document.getElementById("showCount").textContent += " · whole life list";
 }
 function visible(fam) {
   return fam.sps.filter(passes);
@@ -1559,14 +1625,16 @@ function renderFamily(root) {
 }
 
 /* ============================ species page ============================== */
+// One picture with its controls in a strip along the bottom (which art, pose,
+// flag), the name and who has seen it beside it, then the tabs.
 function renderSpecies(root) {
   const s = curSp();
   const box = el("div", "slidein");
   const wrap = el("div", "wrap");
-  const cols = el("div", "spcols");
+  const head = el("div", "bphead");
 
-  // -- left column --
-  const left = el("div", "heroCol");
+  // -- the picture --
+  const pic = el("div", "bppic");
   const hero = el("div", "hero");
   const shown = artOf(s, S.art);
   // No drawing of the bird in any library: the household's photo if there is
@@ -1577,156 +1645,114 @@ function renderSpecies(root) {
     if (url) {
       heroImg = el("img"); heroImg.src = url; heroImg.alt = s.comName + " photo";
     } else {
-      heroImg = stampOf(s, 190);
+      heroImg = stampOf(s, 150);
       if (heroImg) hero.classList.add("herostamp");
     }
   }
   hero.appendChild(heroImg || plateImg(s, 0, S.pose, S.art));
-  left.appendChild(hero);
-  const poses = el("div", "poserow");
-  // One pill per library that has this bird, then the poses of the one shown.
-  if ((s.art || []).length > 1) {
-    s.art.forEach(a => {
-      const on = shown && a.library === shown.library;
-      poses.appendChild(btn("pill" + (on ? " on" : ""), artLabel(a) + (a.picked ? " ✓" : ""),
-        () => nav({ art: a.library, pose: "perched" }, false)));
-    });
-  }
-  if (shown && shown.imgFlight) {
-    poses.appendChild(btn("pill" + (S.pose === "perched" ? " on" : ""), "Perched", () => nav({ pose: "perched" }, false)));
-    poses.appendChild(btn("pill" + (S.pose === "flight" ? " on" : ""), "In flight", () => nav({ pose: "flight" }, false)));
-  }
-  poses.appendChild(el("span", "len", lenL(s.lengthIn) + " long"));
-  left.appendChild(poses);
-  const nl = el("div", "needline");
-  const ns = needers(s);
-  const people = peopleOf(CFG);
-  let needTxt;
-  if (!ns.length) needTxt = people.length === 2 ? "both have it" : "no one needs it";
-  else if (ns.length === people.length && people.length === 2) needTxt = "both need it";
-  else needTxt = ns.map(x => x.p.label).join(" and ") + (ns.length > 1 ? " need it" : " needs it");
-  const badge = el("span", "needbadge" + (ns.length ? " hot" : ""), needTxt);
-  nl.append(badge, el("span", "loc", s.lastLoc || ""));
-  left.appendChild(nl);
+  pic.appendChild(hero);
 
-  // Japanese Woodblock is several packs; when more than one draws this bird,
-  // the household picks which one the collage uses (else main set first,
-  // then the North American packs, then the rest).
-  const wood = (s.art || []).filter(a => a.woodblock);
-  if (shown && shown.woodblock && wood.length > 1) {
-    const row = el("div", "pickrow"); row.style.marginTop = "10px";
-    const used = wood[0];   // the group's first is the woodblock picture drawn
-    if (shown.library === used.library) {
-      row.appendChild(el("span", "len", shown.picked ? "Your woodblock pick" : "The woodblock picture used"));
-      if (shown.picked) row.appendChild(btn("pill", "Back to the default", () => pickArt(s, "")));
-    } else {
-      row.appendChild(btn("pill", "Use this woodblock picture", () => pickArt(s, shown.library)));
-    }
-    left.appendChild(row);
-  }
-
-  // Working note for the artist: flag a plate for re-rendering. The flagged
-  // set is listed from the contents page.
-  // The flag is for the version on the plate right now — this library, this
-  // pose — so "needs work" always says which picture it means.
   if (shown) {
+    const strip = el("div", "picstrip");
+    // Which art: one entry per library that has this bird. Japanese Woodblock
+    // is several packs; when more than one draws this bird, the household's
+    // pick (else the default order's first) is marked ✓, and the menu offers
+    // to use the one on screen or go back to the default.
+    const wood = (s.art || []).filter(a => a.woodblock);
+    const used = wood[0];
+    if ((s.art || []).length > 1) {
+      const sel = el("select", "artsel");
+      sel.title = "Which art";
+      s.art.forEach(a => {
+        const o = el("option", "", artLabel(a) + (wood.length > 1 && a === used ? " ✓" : ""));
+        o.value = a.library;
+        if (a.library === shown.library) o.selected = true;
+        sel.appendChild(o);
+      });
+      if (shown.woodblock && wood.length > 1) {
+        if (shown.library !== used.library) {
+          const o = el("option", "", "↳ Use this woodblock picture"); o.value = "__pick"; sel.appendChild(o);
+        } else if (shown.picked) {
+          const o = el("option", "", "↳ Back to the default woodblock"); o.value = "__unpick"; sel.appendChild(o);
+        }
+      }
+      sel.addEventListener("change", () => {
+        if (sel.value === "__pick") pickArt(s, shown.library);
+        else if (sel.value === "__unpick") pickArt(s, "");
+        else nav({ art: sel.value, pose: "perched" }, false);
+      });
+      strip.appendChild(sel);
+    } else {
+      strip.appendChild(el("span", "artname", artLabel(shown)));
+    }
+    if (shown.imgFlight) {
+      const seg = el("div", "seg");
+      seg.append(btn(S.pose === "flight" ? "" : "on", "Perched", () => nav({ pose: "perched" }, false)),
+                 btn(S.pose === "flight" ? "on" : "", "Flight", () => nav({ pose: "flight" }, false)));
+      strip.appendChild(seg);
+    }
+    // Working note for the artist: flag this picture (this library, this
+    // pose) for re-rendering. The flagged set is listed on the ⚙ page.
     const pose = (S.pose === "flight" && shown.imgFlight) ? "flight" : "perched";
-    const flagRow = el("div"); flagRow.style.marginTop = "10px";
     const marked = flagIsSet(s, shown.library, pose);
-    // Short: the pills above already say which library and pose this is.
-    const b = btn("pill" + (marked ? " on" : ""), marked ? "✍ flagged" : "✍ flag plate", () => {
+    const fb = btn("flagbtn" + (marked ? " on" : ""), "✍", () => {
       if (marked) { saveNeedsWork(s, shown.library, pose, false, ""); return; }
       const note = prompt("What needs work on this picture? (optional)", "");
       if (note === null) return;
       saveNeedsWork(s, shown.library, pose, true, note.trim());
     });
-    b.title = (marked ? "Flagged for re-render: " : "Flag for re-render: ") + shown.libraryName +
+    fb.title = (marked ? "Flagged for re-render (tap to clear): " : "Flag for re-render: ") + shown.libraryName +
       (shown.imgFlight ? ", " + (pose === "flight" ? "in flight" : "perched") : "");
-    flagRow.appendChild(b);
+    strip.appendChild(fb);
+    pic.appendChild(strip);
     const note = (s.plateNotes || {})[flagKey(shown.library, pose)];
-    if (marked && note) flagRow.appendChild(el("span", "flagnote", "“" + note + "”"));
-    left.appendChild(flagRow);
+    if (marked) pic.appendChild(el("div", "flagnote", note ? "Flagged: “" + note + "”" : "Flagged for re-render"));
   }
 
-  // -- right column --
-  const right = el("div"); right.style.minWidth = "0";
-  const tr = el("div", "titlerow2");
-  const tbody = el("div"); tbody.style.flex = "1"; tbody.style.minWidth = "0";
-  tbody.appendChild(el("h1", "", s.comName));
-  tbody.appendChild(el("div", "csci", s.sciName));
-  tbody.appendChild(el("div", "taxpath",
+  // -- the name, and who has seen it --
+  const title = el("div", "bptitle");
+  title.appendChild(el("h1", "", s.comName));
+  title.appendChild(el("div", "csci", s.sciName));
+  title.appendChild(el("div", "taxpath",
     s._order.name + " / " + s._order.sci + " › " + s._fam.name + " / " + s._fam.sci));
-  // Two separate records: seen near home vs the life list at large.
-  const statLine = (label, rec) => {
-    const ago = daysAgo(rec.last);
-    const line = el("div", "statrow");
-    const s0 = el("span"); s0.append(el("b", "", label));
-    const s1 = el("span"); s1.append(el("b", "", (ago == null ? "—" : ago + "d")), document.createTextNode(" since last seen"));
-    const s2 = el("span"); s2.append(el("b", "", fmtD(rec.first, true) || "—"), document.createTextNode(" first seen"));
-    line.append(s0, s1, s2);
-    return line;
-  };
-  if (s.local) tbody.appendChild(statLine("here", s.local));
-  // The life-list dates, one line per person who has seen it, so a date is
-  // never read as belonging to someone who still needs the bird.
-  const seenBy = peopleOf(CFG).filter(p => s.needs && s.needs[p.id] === false);
-  if (s.life && seenBy.length) {
-    seenBy.forEach(p => {
-      const mine = (s.life.by || {})[p.id];
-      if (mine) tbody.appendChild(statLine(p.label, mine));
-      else {
-        const line = el("div", "statrow");
-        const s0 = el("span"); s0.append(el("b", "", p.label));
-        line.append(s0, el("span", "", "on the life list, no dated sighting"));
-        tbody.appendChild(line);
-      }
-    });
-  } else if (s.life) tbody.appendChild(statLine("life list", s.life));
-  if (!s.local && !s.life) {
-    const stat = el("div", "statrow");
-    stat.appendChild(el("span", "", s.recorded ? "on the life list — no dated record" : "not yet seen by anyone in the household"));
-    tbody.appendChild(stat);
-  }
-  const stamp = el("div", "stamp");
-  stamp.appendChild(s.hasArt ? plateImg(s, 0) : (stampOf(s, 62) || plateImg(s, 0)));
-  stamp.appendChild(el("div", "no", "№ " + D2((FLAT.indexOf(s) % 99) + 1)));
-  tr.append(tbody, stamp);
-  right.appendChild(tr);
+  const chips = el("div", "whochips");
+  peopleOf(CFG).forEach(p => {
+    const v = s.needs ? s.needs[p.id] : undefined;
+    if (v === undefined) return;
+    const c = btn("whochip" + (v ? " need" : ""), "", () => nav({ tab: "notes" }, false));
+    if (v) c.textContent = p.label + " needs";
+    else { c.append(el("span", "ok", "✓"), document.createTextNode(" " + p.label)); }
+    chips.appendChild(c);
+  });
+  title.appendChild(chips);
+  head.append(pic, title);
+  wrap.appendChild(head);
 
-  // Heard shows while the Heard source is on, Where while eBird is on, and
-  // Photos when the household photo folder has this bird.
+  // Heard shows while the Heard source is on, eBird (the old Where) while
+  // eBird is on. Notes is gone; an old Notes link opens About.
   const src = (CFG && CFG.sources) || { needs: true, heard: false };
-  const house = householdPhotos(s);
-  const tabs = [["about", "About"], ["id", "Notes"], ["notes", "Sightings"]];
-  if (house && house.length) tabs.push(["photos", "Photos"]);
+  const tabs = [["about", "About"], ["notes", "Sightings"], ["photos", "Photos"]];
   if (src.heard) tabs.push(["heard", "Heard"]);
-  if (src.needs) tabs.push(["where", "Where"]);
-  // A tab that isn't offered falls back: an old Photos link (photos used to
-  // mean the + photo uploads) to Sightings, anything else to About.
-  if (S.tab === "photos" && house && !house.length) S.tab = "notes";
-  if ((S.tab === "heard" && !src.heard) || (S.tab === "where" && !src.needs)) S.tab = "about";
+  if (src.needs) tabs.push(["where", "eBird"]);
+  if (!tabs.some(([k]) => k === S.tab)) S.tab = "about";
   const bar = el("div", "tabbar");
   tabs.forEach(([key, label]) =>
     bar.appendChild(btn("tab" + (S.tab === key ? " on" : ""), label, () => nav({ tab: key }, false))));
-  right.appendChild(bar);
+  wrap.appendChild(bar);
 
   const panel = el("div", "tabpanel fadein");
   if (S.tab === "about") renderAbout(panel, s);
-  else if (S.tab === "id") renderIdTab(panel, s);
-  else if (S.tab === "notes") renderFieldTab(panel, s);
+  else if (S.tab === "notes") renderSightingsTab(panel, s);
   else if (S.tab === "photos") renderPhotosTab(panel, s);
   else if (S.tab === "heard") renderHeardTab(panel, s);
   else renderWhereTab(panel, s);
-  right.appendChild(panel);
+  wrap.appendChild(panel);
 
-  cols.append(left, right);
-  wrap.appendChild(cols);
   box.appendChild(wrap);
   root.appendChild(box);
 }
 
 function renderAbout(panel, s) {
-  panel.appendChild(el("div", "sechead", "About"));
   const curated = ABOUT[s.comName];
   const paras = curated || (s.description ? [s.description] :
     ["Description not written up yet — the shape of the bird is on the plate, and everything you learn about it can go in Notes."]);
@@ -1750,27 +1776,6 @@ function renderAbout(panel, s) {
     tax.appendChild(cell);
   });
   panel.appendChild(tax);
-
-  const rec = el("div", "recgrid");
-  const ns = needers(s);
-  const people = peopleOf(CFG);
-  const needBy = ns.length === 0
-    ? (people.length === 2 ? "nobody — both have it" : "nobody")
-    : andList(ns.map(x => x.p.label));
-  const cells = [];
-  if (s.local) cells.push(["first here", fmtD(s.local.first, true) || "—"],
-                          ["last here", fmtD(s.local.last, true) || "—"]);
-  const seenByNames = peopleOf(CFG).filter(p => s.needs && s.needs[p.id] === false).map(p => p.label);
-  if (seenByNames.length) cells.push(["seen by", andList(seenByNames)]);
-  cells.push(["last hotspot", (s.local ? s.local.loc : s.life && s.life.loc) || s.lastLoc || "—"],
-             ["still needed by", needBy]);
-  cells.forEach(([k, v]) => {
-    const cell = el("div");
-    cell.append(el("div", "keylbl", k), document.createTextNode(v));
-    rec.appendChild(cell);
-  });
-  panel.appendChild(rec);
-
 
   const links = el("div", "linkrow");
   [[wikiUrl(s.sciName), "Wikipedia ↗"], [ebirdUrl(s.speciesCode), "eBird ↗"], [aabUrl(s.comName), "All About Birds ↗"]]
@@ -1828,47 +1833,14 @@ function noteRow(n) {
   return row;
 }
 
-// Notes tab: one plain text box per topic. Type; it saves. Nothing else.
-const NOTE_TOPICS = [
-  ["eye", "By eye"], ["ear", "By ear"], ["behavior", "Behavior"],
-  ["nesting", "Nesting"], ["habitat", "Habitat"], ["taxonomy", "Taxonomy"],
-  ["other", "Other"],
-];
-const topicTimers = {};
-
-function saveTopic(code, topic, text) {
-  getJSON("/api/bird-notes", { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ code, scope: "topic", topic, text }) })
-    .catch(() => {});   // retried on the next keystroke/blur
-}
-
-function renderIdTab(panel, s) {
-  const cached = notesCache[s.speciesCode];
-  ensureNotes(s.speciesCode, render);
-  const topics = (cached && cached.topics) || {};
-  NOTE_TOPICS.forEach(([key, label], i) => {
-    panel.appendChild(el("div", "sechead" + (i ? " later" : ""), label));
-    const ta = el("textarea", "topicbox");
-    ta.rows = 3;
-    ta.value = topics[key] || "";
-    const save = () => {
-      const t = ta.value;
-      if (cached) (cached.topics = cached.topics || {})[key] = t;
-      saveTopic(s.speciesCode, key, t.trim());
-    };
-    ta.addEventListener("input", () => {
-      clearTimeout(topicTimers[key]);
-      topicTimers[key] = setTimeout(save, 800);
-    });
-    ta.addEventListener("blur", () => { clearTimeout(topicTimers[key]); save(); });
-    panel.appendChild(ta);
-  });
-}
-
-// ---- unified sightings timeline -------------------------------------------
-// ONE chronological list: eBird checklist records, manual sightings, legacy
-// field notes — each entry can carry notes and photos.
-let openNoteRef = null;   // timeline entry with its note composer open
+// ---- Sightings: one row per sighting, a pill for who ------------------------
+// People with the bird on their life list but no dated sighting come first,
+// one row each, so they aren't buried under a long list. Then every dated
+// sighting, newest first: eBird checklists from the sightings exports, and
+// sightings saved here by people who record in the app (config "in_app").
+// Photos are added on the Photos tab; ones attached to a sighting earlier
+// still show on it.
+let addSightingFor = null;   // person whose "saw it" form is open
 
 function photoPicker(s, ref) {
   const input = el("input"); input.type = "file"; input.accept = "image/*"; input.multiple = true;
@@ -1891,36 +1863,32 @@ function photoPicker(s, ref) {
   return input;
 }
 
-function timelineRow(s, e, attach, photosBy) {
-  const row = el("div", "noterow");
-  const head = el("div", "head");
-  if (e.type === "ebird") {
-    head.appendChild(el("span", "kindbadge", "eBird" + (e.pLabel ? " · " + e.pLabel : "")));
-    head.appendChild(el("span", "date", fmtD(e.date)));
+function whoPill(p) {
+  const i = peopleOf(CFG).findIndex(x => x.id === p);
+  const label = (peopleOf(CFG)[i] || {}).label || p;
+  return el("span", "whopill w" + (i % 4), label);
+}
+
+function sightRow(s, e, attach, photosBy) {
+  const row = el("div", "srow" + (e.undated ? " undated" : ""));
+  row.appendChild(e.person ? whoPill(e.person) : el("span", "whopill wn", "note"));
+  row.appendChild(el("span", "d", e.undated ? "no date" : fmtD(e.date, true)));
+  const where = (e.loc || "") + (e.count && e.count !== "X" ? " · " + e.count : "");
+  if (e.type === "ebird" && /^S\d+$/.test(e.ref || "")) {
     // The checklist itself lives on eBird, which is always current; this
     // export is only a snapshot from the last upload.
-    const label = (e.loc || "") + (e.count && e.count !== "X" ? " · " + e.count : "");
-    if (/^S\d+$/.test(e.ref || "")) {
-      const open = el("a", "date", label + " ›");
-      open.href = "https://ebird.org/checklist/" + e.ref;
-      open.target = "_blank";
-      open.rel = "noopener";
-      open.style.textDecoration = "none";
-      head.appendChild(open);
-    } else if (label) {
-      head.appendChild(el("span", "date", label));
-    }
+    const a = el("a", "l", where + " ›");
+    a.href = "https://ebird.org/checklist/" + e.ref; a.target = "_blank"; a.rel = "noopener";
+    row.appendChild(a);
   } else {
-    head.appendChild(el("span", "kindbadge field", "sighting"));
-    head.appendChild(el("span", "date", fmtD(e.date)));
-    if (e.loc) head.appendChild(el("span", "date", e.loc));
+    row.appendChild(el("span", "l", e.undated ? e.text : (where || "—")));
   }
-  row.appendChild(head);
-  if (e.details) row.appendChild(el("div", "txt", e.details));
-  if (e.text) row.appendChild(el("div", "txt", e.text));
-  const extra = e.type === "ebird" && attach[e.ref] && attach[e.ref].text;
-  if (extra) row.appendChild(el("div", "txt", extra));
-
+  row.appendChild(el("span", "src", e.src));
+  const more = el("div", "more");
+  if (e.details) more.appendChild(el("div", "txt", e.details));
+  if (e.type !== "ebird" && e.text && !e.undated) more.appendChild(el("div", "txt", e.text));
+  const extra = e.ref && attach[e.ref] && attach[e.ref].text;
+  if (extra) more.appendChild(el("div", "txt", extra));
   const ph = e.ref ? photosBy[e.ref] : null;
   if (ph && ph.length) {
     const g = el("div", "photogrid mini");
@@ -1930,70 +1898,35 @@ function timelineRow(s, e, attach, photosBy) {
       tile.appendChild(img);
       g.appendChild(tile);
     });
-    row.appendChild(g);
+    more.appendChild(g);
   }
-
-  if (e.ref) {   // legacy field notes have no ref and stay as-is
-    const act = el("div", "entryact");
-    act.appendChild(btn("minibtn", openNoteRef === e.ref ? "cancel" : "+ note", () => {
-      openNoteRef = openNoteRef === e.ref ? null : e.ref;
-      render();
+  const act = el("div", "entryact");
+  if (e.type === "app") {
+    act.appendChild(btn("minibtn", "remove", async () => {
+      if (!confirm("Remove this sighting?")) return;
+      try {
+        await getJSON("/api/app-sightings", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ person: e.person, code: s.speciesCode, remove: e.ref }) });
+      } catch (err) { alert("Couldn't remove: " + err.message); return; }
+      delete mySightCache[s.speciesCode];
+      reloadNeeds(s);
     }));
-    const input = photoPicker(s, e.ref);
-    const pb = btn("minibtn", "+ photo", () => input.click());
-    pb.appendChild(input);
-    act.appendChild(pb);
-    row.appendChild(act);
-    if (openNoteRef === e.ref) {
-      const box = el("div", "notebox"); box.style.marginTop = "8px";
-      const ta = el("textarea"); ta.rows = 2;
-      ta.placeholder = "A note on this sighting…";
-      const foot = el("div", "foot endonly");
-      foot.appendChild(btn("pill on", "Save", async () => {
-        const t = ta.value.trim(); if (!t) return;
-        try {
-          await getJSON("/api/bird-notes", { method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ code: s.speciesCode, scope: "attach", ref: e.ref, text: t }) });
-        } catch (err) { alert("Couldn't save: " + err.message); return; }
-        delete notesCache[s.speciesCode];
-        openNoteRef = null;
-        render();
-      }));
-      box.append(ta, foot);
-      row.appendChild(box);
-    }
   }
+  if (act.childNodes.length) more.appendChild(act);
+  if (more.childNodes.length) row.appendChild(more);
   return row;
 }
 
-function renderFieldTab(panel, s) {
-  panel.appendChild(el("div", "sechead", "Sightings"));
+// After Carl's sightings change, the bird's needs come from the server again
+// (an in-app sighting puts it on his life list).
+function reloadNeeds(s) {
+  getJSON("/api/atlas").then(rows => {
+    const fresh = rows.find(r => r.speciesCode === s.speciesCode);
+    if (fresh) s.needs = fresh.needs;
+  }).catch(() => {}).then(render);
+}
 
-  // add a sighting that isn't on an eBird checklist
-  const box = el("div", "notebox");
-  const ta = el("textarea"); ta.rows = 2;
-  ta.placeholder = "A sighting not on an eBird checklist — what it was doing, weather, who was there…";
-  const foot = el("div", "foot");
-  const dt = el("input", "meta-in"); dt.type = "date";
-  dt.value = new Date().toISOString().slice(0, 10);
-  const locIn = el("input", "meta-in"); locIn.type = "text";
-  locIn.placeholder = (CFG && CFG.place_label) || "location";
-  foot.append(dt, locIn);
-  foot.appendChild(btn("pill on", "Add sighting", async () => {
-    const t = ta.value.trim();
-    const loc = locIn.value.trim() || ((CFG && CFG.place_label) || "");
-    if (!t && !loc) return;
-    try {
-      await getJSON("/api/bird-notes", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: s.speciesCode, scope: "sighting", date: dt.value, loc, text: t }) });
-    } catch (err) { alert("Couldn't save: " + err.message); return; }
-    ta.value = "";
-    delete notesCache[s.speciesCode];
-    render();
-  }));
-  box.append(ta, foot);
-  panel.appendChild(box);
-
+function renderSightingsTab(panel, s) {
   const notes = notesCache[s.speciesCode];
   const mine = mySightCache[s.speciesCode];
   const photos = photosCache[s.speciesCode];
@@ -2001,63 +1934,86 @@ function renderFieldTab(panel, s) {
   if (!mine) {
     getJSON("/api/my-sightings?code=" + encodeURIComponent(s.speciesCode))
       .then(r => { mySightCache[s.speciesCode] = r; if (S.tab === "notes" && S.spId === s.speciesCode) render(); })
-      .catch(() => { mySightCache[s.speciesCode] = { people: [], sightings: {} }; });
+      .catch(() => { mySightCache[s.speciesCode] = { people: [], sightings: {}, app: {}, in_app: [] }; });
   }
   if (!photos) {
     getJSON("/api/bird-photos?code=" + encodeURIComponent(s.speciesCode))
       .then(r => { photosCache[s.speciesCode] = r; if (S.tab === "notes" && S.spId === s.speciesCode) render(); })
       .catch(() => { photosCache[s.speciesCode] = []; });
   }
+  if (!mine) { panel.appendChild(el("div", "photocap", "Loading…")); return; }
 
-  const entries = [];
-  if (mine) {
-    const pids = Object.keys(mine.sightings);
-    const multi = pids.length > 1;
-    const labelOf = (pid) => (mine.people.find(p => p.id === pid) || {}).label || pid;
-    pids.forEach(pid => mine.sightings[pid].forEach(sg => entries.push({
-      type: "ebird", ref: sg.subId, person: pid, pLabel: multi ? labelOf(pid) : "",
-      date: sg.date, loc: sg.loc, count: sg.count, details: sg.details,
-    })));
+  // "+ Carl saw it", only while nothing records that person seeing the bird.
+  const label = (pid) => (peopleOf(CFG).find(p => p.id === pid) || {}).label || pid;
+  const canAdd = (mine.in_app || []).filter(pid => s.needs && s.needs[pid] === true);
+  if (canAdd.length) {
+    const tools = el("div", "toolrow");
+    canAdd.forEach(pid => tools.appendChild(btn("pill ghost-accent", "+ " + label(pid) + " saw it",
+      () => { addSightingFor = addSightingFor === pid ? null : pid; render(); })));
+    panel.appendChild(tools);
+    if (canAdd.includes(addSightingFor)) {
+      const pid = addSightingFor;
+      const form = el("div", "sawform");
+      form.appendChild(el("span", "lbl", label(pid) + " saw it"));
+      const dt = el("input", "meta-in"); dt.type = "date";
+      const now = new Date();   // today here, not in UTC
+      dt.value = now.getFullYear() + "-" + D2(now.getMonth() + 1) + "-" + D2(now.getDate());
+      const locIn = el("input", "meta-in"); locIn.type = "text"; locIn.placeholder = "where (optional)";
+      form.append(dt, locIn);
+      form.appendChild(btn("pill on", "Save", async () => {
+        try {
+          await getJSON("/api/app-sightings", { method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ person: pid, code: s.speciesCode, sci: s.sciName, date: dt.value, loc: locIn.value.trim() }) });
+        } catch (err) { alert("Couldn't save: " + err.message); return; }
+        addSightingFor = null;
+        delete mySightCache[s.speciesCode];
+        reloadNeeds(s);
+      }));
+      form.appendChild(btn("pill", "Cancel", () => { addSightingFor = null; render(); }));
+      panel.appendChild(form);
+    }
   }
+
+  const dated = [];
+  const sightings = mine.sightings || {}, app = mine.app || {};
+  Object.keys(sightings).forEach(pid => sightings[pid].forEach(sg => dated.push({
+    type: "ebird", person: pid, ref: sg.subId, date: sg.date, loc: sg.loc, count: sg.count,
+    details: sg.details, src: "eBird",
+  })));
+  Object.keys(app).forEach(pid => app[pid].forEach(sg => dated.push({
+    type: "app", person: pid, ref: sg.id, date: sg.date, loc: sg.loc, src: "in the app",
+  })));
+  // Older entries from the removed "Add a sighting" box and field notes.
   if (notes) {
-    (notes.sightings || []).forEach(sg => entries.push({
-      type: "manual", ref: sg.id, date: sg.date, loc: sg.loc, text: sg.text,
-    }));
-    (notes.field || []).forEach(n => entries.push({
-      type: "manual", ref: null, date: n.date, text: n.text,
-    }));
+    (notes.sightings || []).forEach(sg => dated.push({ type: "manual", ref: sg.id, date: sg.date, loc: sg.loc, text: sg.text, src: "note" }));
+    (notes.field || []).forEach(n => dated.push({ type: "manual", ref: null, date: n.date, text: n.text, src: "note" }));
   }
-  entries.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+  dated.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+
+  // On a life list with nothing dated: one gray row with what's known.
+  const undated = peopleOf(CFG)
+    .filter(p => s.needs && s.needs[p.id] === false && !dated.some(e => e.person === p.id))
+    .map(p => {
+      const loc = ((s.life || {}).by || {})[p.id];
+      return { undated: true, person: p.id, src: "life list",
+               text: "on the life list" + (loc && loc.loc ? " · " + loc.loc : "") + ", no dated sighting" };
+    });
 
   const attach = (notes && notes.attach) || {};
   const photosBy = {};
   (photos || []).forEach(p => { (photosBy[p.ref || ""] = photosBy[p.ref || ""] || []).push(p.url); });
 
-  if (entries.length) {
-    const list = el("div"); list.style.marginTop = "8px";
-    entries.forEach(e => list.appendChild(timelineRow(s, e, attach, photosBy)));
-    panel.appendChild(list);
-  } else if (notes && mine) {
-    panel.appendChild(el("div", "emptybox", "Blank page — no sightings recorded yet."));
+  if (undated.length) {
+    const top = el("div", "listed");
+    undated.forEach(e => top.appendChild(sightRow(s, e, attach, photosBy)));
+    panel.appendChild(top);
   }
-
-  // photos not tied to any entry: legacy uploads and general shots
-  const loose = photosBy[""] || [];
-  panel.appendChild(el("div", "sechead later", "Photos"));
-  const grid = el("div", "photogrid");
-  loose.forEach(u => {
-    const tile = el("div", "phototile");
-    const img = el("img"); img.src = u; img.alt = s.comName + " photo"; img.loading = "lazy";
-    tile.appendChild(img);
-    grid.appendChild(tile);
-  });
-  const input = photoPicker(s, "");
-  const tile = btn("importtile", "", () => input.click());
-  tile.append(el("span", "plus", "+"), el("span", "lbl", "import photos"), input);
-  grid.appendChild(tile);
-  panel.appendChild(grid);
-  panel.appendChild(el("div", "photocap",
-    "Photos attach to a sighting with its + photo button; anything imported here just belongs to the bird. The plate teaches the shape, the photo teaches the bird you'll actually see."));
+  if (dated.length) {
+    const list = el("div");
+    dated.forEach(e => list.appendChild(sightRow(s, e, attach, photosBy)));
+    panel.appendChild(list);
+  }
+  if (!undated.length && !dated.length) panel.appendChild(el("div", "emptybox", "No sightings recorded yet."));
 }
 
 // ---- household photos (the PUC build's photo folder) ------------------------
@@ -2087,8 +2043,14 @@ function starPhoto(s, p) {
 }
 
 function renderPhotosTab(panel, s) {
+  // Always offered: the household photo folder's photos, then "+ photo"
+  // uploads not tied to a sighting, then the import tile.
   const photos = householdPhotos(s);
-  panel.appendChild(el("div", "sechead", "Photos"));
+  if (!photosCache[s.speciesCode]) {
+    getJSON("/api/bird-photos?code=" + encodeURIComponent(s.speciesCode))
+      .then(r => { photosCache[s.speciesCode] = r; if (S.tab === "photos" && S.spId === s.speciesCode) render(); })
+      .catch(() => { photosCache[s.speciesCode] = []; });
+  }
   if (!photos) { panel.appendChild(el("div", "photocap", "Loading…")); return; }
   if (photos.length > 1) panel.appendChild(el("div", "photocap",
     photos.some(p => p.starred)
@@ -2116,7 +2078,22 @@ function renderPhotosTab(panel, s) {
     fig.appendChild(cap);
     grid.appendChild(fig);
   });
-  panel.appendChild(grid);
+  if (photos.length) panel.appendChild(grid);
+
+  const loose = (photosCache[s.speciesCode] || []).filter(p => !p.ref);
+  const g2 = el("div", "photogrid");
+  if (photos.length) g2.style.marginTop = "14px";
+  loose.forEach(p => {
+    const tile = el("div", "phototile");
+    const img = el("img"); img.src = p.url; img.alt = s.comName + " photo"; img.loading = "lazy";
+    tile.appendChild(img);
+    g2.appendChild(tile);
+  });
+  const input = photoPicker(s, "");
+  const tile = btn("importtile", "", () => input.click());
+  tile.append(el("span", "plus", "+"), el("span", "lbl", "import photos"), input);
+  g2.appendChild(tile);
+  panel.appendChild(g2);
 }
 
 // "View on pbase ↗" (or the source's host) for a household photo with a link.
@@ -2169,24 +2146,42 @@ function openLightbox(s, photos, start) {
   x.focus();
 }
 
-// ---- Heard: this bird at the BirdWeather station ----------------------------
+// ---- Heard: this bird at the household's BirdWeather stations --------------
+// With two or more saved stations, a bar picks one or All. It starts on the
+// station ticked for the Heard collage when just one is, else All.
+let heardStation = null;
 function renderHeardTab(panel, s) {
   const sci = s.sciName || "";
-  const r = heardCache[sci];
+  if (heardStation === null) {
+    const ticked = ((CFG && CFG.stations) || []).filter(r => r.shown);
+    heardStation = ticked.length === 1 ? ticked[0].id : "all";
+  }
+  const key = sci + "|" + heardStation;
+  const r = heardCache[key];
   if (!r) {
-    panel.appendChild(el("div", "sechead", "Heard"));
     const wait = el("div", "photocap", "Loading…");
     panel.appendChild(wait);
-    getJSON("/api/heard/species?sci=" + encodeURIComponent(sci))
-      .then(j => { heardCache[sci] = j; if (S.tab === "heard" && S.spId === s.speciesCode) render(); })
+    getJSON("/api/heard/species?sci=" + encodeURIComponent(sci) + "&station=" + encodeURIComponent(heardStation))
+      .then(j => { heardCache[key] = j; if (S.tab === "heard" && S.spId === s.speciesCode) render(); })
       .catch(e => { wait.textContent = "Couldn't load detections: " + e.message; });
     return;
   }
+  const saved = r.saved || [];
+  if (saved.length > 1) {
+    const bar = el("div", "segbar");
+    [{ id: "all", name: "All stations" }].concat(saved).forEach(st => {
+      const b = btn("segpill" + (heardStation === st.id ? " on" : ""), st.name, () => { heardStation = st.id; render(); });
+      if (st.count !== undefined) b.title = st.count + (st.count === 1 ? " detection" : " detections");
+      bar.appendChild(b);
+    });
+    const row = el("div", "segrow"); row.appendChild(bar);
+    panel.appendChild(row);
+  }
   const sum = r.summary || {};
   const total = +sum.total || 0;
-  panel.appendChild(el("div", "sechead", "Heard"));
   if (!total) {
-    panel.appendChild(el("div", "emptybox", "Not heard at the station yet."));
+    const names = Object.values(r.stations || {});
+    panel.appendChild(el("div", "emptybox", names.length ? "Not heard at " + andList(names) + " yet." : "Not heard yet."));
     return;
   }
   const stat = el("div", "statrow");
@@ -2234,30 +2229,36 @@ function renderHeardTab(panel, s) {
   panel.appendChild(ol);
 }
 
+// ---- eBird: other birders' reports, for an area picked from a bar -----------
+// The areas: near each eBird place, each place's state, each place's country
+// (/api/ebird-areas). It opens on the place the eBird collage shows. Only
+// those reports go on the map and the list — never the household's own.
+let ebirdAreas = null;     // /api/ebird-areas answer
+let ebirdArea = null;      // the picked area's key
 function renderWhereTab(panel, s) {
+  if (!ebirdAreas) {
+    const wait = el("div", "photocap", "Loading…");
+    panel.appendChild(wait);
+    getJSON("/api/ebird-areas")
+      .then(r => { ebirdAreas = r; if (S.tab === "where" && S.spId === s.speciesCode) render(); })
+      .catch(e => { wait.textContent = "Couldn't load the areas: " + e.message; });
+    return;
+  }
+  const areas = ebirdAreas.areas || [];
+  if (!areas.some(a => a.key === ebirdArea)) ebirdArea = ebirdAreas.default;
+  const area = areas.find(a => a.key === ebirdArea) || areas[0];
+
+  const bar = el("div", "segbar");
+  areas.forEach(a => bar.appendChild(btn("segpill" + (a.key === ebirdArea ? " on" : ""), a.label,
+    () => { ebirdArea = a.key; render(); })));
+  const row = el("div", "segrow"); row.appendChild(bar);
+  panel.appendChild(row);
+  panel.appendChild(el("div", "areasub", (area ? area.sub : "") + " · last " + ((CFG && CFG.back_days) || 30) + " days"));
+
   const mapDiv = el("div"); mapDiv.id = "wheremap";
   panel.appendChild(mapDiv);
   const list = el("div"); list.style.marginTop = "6px";
   panel.appendChild(list);
-
-  // Row 0 is the species' own last-seen record; fetched sightings follow,
-  // each strictly older, so the list steps backwards in time.
-  function fillList(sightings) {
-    list.textContent = "";
-    const rows = s.lastSeen ? [{ obsDt: s.lastSeen, locName: s.lastLoc, howMany: null, _own: true }] : [];
-    let prev = s.lastSeen ? s.lastSeen.slice(0, 10) : "9999-99-99";
-    for (const o of sightings) {
-      const day = (o.obsDt || "").slice(0, 10);
-      if (day && day < prev) { rows.push(o); prev = day; }
-    }
-    rows.slice(0, 12).forEach(o => {
-      const row = el("div", "sightrow");
-      row.append(el("span", "d", fmtD(o.obsDt)),
-                 el("span", "l", o.locName || "—"),
-                 el("span", "n", o._own ? "" : String(o.howMany == null ? "X" : o.howMany)));
-      list.appendChild(row);
-    });
-  }
 
   const links = el("div", "linkrow");
   const a = el("a", "linkpill", "Full eBird species map ↗");
@@ -2265,6 +2266,32 @@ function renderWhereTab(panel, s) {
   a.target = "_blank"; a.rel = "noopener";
   links.appendChild(a);
   panel.appendChild(links);
+
+  // The first place's own record, kept since the app began watching it
+  // (the old "here" line), under that place's pill.
+  if (ebirdArea === ebirdAreas.local && s.local) {
+    const name = ((areas.find(x => x.key === ebirdAreas.local) || {}).label) || "";
+    const rec = el("div", "localrec");
+    rec.append(el("b", "", "Near " + name), document.createTextNode(" (recorded since the app began watching it): first reported "),
+      el("b", "", fmtD(s.local.first, true) || "—"), document.createTextNode(" · last "),
+      el("b", "", fmtD(s.local.last, true) || "—"), document.createTextNode(s.local.loc ? ", " + s.local.loc : ""));
+    panel.appendChild(rec);
+  }
+
+  function fillList(sightings) {
+    list.textContent = "";
+    if (!sightings.length) {
+      list.appendChild(el("div", "emptybox", "No reports here in the last " + ((CFG && CFG.back_days) || 30) + " days."));
+      return;
+    }
+    sightings.slice(0, 15).forEach(o => {
+      const r = el("div", "sightrow");
+      r.append(el("span", "d", fmtD(o.obsDt)),
+               el("span", "l", o.locName || "—"),
+               el("span", "n", String(o.howMany == null ? "X" : o.howMany)));
+      list.appendChild(r);
+    });
+  }
 
   const drawMap = (sightings) => {
     try {
@@ -2279,37 +2306,34 @@ function renderWhereTab(panel, s) {
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
                   { subdomains: "abc", maxZoom: 19 }).addTo(whereMap);
       const pts = [];
-      // The bird's own last-seen spot — for life birds seen far from home,
-      // this is often the only pin the map has.
-      if (typeof s.lastLat === "number" && typeof s.lastLng === "number") {
-        L.marker([s.lastLat, s.lastLng]).addTo(whereMap)
-          .bindPopup("<b>" + escapeHTML(s.lastLoc || "") + "</b><br>last seen " + fmtD(s.lastSeen));
-        pts.push([s.lastLat, s.lastLng]);
-      }
-      for (const o of sightings) {
+      // A state or the US can return hundreds of spots; the newest 300 will do.
+      for (const o of sightings.slice(0, 300)) {
         if (typeof o.lat === "number" && typeof o.lng === "number") {
           L.marker([o.lat, o.lng]).addTo(whereMap)
             .bindPopup("<b>" + escapeHTML(o.locName || "") + "</b><br>" + fmtD(o.obsDt));
           pts.push([o.lat, o.lng]);
         }
       }
-      if (pts.length) whereMap.fitBounds(pts, { padding: [24, 24] });
-      else if (CFG) whereMap.setView([CFG.lat, CFG.lng], 9);
+      const place = ((CFG && CFG.places) || []).find(p => "near:" + p.id === ebirdArea);
+      if (pts.length) whereMap.fitBounds(pts, { padding: [24, 24], maxZoom: 11 });
+      else if (place) whereMap.setView([place.lat, place.lng], 9);
+      else if (CFG) whereMap.setView([CFG.lat, CFG.lng], 5);
     } catch (e) { mapDiv.style.display = "none"; }
   };
 
-  const cached = whereCache[s.speciesCode];
+  const key = s.speciesCode + "|" + ebirdArea;
+  const cached = whereCache[key];
   if (cached) { fillList(cached); requestAnimationFrame(() => drawMap(cached)); return; }
-  fillList([]);
-  requestAnimationFrame(() => drawMap(whereCache[s.speciesCode] || []));
-  getJSON("/api/species?code=" + encodeURIComponent(s.speciesCode))
+  list.appendChild(el("div", "photocap", "Loading…"));
+  requestAnimationFrame(() => drawMap([]));
+  getJSON("/api/species?code=" + encodeURIComponent(s.speciesCode) + "&area=" + encodeURIComponent(ebirdArea))
     .then(r => {
       const sightings = (r.sightings || []).slice()
         .sort((a, b) => (a.obsDt < b.obsDt ? 1 : -1));
-      whereCache[s.speciesCode] = sightings;
-      if (S.tab === "where" && S.spId === s.speciesCode) { fillList(sightings); drawMap(sightings); }
+      whereCache[key] = sightings;
+      if (S.tab === "where" && S.spId === s.speciesCode && ebirdArea === key.split("|")[1]) render();
     })
-    .catch(() => {});
+    .catch(() => { list.textContent = ""; list.appendChild(el("div", "emptybox", "Couldn't reach eBird.")); });
 }
 
 /* ============================== quiz ==================================== */
@@ -2602,7 +2626,7 @@ Promise.all([
   const target = (qp.get("code") && FLAT.find(s => s.speciesCode === qp.get("code")))
     || (qp.get("sci") && FLAT.find(s => s.sciName === qp.get("sci")));
   if (target) {
-    const tab = ["about", "id", "notes", "photos", "heard", "where"].includes(qp.get("tab")) ? qp.get("tab") : "about";
+    const tab = ["about", "notes", "photos", "heard", "where"].includes(qp.get("tab")) ? qp.get("tab") : "about";
     Object.assign(S, { view: "species", spId: target.speciesCode, famKey: target._fam.key,
                        oi: target._order.oi, tab });
     try {

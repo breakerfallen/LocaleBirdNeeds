@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bird page mockup — Hooded Merganser</title>
+<!-- A static mockup of the proposed Atlas bird page (second pass). Not wired
+     to the app: the data is Hooded Merganser's real data, copied in by hand,
+     with Treasure Cove as the current eBird place. Red notes in the margin
+     say what changed. -->
+<style>
+  @font-face { font-family: "Caveat"; src: url("../web/vendor/fonts/Caveat.ttf") format("truetype"); }
+  :root {
+    --paper: #f3ead2; --paper-edge: #e7d9b6; --ink: #2b271f; --ink-soft: #7c7161;
+    --seal: #a2402f; --you: #3f6f52; --mel: #6a4a7a; --carl: #2f5f7a; --accent: #8a6512; --card: #fbf6e8;
+    --serif: "Hoefler Text", Georgia, "Times New Roman", serif;
+    --hand: "Caveat", var(--serif);
+    --mono: ui-monospace, Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--serif); }
+  button, select, input { font: inherit; color: inherit; }
+  button { background: none; border: 0; cursor: pointer; }
+
+  .banner { background: var(--seal); color: #fff; font-family: var(--mono); font-size: 11.5px;
+            letter-spacing: .04em; padding: 8px 20px; }
+  .scen { color: #fff; border: 1px solid rgba(255,255,255,.6); border-radius: 10px; padding: 1px 9px; margin-left: 6px; font-size: 11px; }
+  .scen.on { background: #fff; color: var(--seal); }
+  body:not(.carl-needs) #carlBtn { display: none; }
+  body.carl-needs .carlrec { display: none; }
+  .areas, .scope { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 12px; }
+  .scopelbl { font-family: var(--hand); font-size: 20px; color: var(--ink-soft); line-height: 1; }
+  .segbar { display: inline-flex; border: 1px solid var(--paper-edge); border-radius: 18px; background: var(--card);
+            padding: 2px; gap: 2px; }
+  .area { min-height: 30px; padding: 0 14px; border-radius: 15px; font-size: 13.5px; color: var(--ink-soft); white-space: nowrap; }
+  .area:hover { color: var(--ink); background: var(--paper); }
+  .area.on { background: var(--ink); color: var(--paper); }
+  .sentence { font-size: 17px; line-height: 1.5; margin: -2px 0 12px; color: var(--ink-soft); }
+  .pick { position: relative; display: inline-block; }
+  .pick select { -webkit-appearance: none; appearance: none; border: 0; border-bottom: 2px solid var(--accent);
+                 background: transparent; font: inherit; color: var(--ink); font-weight: 600; padding: 0 18px 0 2px; cursor: pointer; }
+  .pick::after { content: "▾"; position: absolute; right: 2px; top: 1px; color: var(--accent); pointer-events: none; }
+  .sight.sample span { color: var(--ink-soft); font-style: italic; }
+  .top { display: flex; align-items: flex-end; justify-content: space-between;
+         padding: 10px 20px 8px; border-bottom: 1px solid var(--paper-edge); }
+  .crumb .p { font-size: 12px; color: var(--ink-soft); }
+  .crumb .t { font-family: var(--hand); font-size: 26px; line-height: 1.05; }
+  .switch { display: flex; border: 1px solid var(--paper-edge); border-radius: 18px; overflow: hidden;
+            font-size: 12.5px; color: var(--ink-soft); }
+  .switch span { padding: 7px 12px; }
+  .switch .on { background: var(--ink); color: var(--paper); }
+
+  .page { display: grid; grid-template-columns: 1fr 250px; gap: 0 32px;
+          max-width: 1180px; margin: 0 auto; padding: 16px 20px 60px; }
+
+  /* header: one picture, controls on it */
+  .head { display: grid; grid-template-columns: 270px 1fr; gap: 22px; align-items: start; }
+  .pic { position: relative; height: 190px; border: 1px solid var(--paper-edge); border-radius: 4px;
+         background: var(--card); display: flex; align-items: flex-end; justify-content: center; padding: 6px 6px 30px; }
+  .pic img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .pic .bar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 4px;
+              padding: 4px 5px; border-top: 1px solid var(--paper-edge); background: rgba(251,246,232,.92); }
+  .pic select { flex: 1; min-width: 0; border: 0; background: transparent; font-size: 12.5px; color: var(--ink-soft);
+                padding: 2px 0; }
+  .seg { display: flex; border: 1px solid var(--paper-edge); border-radius: 10px; overflow: hidden; font-size: 11.5px; }
+  .seg button { padding: 2px 8px; color: var(--ink-soft); }
+  .seg .on { background: var(--accent); color: var(--paper); }
+  .iconbtn { width: 24px; height: 24px; border-radius: 12px; font-size: 13px; }
+  .iconbtn:hover { background: var(--paper-edge); }
+
+  h1 { font-size: 32px; font-weight: 500; margin: 0; }
+  .csci { font-style: italic; color: var(--ink-soft); }
+  .tax { font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
+  .who { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .chip { font-family: var(--mono); font-size: 11px; letter-spacing: .03em; padding: 4px 10px;
+          border-radius: 12px; border: 1px solid var(--paper-edge); background: var(--card); color: var(--ink); }
+  .chip .ok { color: var(--you); font-weight: 700; }
+  .chip.need { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+
+  .tabbar { display: flex; gap: 3px; margin-top: 18px; border-bottom: 1px solid var(--paper-edge); }
+  .tab { min-height: 44px; padding: 0 13px; border-bottom: 2px solid transparent; color: var(--ink-soft); font-size: 15px; }
+  .tab.on { border-bottom-color: var(--accent); color: var(--ink); }
+  .panel { padding-top: 18px; }
+  .panel[hidden] { display: none; }
+  .sechead { font-size: 21px; font-weight: 500; margin: 0 0 12px; display: flow-root; }
+  .sechead.later { margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--paper-edge); }
+  .toolrow { display: flex; justify-content: flex-end; margin: 0 0 8px; }
+  body:not(.carl-needs) .toolrow { display: none; }
+  .sub { font-family: var(--mono); font-size: 11px; color: var(--ink-soft); margin: -6px 0 12px; }
+  p { line-height: 1.6; margin: 0 0 10px; }
+  .attr { font-size: 11px; color: var(--accent); }
+  .grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; padding: 12px 0;
+          border-top: 1px solid var(--paper-edge); border-bottom: 1px solid var(--paper-edge); margin-top: 14px; }
+  .k { font-family: var(--hand); font-size: 16px; color: var(--ink-soft); }
+  .v { font-family: var(--mono); font-size: 11.5px; }
+  .links { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+  .linkpill { min-height: 40px; padding: 0 16px; border: 1px solid var(--accent); border-radius: 22px;
+              color: var(--accent); display: inline-flex; align-items: center; font-size: 14px; text-decoration: none; }
+  .pillbtn { min-height: 34px; padding: 0 14px; border-radius: 18px; border: 1px solid var(--carl);
+             color: var(--carl); font-size: 14px; }
+  .pillbtn.solid { background: var(--carl); color: #fff; }
+
+  /* sightings */
+  .srow { display: grid; grid-template-columns: 74px 104px 1fr auto; gap: 10px; align-items: baseline;
+          padding: 10px 0; border-top: 1px dotted var(--paper-edge); font-size: 14px; }
+  .who-pill { font-family: var(--mono); font-size: 10px; letter-spacing: .05em; text-transform: uppercase;
+              padding: 2px 0; border-radius: 10px; color: #fff; text-align: center; }
+  .who-pill.kathryn { background: var(--you); }
+  .who-pill.melissa { background: var(--mel); }
+  .who-pill.carl { background: var(--carl); }
+  .srow .d { font-family: var(--mono); font-size: 11.5px; }
+  .srow a { color: var(--ink); text-decoration: none; }
+  .srow .src { font-family: var(--mono); font-size: 10px; color: var(--ink-soft); white-space: nowrap; }
+  .srow .acts { grid-column: 3 / 5; font-family: var(--mono); font-size: 10.5px; color: var(--ink-soft); }
+  .srow .acts span { border: 1px solid var(--paper-edge); border-radius: 10px; padding: 1px 8px; margin-right: 6px; }
+  #listed { border-bottom: 1px solid var(--paper-edge); margin-bottom: 4px; }
+  .srow.undated .d { color: var(--ink-soft); }
+  .srow.undated .l { color: var(--ink-soft); }
+  .srow.new { background: rgba(47,95,122,.07); }
+  .addform { display: none; margin: 4px 0 12px; padding: 10px 12px; border: 1px solid var(--carl); border-radius: 4px;
+             background: var(--card); gap: 8px; align-items: center; flex-wrap: wrap; }
+  .addform.open { display: flex; }
+  .addform input { border: 1px solid var(--paper-edge); border-radius: 4px; padding: 5px 8px; background: #fff; font-size: 14px; }
+  .addform .lbl { font-family: var(--hand); font-size: 18px; color: var(--carl); }
+
+  .emptybox { padding: 14px; border: 1px dashed var(--paper-edge); border-radius: 4px; color: var(--ink-soft); font-size: 14px; }
+  .sample { margin-top: 18px; padding: 12px 14px; border: 1px dashed var(--seal); border-radius: 4px; }
+  .samplelbl { font-family: var(--hand); font-size: 17px; color: var(--seal); margin-bottom: 8px; }
+  .hstat { display: flex; flex-wrap: wrap; gap: 5px 16px; font-family: var(--mono); font-size: 11.5px; color: var(--ink-soft); }
+  .hstat b { color: var(--ink); }
+  .hchart { display: flex; align-items: flex-end; gap: 3px; height: 70px; }
+  .hbar { flex: 1; background: var(--accent); border-radius: 2px 2px 0 0; }
+  .hbar.zero { background: transparent; border-bottom: 1px solid var(--paper-edge); }
+  .rec { display: grid; grid-template-columns: 24px 130px 1fr 50px; gap: 10px; padding: 7px 0; border-bottom: 1px dotted var(--paper-edge);
+         font-size: 14px; align-items: baseline; }
+  .rec .t { font-family: var(--mono); font-size: 11.5px; color: var(--ink-soft); }
+  .rec .c { font-family: var(--mono); font-size: 11.5px; text-align: right; }
+  .rec .stn { font-size: 13px; color: var(--ink-soft); }
+  .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+  .ph { aspect-ratio: 4/3; background: var(--card); border: 1px solid var(--paper-edge); border-radius: 3px;
+        display: flex; align-items: center; justify-content: center; font-family: var(--hand); font-size: 17px;
+        color: var(--ink-soft); text-align: center; padding: 8px; }
+  .ph.add { border-style: dashed; }
+
+  .map { height: 220px; border: 1px solid var(--paper-edge); border-radius: 4px; position: relative;
+         background: repeating-linear-gradient(45deg, #ebe0c3 0 10px, #e6dabb 10px 20px); }
+  .map .lbl { position: absolute; left: 10px; top: 8px; font-family: var(--hand); font-size: 18px; color: var(--ink-soft); }
+  .pin { position: absolute; width: 11px; height: 11px; border-radius: 50%; background: var(--seal);
+         border: 2px solid #fff; box-shadow: 0 0 0 1px var(--seal); }
+  .pin.home { background: var(--ink); box-shadow: 0 0 0 1px var(--ink); width: 13px; height: 13px; border-radius: 2px; }
+  .sight { display: grid; grid-template-columns: 110px 1fr 40px; gap: 10px; padding: 7px 0;
+           border-bottom: 1px dotted var(--paper-edge); font-size: 14px; }
+  .sight .d { font-family: var(--mono); font-size: 11.5px; color: var(--ink-soft); }
+  .sight .n { font-family: var(--mono); text-align: right; }
+  .record { margin-top: 18px; padding: 10px 12px; background: var(--card); border: 1px solid var(--paper-edge);
+            border-radius: 4px; font-size: 14px; }
+
+  .margin { padding-top: 4px; }
+  .note { font-family: var(--hand); font-size: 18px; line-height: 1.2; color: var(--seal);
+          border-left: 2px solid var(--seal); padding: 2px 0 2px 10px; margin-bottom: 16px; }
+  .note b { font-weight: 700; }
+  .note[hidden] { display: none; }
+</style>
+</head>
+<body>
+<div class="banner">MOCKUP 4 · proposed Atlas bird page · Hooded Merganser, real data · current eBird place: Treasure Cove · try it as: <button class="scen on" data-scen="has">Carl has a record</button><button class="scen" data-scen="needs">Carl has no record</button></div>
+<div class="top">
+  <div class="crumb"><div class="p">Atlas › Waterfowl ›</div><div class="t">Sea Ducks and Mergansers</div></div>
+  <div class="switch"><span>Heard</span><span>eBird</span><span>Stats</span><span class="on">Atlas</span><span>Quiz</span></div>
+</div>
+
+<div class="page">
+  <div style="min-width:0">
+    <!-- header: the one picture, with its controls in a strip along the bottom -->
+    <div class="head">
+      <div class="pic">
+        <img id="art" src="../images/woodblock/lophodytes-cucullatus_perched.png" alt="Hooded Merganser">
+        <div class="bar">
+          <select title="Which art">
+            <option>Woodblock ✓</option>
+            <option>Woodblock · England</option>
+            <option>Birds of America</option>
+            <option>Evolutionary Impressionist</option>
+          </select>
+          <div class="seg">
+            <button class="on" data-pose="perched">Perched</button><button data-pose="flight">Flight</button>
+          </div>
+          <button class="iconbtn" title="Flag this picture for re-render">✍</button>
+        </div>
+      </div>
+      <div>
+        <h1>Hooded Merganser</h1>
+        <div class="csci">Lophodytes cucullatus</div>
+        <div class="tax">Waterfowl / Anseriformes › Sea Ducks and Mergansers / Anatidae</div>
+        <div class="who">
+          <button class="chip" data-go="notes"><span class="ok">✓</span> Kathryn</button>
+          <button class="chip" data-go="notes"><span class="ok">✓</span> Melissa</button>
+          <button class="chip" id="carlChip" data-go="notes"><span class="ok">✓</span> Carl</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="tabbar">
+      <button class="tab on" data-tab="about">About</button>
+      <button class="tab" data-tab="notes">Sightings</button>
+      <button class="tab" data-tab="photos">Photos</button>
+      <button class="tab" data-tab="heard">Heard</button>
+      <button class="tab" data-tab="where">eBird</button>
+    </div>
+
+    <!-- About -->
+    <div class="panel" data-panel="about">
+      <p>The hooded merganser is a species of fish-eating duck in the subfamily Anatinae. It is the only extant species in the genus Lophodytes. Both sexes have crests that they can raise or lower, and the breeding plumage of the male is handsomely patterned. It has a sawbill but is not classified as a typical merganser.</p>
+      <div class="attr">From Wikipedia · CC BY-SA ↗</div>
+      <div class="grid">
+        <div><div class="k">order</div><div class="v">Anseriformes</div></div>
+        <div><div class="k">family</div><div class="v">Anatidae</div></div>
+        <div><div class="k">genus</div><div class="v">Lophodytes</div></div>
+        <div><div class="k">species</div><div class="v">cucullatus</div></div>
+        <div><div class="k">length</div><div class="v">18″</div></div>
+        <div><div class="k">ABA code</div><div class="v">1 · regular, common</div></div>
+      </div>
+      <div class="links">
+        <a class="linkpill">Wikipedia ↗</a><a class="linkpill">eBird ↗</a><a class="linkpill">All About Birds ↗</a>
+      </div>
+    </div>
+
+    <!-- Sightings: one row per sighting, a pill for who -->
+    <div class="panel" data-panel="notes" hidden>
+      <div class="toolrow"><button class="pillbtn" id="carlBtn">+ Carl saw it</button></div>
+      <div class="addform" id="carlForm">
+        <span class="lbl">Carl saw it</span>
+        <input type="date" id="carlDate" value="2026-12-10">
+        <input type="text" id="carlLoc" placeholder="where (optional)" style="flex:1;min-width:160px">
+        <button class="pillbtn solid" id="carlSave">Save</button>
+        <button class="pillbtn" id="carlCancel" style="border-color:var(--paper-edge);color:var(--ink-soft)">Cancel</button>
+      </div>
+      <div id="listed">
+        <div class="srow undated"><span class="who-pill melissa">Melissa</span><span class="d">no date</span><span class="l">on her eBird life list (date and place from the list once the app keeps them)</span><span class="src">life list</span></div>
+        <div class="srow undated carlrec"><span class="who-pill carl">Carl</span><span class="d">no date</span><span class="l">on his world life list · United States</span><span class="src">life list</span></div>
+      </div>
+      <div id="rows">
+        <div class="srow"><span class="who-pill kathryn">Kathryn</span><span class="d">Mar 31, 2024</span><a class="l">Bingham Lake Park · Colorado · 1 ›</a><span class="src">eBird</span>
+          <div class="acts"><span>+ photo</span></div></div>
+        <div class="srow"><span class="who-pill kathryn">Kathryn</span><span class="d">Jan 16, 2022</span><a class="l">Pella Crossing Open Space · Colorado · 1 ›</a><span class="src">eBird</span>
+          <div class="acts"><span>+ photo</span></div></div>
+        <div class="srow"><span class="who-pill kathryn">Kathryn</span><span class="d">Mar 28, 2021</span><a class="l">Silo Park, Greenwood Village · CO · 2 ›</a><span class="src">eBird</span>
+          <div class="acts"><span>+ photo</span></div></div>
+        <div class="srow"><span class="who-pill kathryn">Kathryn</span><span class="d">Dec 2, 2019</span><a class="l">South Platte Park–C470 area · Colorado ›</a><span class="src">eBird</span>
+          <div class="acts"><span>+ photo</span></div></div>
+        <div class="srow"><span class="who-pill kathryn">Kathryn</span><span class="d">Dec 1, 2019</span><a class="l">Cherry Creek SP · Colorado · 5 ›</a><span class="src">eBird</span>
+          <div class="acts"><span>+ photo</span></div></div>
+        <div class="srow carlrec"><span class="who-pill carl">Carl</span><span class="d">Nov 15, 2007</span><span class="l">Bosque del Apache NWR, NM · last of 9 photos</span><span class="src">photo list</span></div>
+        <div class="srow carlrec"><span class="who-pill carl">Carl</span><span class="d">Nov 26, 2005</span><span class="l">Bosque del Apache NWR, NM · first photo</span><span class="src">photo list</span></div>
+      </div>
+    </div>
+
+    <!-- Photos: always offered -->
+    <div class="panel" data-panel="photos" hidden>
+      <div class="photos">
+        <div class="ph">household photo folder<br>(date · place, byline)</div>
+        <div class="ph">uploaded with + photo,<br>not tied to a sighting</div>
+        <div class="ph add">+ import photos</div>
+      </div>
+    </div>
+
+    <!-- Heard: one switcher for the household's BirdWeather stations -->
+    <div class="panel" data-panel="heard" hidden>
+      <div class="areas">
+        <div class="segbar"><button class="area st on" data-st="all">All stations</button><button class="area st" data-st="tc">Treasure Cove</button><button class="area st" data-st="bc">Base Camp, Parker</button></div>
+      </div>
+      <div class="emptybox" id="heardEmpty">Not heard at Treasure Cove or Base Camp, Parker yet.</div>
+      <div class="sample" id="heardSample">
+        <div class="samplelbl">sample: the Great Horned Owl's real 30-day counts, to show the switcher with something in it</div>
+        <div class="hstat" id="hstat"></div>
+        <div class="sechead later" style="font-size:17px">Last 30 days</div>
+        <div class="hchart" id="hchart"><div class="hbar zero" style="height:0%"></div><div class="hbar" style="height:20%"></div><div class="hbar zero" style="height:0%"></div><div class="hbar zero" style="height:0%"></div><div class="hbar" style="height:40%"></div><div class="hbar" style="height:20%"></div><div class="hbar zero" style="height:0%"></div><div class="hbar" style="height:60%"></div><div class="hbar" style="height:20%"></div><div class="hbar zero" style="height:0%"></div><div class="hbar zero" style="height:0%"></div><div class="hbar" style="height:40%"></div><div class="hbar" style="height:80%"></div><div class="hbar" style="height:20%"></div><div class="hbar zero" style="height:0%"></div><div class="hbar" style="height:40%"></div><div class="hbar" style="height:60%"></div><div class="hbar" style="height:20%"></div><div class="hbar zero" style="height:0%"></div><div class="hbar" style="height:20%"></div><div class="hbar" style="height:100%"></div><div class="hbar" style="height:40%"></div><div class="hbar zero" style="height:0%"></div><div class="hbar" style="height:20%"></div><div class="hbar" style="height:60%"></div><div class="hbar" style="height:40%"></div><div class="hbar" style="height:20%"></div><div class="hbar zero" style="height:0%"></div><div class="hbar" style="height:40%"></div><div class="hbar" style="height:80%"></div></div>
+        <div class="sechead later" style="font-size:17px">Recordings</div>
+        <div id="hrecs"></div>
+      </div>
+    </div>
+
+    <!-- eBird: other birders' reports, for an area you pick -->
+    <div class="panel" data-panel="where" hidden>
+      <div class="areas">
+        <div class="segbar"><button class="area ar on" data-area="tc-near">Treasure Cove</button><button class="area ar" data-area="cr-near">Castle Rock</button><button class="area ar" data-area="tc-state">Louisiana</button><button class="area ar" data-area="cr-state">Colorado</button><button class="area ar" data-area="us">US</button></div>
+      </div>
+      <div class="sub" id="areaSub">Within 31 mi of Treasure Cove · last 30 days</div>
+      <div class="map" id="map">
+        <span class="lbl">map: these reports only</span>
+        <span class="pin home" style="left:48%;top:52%" title="Treasure Cove"></span>
+        <span class="pin" style="left:66%;top:28%"></span><span class="pin" style="left:30%;top:60%"></span>
+        <span class="pin" style="left:33%;top:66%"></span><span class="pin" style="left:27%;top:70%"></span>
+        <span class="pin" style="left:31%;top:62%"></span><span class="pin" style="left:38%;top:72%"></span>
+        <span class="pin" style="left:42%;top:30%"></span>
+      </div>
+      <div style="margin-top:6px" id="tcList">
+        <div class="sight"><span class="d">Dec 10, 12:59</span><span>Highway 603, Kiln, MS</span><span class="n">8</span></div>
+        <div class="sight"><span class="d">Dec 7, 08:27</span><span>Pontchartrain Park–Rookery</span><span class="n">13</span></div>
+        <div class="sight"><span class="d">Dec 6, 07:53</span><span>Sankofa Wetland Park</span><span class="n">3</span></div>
+        <div class="sight"><span class="d">Dec 5, 07:40</span><span>Audubon La Nature Center + vicinity</span><span class="n">3</span></div>
+        <div class="sight"><span class="d">Dec 4, 08:08</span><span>Pontchartrain Park–BAEG Nest</span><span class="n">6</span></div>
+        <div class="sight"><span class="d">Nov 28, 13:38</span><span>Eastover golf course E of Gannon Canal</span><span class="n">3</span></div>
+        <div class="sight"><span class="d">Nov 23, 09:02</span><span>Susie Circle Yard, Abita Springs, LA</span><span class="n">1</span></div>
+        <div class="sight"><span class="d">Nov 14, 08:05</span><span>Joe W. Brown Park</span><span class="n">1</span></div>
+      </div>
+      <div id="otherList" style="margin-top:6px" hidden></div>
+      <div class="links"><a class="linkpill">Full eBird species map ↗</a></div>
+      <div class="record" id="crRecord" hidden><b>Near Castle Rock</b> (recorded since the app began watching it): first reported <b>Jul 4, 2026</b> · last <b>Dec 10, 2026</b>, Washington Park–Smith Lake</div>
+    </div>
+  </div>
+
+  <!-- right margin: what changed -->
+  <div class="margin">
+    <div class="note"><b>One picture.</b> The small stamp beside the name is gone. The art pills, pose pills and flag are now one strip on the picture: a library menu, Perched / Flight, and ✍. "Use this woodblock picture" becomes the ✓ in the menu.</div>
+    <div class="note"><b>Notes tab is gone.</b> So is "Add a sighting".</div>
+    <div class="note" data-note="notes" hidden><b>Sightings:</b> people with no dated sighting come first, one gray row each with whatever their list says, so they aren't buried. Then one row per sighting, newest first, with a pill for who saw it.</div>
+    <div class="note" data-note="notes" hidden><b>Carl:</b> "+ Carl saw it" shows only when nothing says Carl has seen the bird: no sighting, no photo, not on his life list. Switch the banner to "Carl has no record" to see it. Saving adds a dated row (place optional), puts the bird on his life list, and the button goes away.</div>
+    <div class="note" data-note="notes" hidden><b>Carl's dates</b> come from his photo life list (first and last photo, place). His world list says 01 Jan 1900 for 682 of 737 birds, so it only gives a place.</div>
+    <div class="note" data-note="notes" hidden><b>Melissa:</b> the app keeps only names from her life list. eBird's life-list download has the first date and place; keeping them means a parser change and a re-upload.</div>
+    <div class="note" data-note="about"><b>About:</b> the bird itself only, no record grid.</div>
+    <div class="note" data-note="where" hidden><b>eBird</b> (was Where): other birders' reports, never ours. One bar: each eBird place (31 mi around it), each place's state, and the US. The small line under it says exactly what's shown. It opens on the collage's place. The map fits only the reports shown.</div><div class="note" data-note="where" hidden><b>The munia's US map</b> came from Kathryn's San Diego sighting being pinned next to the Louisiana reports. Our own sightings stay off this map now.</div><div class="note" data-note="where" hidden><b>Castle Rock's record</b> (the old "here") shows under Near Castle Rock.</div>
+    <div class="note" data-note="photos" hidden><b>Photos:</b> always offered: the folder, loose uploads, import.</div>
+    <div class="note" data-note="heard" hidden><b>Heard:</b> pills for each saved BirdWeather station plus All. It opens on the stations ticked for the Heard collage. Totals, chart and recordings follow the pill; under All each recording names its station.</div><div class="note" data-note="heard" hidden><b>Base Camp, Parker</b> (BirdWeather 12914, a PUC about 5 mi from Castle Rock, reporting today) stands in as a second station. It isn't saved on the ⚙ page.</div><div class="note" data-note="heard" hidden>The <b>Hooded Merganser</b> hasn't been heard at either station, so the real tab shows the gray box.</div>
+  </div>
+</div>
+
+<script>
+  const show = (key) => {
+    document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.tab === key));
+    document.querySelectorAll("[data-panel]").forEach(p => p.hidden = p.dataset.panel !== key);
+    document.querySelectorAll("[data-note]").forEach(n => n.hidden = n.dataset.note !== key);
+  };
+  document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => show(t.dataset.tab)));
+  document.querySelectorAll("[data-go]").forEach(c => c.addEventListener("click", () => show(c.dataset.go)));
+
+  // pose toggle on the picture
+  document.querySelectorAll("[data-pose]").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll("[data-pose]").forEach(x => x.classList.toggle("on", x === b));
+    document.getElementById("art").src = "../images/woodblock/lophodytes-cucullatus_" + b.dataset.pose + ".png";
+  }));
+
+  // "+ Carl saw it": a dated row, place optional
+  const form = document.getElementById("carlForm");
+  document.getElementById("carlBtn").addEventListener("click", () => form.classList.toggle("open"));
+  document.getElementById("carlCancel").addEventListener("click", () => form.classList.remove("open"));
+  document.getElementById("carlSave").addEventListener("click", () => {
+    const d = document.getElementById("carlDate").value;
+    const loc = document.getElementById("carlLoc").value.trim() || "—";
+    const nice = d ? new Date(d + "T12:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "no date";
+    const row = document.createElement("div");
+    row.className = "srow new";
+    row.innerHTML = '<span class="who-pill carl">Carl</span><span class="d"></span><span class="l"></span><span class="src">in the app</span>' +
+                    '<div class="acts"><span>+ photo</span><span>remove</span></div>';
+    row.querySelector(".d").textContent = nice;
+    row.querySelector(".l").textContent = loc;
+    // the mockup only adds at the top (today's date is the default)
+    const rows = document.getElementById("rows");
+    rows.insertBefore(row, rows.firstChild);
+    form.classList.remove("open");
+    document.getElementById("carlLoc").value = "";
+  });
+
+  // Carl scenario: with no record of him, his rows hide, his chip reads "Carl needs", the button shows
+  const chip = document.getElementById("carlChip");
+  const setScen = (needs) => {
+    document.body.classList.toggle("carl-needs", needs);
+    document.querySelectorAll(".scen").forEach(b => b.classList.toggle("on", (b.dataset.scen === "needs") === needs));
+    chip.className = "chip" + (needs ? " need" : "");
+    chip.innerHTML = needs ? "Carl needs" : '<span class="ok">✓</span> Carl';
+  };
+  document.querySelectorAll(".scen").forEach(b => b.addEventListener("click", () => setScen(b.dataset.scen === "needs")));
+  document.getElementById("carlSave").addEventListener("click", () => setScen(false));
+
+  // eBird tab: one bar of pills, each naming its area outright.
+  const PINS = {
+    "cr-near": [[44,40],[47,44],[52,48],[40,55]],
+    "tc-state": [[30,30],[55,62],[62,66],[70,58],[58,70],[45,40],[80,72]],
+    "cr-state": [[48,40],[52,44],[46,52],[60,30],[35,60]],
+    "us": [[12,40],[14,46],[30,52],[45,62],[62,70],[64,68],[80,30],[85,36],[70,45]],
+  };
+  const tcPins = document.getElementById("map").innerHTML;
+  const SUBS = { "tc-near": "Within 31 mi of Treasure Cove", "cr-near": "Within 31 mi of Castle Rock",
+                 "tc-state": "Anywhere in Louisiana", "cr-state": "Anywhere in Colorado", "us": "Anywhere in the US" };
+  let areaKey = "tc-near";
+  const drawArea = () => {
+    const key = areaKey;
+    document.querySelectorAll(".ar").forEach(x => x.classList.toggle("on", x.dataset.area === key));
+    document.getElementById("areaSub").textContent = SUBS[key] + " · last 30 days";
+    document.getElementById("crRecord").hidden = key !== "cr-near";
+    const real = key === "tc-near";
+    document.getElementById("tcList").hidden = !real;
+    const other = document.getElementById("otherList");
+    other.hidden = real;
+    other.innerHTML = real ? "" : '<div class="sight sample"><span class="d">date, time</span><span>place: rows fetched from eBird for this area</span><span class="n">#</span></div>'.repeat(3);
+    const pins = PINS[key] || [];
+    document.getElementById("map").innerHTML = real ? tcPins : '<span class="lbl">map: sample pins for this area</span>' +
+      pins.map(([x, y]) => '<span class="pin" style="left:' + x + '%;top:' + y + '%"></span>').join("");
+  };
+  document.querySelectorAll(".ar").forEach(b => b.addEventListener("click", () => { areaKey = b.dataset.area; drawArea(); }));
+
+  // Heard tab: station pills (sample numbers are the Great Horned Owl's 30-day counts)
+  const ST = {
+    all: { total: 50, first: "Nov 11, 2026", last: "Dec 10, 2026 · 05:12", conf: 94, rare: "regular",
+           recs: [["Dec 10", "05:12", "Base Camp, Parker", 94], ["Dec 9", "22:40", "Treasure Cove", 81], ["Dec 9", "04:58", "Base Camp, Parker", 88], ["Dec 7", "23:15", "Base Camp, Parker", 77]] },
+    tc:  { total: 9, first: "Nov 14, 2026", last: "Dec 9, 2026 · 22:40", conf: 81, rare: "occasional",
+           recs: [["Dec 9", "22:40", "", 81], ["Dec 2", "21:03", "", 74], ["Nov 28", "05:31", "", 70]] },
+    bc:  { total: 41, first: "Nov 11, 2026", last: "Dec 10, 2026 · 05:12", conf: 94, rare: "regular",
+           recs: [["Dec 10", "05:12", "", 94], ["Dec 9", "04:58", "", 88], ["Dec 7", "23:15", "", 77], ["Dec 6", "05:40", "", 85]] },
+  };
+  const showSt = (key) => {
+    const d = ST[key];
+    document.querySelectorAll(".st").forEach(b => b.classList.toggle("on", b.dataset.st === key));
+    document.getElementById("heardEmpty").textContent = key === "all"
+      ? "Not heard at Treasure Cove or Base Camp, Parker yet." : "Not heard at " + (key === "tc" ? "Treasure Cove" : "Base Camp, Parker") + " yet.";
+    document.getElementById("hstat").innerHTML = "<span><b>" + d.total + "</b> detections</span><span><b>" + d.rare + "</b></span><span><b>" +
+      d.first + "</b> first heard</span><span><b>" + d.last + "</b> last heard</span><span><b>" + d.conf + "%</b> best confidence</span>";
+    document.getElementById("hrecs").innerHTML = d.recs.map(([dt, tm, stn, c]) =>
+      '<div class="rec"><span>▶</span><span class="t">' + dt + " · " + tm + '</span><span class="stn">' + stn + '</span><span class="c">' + c + "%</span></div>").join("");
+  };
+  document.querySelectorAll(".st").forEach(b => b.addEventListener("click", () => showSt(b.dataset.st)));
+  showSt("all");
+
+  // ?tab=, ?carl=needs and ?area= open the mockup in a given state
+  const qp = new URLSearchParams(location.search);
+  if (qp.get("tab")) show(qp.get("tab"));
+  if (qp.get("carl") === "needs") setScen(true);
+  if (qp.get("st")) showSt(qp.get("st"));
+  if (qp.get("area")) areaKey = qp.get("area");
+  drawArea();
+</script>
+</body>
+</html>

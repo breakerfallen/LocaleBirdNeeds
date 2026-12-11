@@ -197,12 +197,16 @@ def smeta(conn, sid, key, default=None):
     return meta_get(conn, "st:%s:%s" % (sid, key), default)
 
 
-def shown_connect():
+def shown_connect(only=None):
     """A connection whose "detections" is what the ⚙ settings show: the
     ticked stations, at or above the minimum confidence. A temporary view of
     that name hides the table for this connection only, so every query below
-    reads the same filtered rows; the sync writes through its own connection."""
+    reads the same filtered rows; the sync writes through its own connection.
+    only= a list of saved stations to read instead of the ticked ones (a bird
+    page's station bar)."""
     _, _, shown, conf = choice()
+    if only is not None:
+        shown = only
     conn = db_connect()
     ids = ",".join("'%s'" % s for s in shown if STATION_ID_RE.fullmatch(s)) or "NULL"
     conn.execute("CREATE TEMP VIEW detections AS SELECT * FROM main.detections "
@@ -662,9 +666,16 @@ def api_species(conn, params):
         "SELECT Date AS date, COUNT(*) AS detections FROM detections "
         "WHERE Sci_Name = :s AND Date >= DATE(:a,'-29 day') AND Date <= :a GROUP BY Date ORDER BY Date",
         {"s": sci, "a": anchor})
-    _, _, shown, _ = choice()
+    _, saved, shown, conf = choice()
+    shown = params.get("_only") or shown
+    # Every saved station's count for this bird, for the bird page's station bar.
+    by_station = {r["station"]: r["n"] for r in q_rows(conn,
+        "SELECT Station AS station, COUNT(*) AS n FROM main.detections "
+        "WHERE Sci_Name = ? AND Confidence >= ? GROUP BY Station", (sci, conf))}
+    names = station_names()
     return {"sci": sci, "summary": summary, "detections": dets, "daily": daily, "today": anchor,
-            "stations": {s: n for s, n in station_names().items() if s in shown},
+            "stations": {s: n for s, n in names.items() if s in shown},
+            "saved": [{"id": s, "name": names.get(s, s), "count": by_station.get(s, 0)} for s in saved],
             "page": {"limit": limit, "offset": offset, "returned": len(dets)}}
 
 
@@ -848,7 +859,15 @@ def run_action(action, params):
     fn = ACTIONS.get(action)
     if not fn:
         return 404, {"error": "unknown action"}
-    conn = shown_connect()
+    # station= one saved station, or "all" for every saved one; without it,
+    # the ticked stations.
+    only = None
+    st = params.get("station")
+    if st:
+        _, saved, _, _ = choice()
+        only = list(saved) if st == "all" else [st] if st in saved else None
+        params["_only"] = only
+    conn = shown_connect(only)
     try:
         return 200, fn(conn, params)
     except ApiError as e:
