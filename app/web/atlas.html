@@ -221,6 +221,25 @@
   .ordhead { font-size: 20px; line-height: 1; padding: 22px 0 4px;
              border-bottom: 1px solid var(--paper-edge); }
   .ordhead .sci { display: inline; font-size: 12px; margin-left: 8px; }
+  .pickcard { border: 1px solid var(--paper-edge); border-radius: 10px; padding: 12px 14px 14px; margin: 14px 0; background: var(--card, transparent); }
+  .pickhead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .pickname { font: inherit; font-size: 20px; border: none; background: none; color: var(--ink); padding: 0; cursor: pointer; }
+  .pickhead .path { color: var(--ink-soft); font-size: 12px; font-style: italic; }
+  .pickphotos { display: flex; gap: 8px; overflow-x: auto; margin: 10px 0 4px; }
+  .pickphotos img { height: 130px; border-radius: 4px; flex: none; }
+  .pickpose { font-family: var(--hand); font-size: 17px; color: var(--ink-soft); margin: 10px 0 4px; }
+  .picktiles { display: flex; gap: 10px; flex-wrap: wrap; }
+  .picktile { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 172px; padding: 8px;
+              background: #000; border: 2px solid transparent; border-radius: 8px; cursor: pointer; }
+  .picktile.on { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent); }
+  .picktile.on .packname { color: #fff; font-weight: 600; }
+  .picktile img { width: 152px; height: 120px; object-fit: contain; }
+  .picktile .packname { color: #d8d0bc; font-size: 11.5px; text-align: center; }
+  .picknote { color: var(--ink-soft); font-size: 12.5px; margin-top: 8px; }
+  .needswork { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+  .worknote { flex: 1; min-width: 12em; max-width: 26em; font: inherit; font-size: 13px; padding: 5px 10px;
+              border: 1px solid var(--paper-edge); border-radius: 8px; background: var(--paper); color: var(--ink); }
+  .flagnote { display: block; color: var(--accent); font-size: 12.5px; font-style: italic; }
   .wholine { font-family: var(--hand); font-size: 20px; color: var(--ink-soft); padding: 6px 0 2px; }
 
   /* ---- species page ---- */
@@ -360,17 +379,41 @@
   .heardchart .bar.zero { background: transparent; }
   .heardaxis { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10px;
                color: var(--ink-soft); letter-spacing: .03em; margin-bottom: 4px; }
-  .hphoto { margin: 0; min-width: 0; position: relative; }
+  /* Household photos keep their own proportions: a column layout so tall and
+     wide shots pack without cropping. */
+  .photogrid.house { display: block; columns: 160px; column-gap: 10px; }
+  .hphoto { margin: 0 0 12px; min-width: 0; position: relative; break-inside: avoid; }
   .hphoto .star { position: absolute; top: 6px; right: 6px; z-index: 2; width: 34px; height: 34px;
                   border-radius: 50%; border: 0; background: rgba(0,0,0,.45); color: #fff;
                   font-size: 19px; line-height: 34px; padding: 0; cursor: pointer; }
   .hphoto .star.on { background: var(--accent); color: var(--paper); }
-  .hphoto a { display: block; }
-  .hphoto img { width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block;
+  .hphoto .open { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+  .hphoto img { width: 100%; height: auto; display: block;
                 border-radius: 4px; border: 1px solid var(--paper-edge); }
   .hphoto figcaption { margin-top: 4px; font-size: 12px; line-height: 1.3; color: var(--ink-soft);
                        display: flex; flex-direction: column; }
   .hphoto .by { font-style: italic; }
+  .hphoto .src, .lightbox .src { color: var(--accent); text-decoration: none; }
+  .hphoto .src:hover, .lightbox .src:hover { text-decoration: underline; }
+
+  /* Household photo lightbox */
+  .lightbox { position: fixed; inset: 0; z-index: 50; background: rgba(12,10,6,.88);
+              display: flex; flex-direction: column; align-items: center; justify-content: center;
+              padding: 24px 64px; gap: 12px; }
+  .lightbox img { max-width: 100%; max-height: calc(100vh - 190px); object-fit: contain;
+                  border-radius: 3px; box-shadow: 0 6px 30px rgba(0,0,0,.5); }
+  .lightbox .info { background: var(--card); color: var(--ink); border-radius: 6px;
+                    padding: 10px 16px; max-width: min(640px, 100%); font-size: 14px; line-height: 1.4;
+                    text-align: center; }
+  .lightbox .info .t { font-weight: 600; }
+  .lightbox .info .m { color: var(--ink-soft); font-size: 13px; }
+  .lightbox .x, .lightbox .nav { position: absolute; border: 0; background: rgba(255,255,255,.14);
+              color: #fff; border-radius: 50%; width: 44px; height: 44px; font-size: 24px;
+              line-height: 44px; padding: 0; cursor: pointer; }
+  .lightbox .x { top: 14px; right: 14px; }
+  .lightbox .nav { top: 50%; transform: translateY(-50%); }
+  .lightbox .nav.prev { left: 12px; } .lightbox .nav.next { right: 12px; }
+  .lightbox .x:hover, .lightbox .nav:hover { background: rgba(255,255,255,.28); }
   #wheremap { height: 190px; border-radius: 5px; border: 1px solid var(--paper-edge); z-index: 1; }
   .sightrow { display: flex; gap: 12px; align-items: baseline; padding: 10px 0;
               border-top: 1px dotted var(--paper-edge); }
@@ -561,6 +604,7 @@ const S = {
   photo: false,
   who: null,          // person id or null
   plates: false,     // contents: show the plates-to-redo list
+  picks: false,      // contents: Pick woodblocks
   q: "",
   pose: "perched",
   art: "",            // library id of the version shown on the plate; "" = the board's pick
@@ -901,7 +945,7 @@ const openOrder = (o) => nav({ view: "order", oi: o.oi });
 function personPills() {
   const row = el("div", "whorow");
   peopleOf(CFG).forEach((p, i) => {
-    const b = btn("whopill", "", () => nav({ who: S.who === p.id ? null : p.id, plates: false }, false));
+    const b = btn("whopill", "", () => nav({ who: S.who === p.id ? null : p.id, plates: false, picks: false }, false));
     const dot = el("span", "dot"); dot.style.background = personColor(i);
     b.append(dot, document.createTextNode(p.label + " needs"));
     if (S.who === p.id) {
@@ -1048,8 +1092,19 @@ function renderContentsBody(body) {
   if (flagged.length || S.plates) {
     const b = btn("whopill" + (S.plates ? "" : ""), "✍ " + flagged.length + " plate" +
       (flagged.length === 1 ? "" : "s") + " to redo",
-      () => nav({ plates: !S.plates, who: null }, false));
+      () => nav({ plates: !S.plates, picks: false, who: null }, false));
     if (S.plates) {
+      b.style.background = "var(--accent)"; b.style.borderColor = "var(--accent)";
+      b.style.color = "var(--paper)";
+    }
+    pills.insertBefore(b, pills.firstChild);
+  }
+  // Pick woodblocks: birds with more than one woodblock picture in a pose.
+  const choosing = FLAT.filter(woodChoices);
+  if (choosing.length || S.picks) {
+    const b = btn("whopill", "▦ Pick woodblocks · " + choosing.length,
+      () => nav({ picks: !S.picks, plates: false, who: null }, false));
+    if (S.picks) {
       b.style.background = "var(--accent)"; b.style.borderColor = "var(--accent)";
       b.style.color = "var(--paper)";
     }
@@ -1057,6 +1112,7 @@ function renderContentsBody(body) {
   }
   body.appendChild(pills);
 
+  if (S.picks) { renderPicksView(body, choosing); return; }
   if (S.plates) { renderPlatesView(body, flagged); return; }
   if (S.who) { renderWhoView(body); return; }
 
@@ -1130,6 +1186,154 @@ function pickArt(s, lib) {
 }
 function libName(id) { const a = (FLAT.flatMap(s => s.art || [])).find(a => a.library === id); return a ? a.libraryName : id; }
 
+// ---- Pick woodblocks -------------------------------------------------------
+// Japanese Woodblock is several packs; a bird can have a picture in more than
+// one. Here the household compares them side by side, on the collage's black,
+// next to its own photos of the bird, and keeps one perched and one in-flight
+// picture; the others go to the Trash. A kept picture can be marked as
+// needing work, with a note (it then shows under "plates to redo").
+const PICKS_PAGE = 12;
+const pickSel = {};     // speciesCode -> {perched: lib, flight: lib}
+const pickDone = {};    // speciesCode -> {perched, flight, trashed}
+let picksShown = PICKS_PAGE;
+function woodOf(s) {
+  const wood = (s.art || []).filter(a => a.woodblock);
+  return { perched: wood.filter(a => a.img), flight: wood.filter(a => a.imgFlight) };
+}
+function woodChoices(s) {
+  if (pickDone[s.speciesCode]) return true;   // stays in the list until reload
+  const w = woodOf(s);
+  return w.perched.length > 1 || w.flight.length > 1;
+}
+function renderPicksView(body, list) {
+  const box = el("div", "fadein"); box.style.padding = "8px 0 26px";
+  // Birds you know first: seen nearby or heard, then the rest in taxonomic order.
+  const known = (s) => (s.local || NEARBY.has(s.speciesCode) || HEARD_CODES.has(s.speciesCode) ||
+                        HEARD_SCI.has(s.sciName) || FILT.photographed[s.sciName]) ? 0 : 1;
+  const sorted = list.slice().sort((a, b) => known(a) - known(b));
+  box.appendChild(el("div", "wholine", sorted.length + " bird" + (sorted.length === 1 ? "" : "s") +
+    " with more than one woodblock picture. Pick one perched and one in flight; the rest go to the Trash."));
+  sorted.slice(0, picksShown).forEach(s => box.appendChild(pickCard(s)));
+  if (sorted.length > picksShown) {
+    const more = btn("pill", "Show " + Math.min(PICKS_PAGE, sorted.length - picksShown) + " more",
+      () => { picksShown += PICKS_PAGE; render(); });
+    more.style.margin = "14px auto 0"; more.style.display = "block";
+    box.appendChild(more);
+  }
+  body.appendChild(box);
+}
+function pickCard(s) {
+  const card = el("div", "pickcard");
+  const head = el("div", "pickhead");
+  const t = btn("pickname", s.comName, () => nav({ view: "species", spId: s.speciesCode, famKey: s._fam.key,
+                                                    oi: s._order.oi, tab: "about", pose: "perched", art: "", q: "", picks: false }));
+  head.append(t, el("span", "path", s.sciName + " · " + s._fam.name));
+  card.appendChild(head);
+
+  // The household's own photos of the bird, to judge the drawings by.
+  const photos = householdPhotosFor(s);
+  if (photos && photos.length) {
+    const strip = el("div", "pickphotos");
+    photos.slice(0, 4).forEach(p => {
+      const img = el("img"); img.src = p.url; img.alt = p.title || s.comName; img.loading = "lazy";
+      img.title = [fmtD(p.date, true), p.place].filter(Boolean).join(" · ");
+      strip.appendChild(img);
+    });
+    card.appendChild(strip);
+  } else if (photos) {
+    card.appendChild(el("div", "picknote", "No photos of this bird in the photos folder."));
+  }
+
+  const done = pickDone[s.speciesCode];
+  const w = woodOf(s);
+  const sel = pickSel[s.speciesCode] || (pickSel[s.speciesCode] = {
+    perched: (w.perched[0] || {}).library || "", flight: (w.flight[0] || {}).library || "" });
+  for (const pose of ["perched", "flight"]) {
+    const opts = done ? w[pose].filter(a => a.library === done[pose]) : w[pose];
+    if (!opts.length) continue;
+    card.appendChild(el("div", "pickpose", pose === "perched" ? "Perched" : "In flight"));
+    const row = el("div", "picktiles");
+    opts.forEach(a => {
+      const on = sel[pose] === a.library;
+      const tile = btn("picktile" + (on ? " on" : ""), "", () => {
+        if (done) return;
+        sel[pose] = a.library; render();
+      });
+      const img = el("img"); img.loading = "lazy";
+      img.src = pose === "flight" ? a.imgFlight : a.img; img.alt = artLabel(a);
+      tile.append(img, el("span", "packname", (on ? "✓ " : "") + artLabel(a).replace(/^Woodblock · /, "")));
+      row.appendChild(tile);
+    });
+    card.appendChild(row);
+    if (done) card.appendChild(needsWork(s, done[pose], pose));
+  }
+
+  if (done) {
+    card.appendChild(el("div", "picknote", "Kept" + (done.trashed ? "; " + done.trashed + " other picture" +
+      (done.trashed === 1 ? "" : "s") + " moved to the Trash." : ".")));
+  } else {
+    const others = w.perched.length + w.flight.length - (w.perched.length ? 1 : 0) - (w.flight.length ? 1 : 0);
+    const keep = btn("pill on", "Keep these · move the other " + others + " to the Trash", () => keepPicks(s, sel, others));
+    keep.style.marginTop = "10px";
+    card.appendChild(keep);
+  }
+  return card;
+}
+function keepPicks(s, sel, others) {
+  if (!confirm("Keep the chosen pictures of " + s.comName + " and move the other " + others +
+               " woodblock picture" + (others === 1 ? "" : "s") + " to the Trash?")) return;
+  getJSON("/api/woodblock-keep", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ code: s.speciesCode, sci: s.sciName, perched: sel.perched, flight: sel.flight }) })
+    .then(r => {
+      pickDone[s.speciesCode] = { perched: sel.perched, flight: sel.flight, trashed: (r.trashed || []).length };
+      // Only the kept pictures remain.
+      s.art = (s.art || []).filter(a => !a.woodblock || a.library === sel.perched || a.library === sel.flight)
+        .map(a => !a.woodblock ? a : Object.assign({}, a, {
+          img: a.library === sel.perched ? a.img : null, imgFlight: a.library === sel.flight ? a.imgFlight : null }));
+      render();
+    })
+    .catch(e => alert(e.message || "Couldn't keep those."));
+}
+// "Needs work": a flag on the kept picture, with the reason.
+function needsWork(s, lib, pose) {
+  const row = el("div", "needswork");
+  const key = flagKey(lib, pose);
+  const note = (s.plateNotes || {})[key];
+  if (flagIsSet(s, lib, pose)) {
+    row.append(el("span", "flagnote", "✍ needs work" + (note ? ": “" + note + "”" : "")),
+               btn("pill", "Clear", () => saveNeedsWork(s, lib, pose, false, "")));
+    return row;
+  }
+  const input = el("input"); input.type = "text"; input.placeholder = "Needs work? Say why…";
+  input.maxLength = 300; input.className = "worknote";
+  const save = btn("pill", "✍ Mark needs work", () => saveNeedsWork(s, lib, pose, true, input.value.trim()));
+  input.addEventListener("keydown", e => { if (e.key === "Enter") save.click(); });
+  row.append(input, save);
+  return row;
+}
+function saveNeedsWork(s, lib, pose, on, note) {
+  const key = flagKey(lib, pose);
+  getJSON("/api/plate-flags", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ code: s.speciesCode, library: lib, pose, flagged: on, note }) })
+    .then(r => {
+      s.plateFlags = r.flags || []; s.plateFlag = s.plateFlags.length > 0;
+      s.plateNotes = r.notes || {};
+      render();
+    })
+    .catch(e => alert(e.message || "Couldn't save that."));
+}
+// Household photos for a card in the list (re-renders once loaded).
+function householdPhotosFor(s) {
+  const sci = s.sciName || "";
+  if (householdCache[sci] !== undefined) return householdCache[sci];
+  householdCache[sci] = null;
+  getJSON("/api/household-photos?sci=" + encodeURIComponent(sci))
+    .then(r => { householdCache[sci] = r.photos || []; })
+    .catch(() => { householdCache[sci] = []; })
+    .then(() => { if (S.picks) render(); });
+  return null;
+}
+
 function renderPlatesView(body, flagged) {
   const box = el("div", "fadein"); box.style.padding = "8px 0 26px";
   // One row per flagged version, so a bird with both plates marked lists twice.
@@ -1146,6 +1350,8 @@ function renderPlatesView(body, flagged) {
                  el("span", "path", s._order.name + " › " + s._fam.name + " · " + libName(lib) +
                     ", " + (pose === "flight" ? "in flight" : "perched") +
                     (has ? "" : " · no art in that library, silhouette")));
+    const note = (s.plateNotes || {})[flagKey(lib, pose)];
+    if (note) body2.appendChild(el("span", "flagnote", "“" + note + "”"));
     row.append(plateImg(s, 38, pose, lib), body2, el("span", "chev", "›"));
     box.appendChild(row);
   }
@@ -1341,11 +1547,17 @@ function renderSpecies(root) {
     const flagRow = el("div"); flagRow.style.marginTop = "10px";
     const marked = flagIsSet(s, shown.library, pose);
     // Short: the pills above already say which library and pose this is.
-    const b = btn("pill" + (marked ? " on" : ""), marked ? "✍ flagged" : "✍ flag plate",
-      () => toggleFlag(s, shown.library, pose));
+    const b = btn("pill" + (marked ? " on" : ""), marked ? "✍ flagged" : "✍ flag plate", () => {
+      if (marked) { saveNeedsWork(s, shown.library, pose, false, ""); return; }
+      const note = prompt("What needs work on this picture? (optional)", "");
+      if (note === null) return;
+      saveNeedsWork(s, shown.library, pose, true, note.trim());
+    });
     b.title = (marked ? "Flagged for re-render: " : "Flag for re-render: ") + shown.libraryName +
       (shown.imgFlight ? ", " + (pose === "flight" ? "in flight" : "perched") : "");
     flagRow.appendChild(b);
+    const note = (s.plateNotes || {})[flagKey(shown.library, pose)];
+    if (marked && note) flagRow.appendChild(el("span", "flagnote", "“" + note + "”"));
     left.appendChild(flagRow);
   }
 
@@ -1781,8 +1993,8 @@ function renderPhotosTab(panel, s) {
     photos.some(p => p.starred)
       ? "★ starred photos stand for the bird; with more than one, it picks at random."
       : "Star a photo to have it stand for the bird; until then the newest does."));
-  const grid = el("div", "photogrid");
-  photos.forEach(p => {
+  const grid = el("div", "photogrid house");
+  photos.forEach((p, i) => {
     const fig = el("figure", "hphoto");
     if (photos.length > 1) {
       const st = btn("star" + (p.starred ? " on" : ""), p.starred ? "★" : "☆", (e) => { e.preventDefault(); e.stopPropagation(); starPhoto(s, p); });
@@ -1791,19 +2003,69 @@ function renderPhotosTab(panel, s) {
       fig.appendChild(st);
     }
     const img = el("img"); img.src = p.url; img.alt = p.title || s.comName; img.loading = "lazy";
-    if (p.link && /^https?:\/\//.test(p.link)) {
-      const a = el("a"); a.href = p.link; a.target = "_blank"; a.rel = "noopener";
-      a.title = [p.title, p.camera].filter(Boolean).join(" · ");
-      a.appendChild(img); fig.appendChild(a);
-    } else fig.appendChild(img);
+    const open = btn("open", "", () => openLightbox(s, photos, i));
+    open.title = "View larger";
+    open.appendChild(img); fig.appendChild(open);
     const cap = el("figcaption");
     const when = [fmtD(p.date, true), p.place].filter(Boolean).join(" · ");
     if (when) cap.appendChild(el("span", "", when));
     if (p.by) cap.appendChild(el("span", "by", p.by));
+    const src = photoSourceLink(p);
+    if (src) cap.appendChild(src);
     fig.appendChild(cap);
     grid.appendChild(fig);
   });
   panel.appendChild(grid);
+}
+
+// "View on pbase ↗" (or the source's host) for a household photo with a link.
+function photoSourceLink(p) {
+  if (!p.link || !/^https?:\/\//.test(p.link)) return null;
+  let host = "source";
+  try { host = new URL(p.link).hostname.replace(/^www\./, "").replace(/\.com$/, ""); } catch (e) {}
+  const a = el("a", "src", "View on " + host + " ↗");
+  a.href = p.link; a.target = "_blank"; a.rel = "noopener";
+  return a;
+}
+
+// Full-size household photo with its details; arrows/keys step through the set.
+function openLightbox(s, photos, start) {
+  let i = start;
+  const box = el("div", "lightbox");
+  box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true");
+  const img = el("img");
+  const info = el("div", "info");
+  const close = () => { box.remove(); document.removeEventListener("keydown", onKey, true); };
+  const step = (d) => { i = (i + d + photos.length) % photos.length; show(); };
+  function show() {
+    const p = photos[i];
+    img.src = p.url; img.alt = p.title || s.comName;
+    info.replaceChildren();
+    info.appendChild(el("div", "t", (p.title || s.comName).replace(/\.(jpe?g|png|webp|tiff?)$/i, "")));
+    const m1 = [fmtD(p.date, true), p.place].filter(Boolean).join(" · ");
+    if (m1) info.appendChild(el("div", "m", m1));
+    const m2 = [p.by, p.camera, p.gallery].filter(Boolean).join(" · ");
+    if (m2) info.appendChild(el("div", "m", m2));
+    const src = photoSourceLink(p);
+    if (src) info.appendChild(src);
+  }
+  function onKey(e) {
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); }
+    else if (photos.length > 1 && e.key === "ArrowLeft") { e.preventDefault(); e.stopPropagation(); step(-1); }
+    else if (photos.length > 1 && e.key === "ArrowRight") { e.preventDefault(); e.stopPropagation(); step(1); }
+  }
+  box.addEventListener("click", (e) => { if (e.target === box) close(); });
+  const x = btn("x", "×", close); x.title = "Close (Esc)";
+  box.append(img, info, x);
+  if (photos.length > 1) {
+    const prev = btn("nav prev", "‹", () => step(-1)); prev.title = "Previous";
+    const next = btn("nav next", "›", () => step(1)); next.title = "Next";
+    box.append(prev, next);
+  }
+  document.addEventListener("keydown", onKey, true);
+  show();
+  document.body.appendChild(box);
+  x.focus();
 }
 
 // ---- Heard: this bird at the BirdWeather station ----------------------------

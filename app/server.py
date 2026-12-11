@@ -288,8 +288,106 @@ ART_PICKS_PATH = os.path.join(DATA_DIR, "art_picks.json")
 
 
 def art_picks():
+    """{slug: library} (a whole-bird pick from the bird's page) or
+    {slug: {"perched": library, "flight": library}} (from Pick woodblocks)."""
     picks = read_json(ART_PICKS_PATH, {})
     return picks if isinstance(picks, dict) else {}
+
+
+def art_pick(slug, pose="perched"):
+    v = art_picks().get(slug)
+    if isinstance(v, dict):
+        return v.get(pose) or (v.get("perched") if pose == "flight" else None)
+    return v
+
+
+# ---- Pick woodblocks: keep one perched and one flight picture per bird ----
+# The rest of a bird's woodblock pictures go to the Trash (recoverable until
+# it's emptied) and are listed in the pack's _rejected.json, so
+# install_bundles.py doesn't fetch them again. NN_TRASH_DIR (tests) moves
+# them to that folder instead.
+
+def woodblock_files(code, bslug, aslug):
+    """{lib: {"perched": [file, …], "flight": [file, …]}}: every woodblock
+    picture of one bird, by pose, each with any .orig backup."""
+    out = {}
+    bases = [b for b in (code, bslug, aslug) if b]
+    for lib in woodblock_group():
+        folder = os.path.join(IMAGES_DIR, lib)
+        try:
+            names = os.listdir(folder)
+        except OSError:
+            continue
+        for name in names:
+            stem, _, ext = name.rpartition(".")
+            if ext.lower() not in _IMG_EXT_PRIORITY:
+                continue
+            stem = stem[:-5] if stem.endswith(".orig") else stem
+            for b in bases:
+                pose = ("perched" if stem in (b + "_perched", b) else
+                        "flight" if stem == b + "_flight" else None)
+                if pose:
+                    out.setdefault(lib, {"perched": [], "flight": []})[pose].append(name)
+                    break
+    return out
+
+
+def trash_file(path):
+    """Move a file to the Trash: the macOS Trash through Finder (so Put Back
+    works), else ~/.Trash, else the freedesktop Trash (a Pi)."""
+    test_dir = os.environ.get("NN_TRASH_DIR")
+    if test_dir:
+        os.makedirs(test_dir, exist_ok=True)
+        os.replace(path, os.path.join(test_dir, os.path.basename(os.path.dirname(path)) + "__" + os.path.basename(path)))
+        return
+    if sys.platform == "darwin":
+        import subprocess
+        try:
+            subprocess.run(["osascript", "-e", 'tell application "Finder" to delete POSIX file "%s"'
+                            % path.replace('"', '\\"')], check=True, capture_output=True, timeout=20)
+            return
+        except Exception:
+            pass
+        dest_dir = os.path.expanduser("~/.Trash")
+    else:
+        dest_dir = os.path.expanduser("~/.local/share/Trash/files")
+    os.makedirs(dest_dir, exist_ok=True)
+    dest = os.path.join(dest_dir, os.path.basename(path))
+    n = 1
+    while os.path.exists(dest):
+        stem, ext = os.path.splitext(os.path.basename(path))
+        dest = os.path.join(dest_dir, "%s %d%s" % (stem, n, ext)); n += 1
+    os.replace(path, dest)
+
+
+def keep_woodblock(code, sci, perched_lib, flight_lib):
+    """Keep one perched and one flight woodblock picture of a bird; Trash
+    the others. Returns (kept, trashed names) or raises ValueError."""
+    bslug = _img_slug(binomial((sci or "").lower()))
+    aslug = _SLUG_ALIASES.get(bslug)
+    files = woodblock_files(code, bslug, aslug)
+    if not files.get(perched_lib, {}).get("perched"):
+        raise ValueError("That pack has no perched picture of this bird.")
+    has_flight = any(v["flight"] for v in files.values())
+    if has_flight and not files.get(flight_lib, {}).get("flight"):
+        raise ValueError("Pick an in-flight picture too.")
+    trashed = []
+    for lib, poses in files.items():
+        for pose, names in poses.items():
+            if lib == (perched_lib if pose == "perched" else flight_lib):
+                continue
+            for name in names:
+                trash_file(os.path.join(IMAGES_DIR, lib, name))
+                trashed.append("%s/%s" % (lib, name))
+            if names:
+                rej_path = os.path.join(IMAGES_DIR, lib, "_rejected.json")
+                rej = read_json(rej_path, [])
+                rej = sorted(set(rej if isinstance(rej, list) else []) | set(names))
+                write_json_atomic(rej_path, rej)
+    picks = art_picks()
+    picks[bslug] = {"perched": perched_lib, "flight": flight_lib if has_flight else perched_lib}
+    write_json_atomic(ART_PICKS_PATH, picks)
+    return trashed
 
 
 HEARD_HOURS = (1, 12, 24, 168, heard.ALL_HOURS)  # the Heard picker: 1H 12H 24H 7D ALL
@@ -799,7 +897,7 @@ def enrich(obs, table):
     order = library_order()
     # The household's pick of woodblock pack for this bird goes first within
     # the woodblock group (when that pack has it).
-    pick = art_picks().get(bslug)
+    pick = art_pick(bslug, "perched")
     group = set(woodblock_group())
     if pick in order and pick in woodblock_packs() + [WOODBLOCK]:
         first = min(order.index(l) for l in order if l in woodblock_group())
@@ -813,6 +911,16 @@ def enrich(obs, table):
         if perched:
             lib_used = lib
             break
+    # A woodblock bird's flight can come from another woodblock pack (Pick
+    # woodblocks keeps one perched and one flight picture, from any packs).
+    if lib_used in group and not use_look:
+        fl_pick = art_pick(bslug, "flight")
+        for l in ([fl_pick] if fl_pick in group else []) + [lib_used] + [l for l in order if l in group]:
+            f = (_find_image(l, code, "_flight") or _find_image(l, bslug, "_flight")
+                 or _find_image(l, aslug, "_flight"))
+            if f:
+                flight = f
+                break
     img = perched or ("/vendor/silhouettes/%s.svg?v=3" % shape)
     # Every library's version of this bird, the one the board uses first, so
     # the Atlas can show them all rather than just the collage's pick.
@@ -823,6 +931,8 @@ def enrich(obs, table):
             p, f = looked(lib)
         if not p:
             continue
+        if lib == lib_used:
+            f = flight   # may be another woodblock pack's in-flight picture
         art.append({"library": lib, "libraryName": list_libraries()[lib]["name"],
                     "img": p, "imgFlight": f, "credit": _credit_for(p),
                     "woodblock": lib in group, "picked": lib == pick})
@@ -1769,6 +1879,8 @@ class Handler(BaseHTTPRequestHandler):
                     row.update(taxonomy_fields(e.get("speciesCode")))
                     row.update(description_fields(e.get("sciName")))
                     row["plateFlags"] = sorted(flags.get(e.get("speciesCode"), {}))
+                    row["plateNotes"] = {k: v for k, v in flags.get(e.get("speciesCode"), {}).items()
+                                         if isinstance(v, str)}
                     row["plateFlag"] = bool(row["plateFlags"])
                     out.append(row)
                 out.sort(key=lambda x: x.get("lastSeen") or "", reverse=True)
@@ -1998,7 +2110,7 @@ class Handler(BaseHTTPRequestHandler):
         if parsed.path not in ("/api/lifelist", "/api/settings", "/api/note",
                                "/api/upload-image", "/api/delete-image",
                                "/api/bird-notes", "/api/bird-photos",
-                               "/api/plate-flags", "/api/art-pick", "/api/libraries", "/api/stations",
+                               "/api/plate-flags", "/api/art-pick", "/api/woodblock-keep", "/api/libraries", "/api/stations",
                                "/api/photo-stars"):
             return self.send_json({"error": "unknown endpoint"}, 404)
         try:
@@ -2033,6 +2145,16 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"ok": True, "starred": files,
                                        "photo": pick["url"] if pick else None})
 
+            if parsed.path == "/api/woodblock-keep":
+                try:
+                    trashed = keep_woodblock(str(payload.get("code") or ""), str(payload.get("sci") or ""),
+                                             str(payload.get("perched") or ""), str(payload.get("flight") or ""))
+                except ValueError as e:
+                    return self.send_json({"error": str(e)}, 400)
+                except OSError as e:
+                    return self.send_json({"error": "Couldn't move a picture to the Trash: %s" % e}, 500)
+                return self.send_json({"ok": True, "trashed": trashed})
+
             if parsed.path == "/api/art-pick":
                 # Which woodblock pack draws this bird ("" = the default
                 # order: main set, then North American packs, then the rest).
@@ -2065,14 +2187,17 @@ class Handler(BaseHTTPRequestHandler):
                 flags = plate_flags()
                 entry = flags.setdefault(code, {})
                 if payload.get("flagged"):
-                    entry[key] = True
+                    # A flag may carry the reason ("needs work: …").
+                    note = " ".join(str(payload.get("note") or "").split())[:300]
+                    entry[key] = note or True
                 else:
                     entry.pop(key, None)
                 if not entry:
                     flags.pop(code, None)
                 write_json_atomic(PLATE_FLAGS_PATH, flags)
                 return self.send_json({"ok": True, "count": sum(len(v) for v in flags.values()),
-                                       "flags": sorted(flags.get(code, {}))})
+                                       "flags": sorted(flags.get(code, {})),
+                                       "notes": {k: v for k, v in flags.get(code, {}).items() if isinstance(v, str)}})
 
             if parsed.path == "/api/bird-notes":
                 code = (payload.get("code") or "").strip().lower()

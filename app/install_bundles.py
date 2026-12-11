@@ -172,6 +172,13 @@ def install(pack, current, by_common, listing=False):
         base = installed_slug(entry, current, by_common)
         for suffix, obj in pose_files(entry):
             wanted.setdefault(base + suffix + ".png", (obj, entry))
+    # Pictures turned down in the app's Pick woodblocks stay out.
+    rejected = set()
+    try:
+        rejected = set(json.load(open(os.path.join(folder, "_rejected.json"))))
+    except (OSError, ValueError, TypeError):
+        pass
+    wanted = {n: v for n, v in wanted.items() if n not in rejected}
     jobs = [(name, obj, entry) for name, (obj, entry) in wanted.items()
             if not (record.get(name, {}).get("sha256") == obj["sha256"]
                     and os.path.exists(os.path.join(folder, name)))]

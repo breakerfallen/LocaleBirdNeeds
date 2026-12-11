@@ -186,5 +186,14 @@ The ⚙ Illustrations row had more choices than styles: the main Japanese Woodbl
 - The Iceland Gull is picked as the England, UK drawing (the one whose chest was repaired), since the default order would now give it the Florida drawing.
 - Checked on the test server: ⚙ shows Birds of America, Evolutionary Impressionist, Japanese Woodblock (10 packs), Centrepiece; picking on the Iceland Gull's page changes the collage's picture; a non-woodblock pick is refused.
 
+### Pick woodblocks (Atlas)
+Asked for by the household: compare a bird's woodblock pictures, keep one perched and one in flight, and get rid of the rest to save disk space.
+- A **"▦ Pick woodblocks · N"** pill on the Atlas contents (beside "plates to redo") lists every bird in the current scope with more than one woodblock picture in a pose. Birds seen nearby, heard or photographed come first; 12 at a time.
+- Each bird shows the household's own photos (from the photos folder) above its woodblock pictures, perched and in flight, on the collage's black, each labeled with its pack. Tap one of each, then **Keep these · move the other N to the Trash** (asks first).
+- Rejected pictures go to the **Trash** (recoverable until it's emptied), are listed in that pack's `images/<pack>/_rejected.json`, and `install_bundles.py` / `fetch_bundled_art.py` skip them so they don't come back. Perched and in-flight may come from different packs; the collage uses both.
+- **Needs work:** after keeping, each kept picture has a "Needs work? Say why…" box; it flags the picture for re-render with the note. The bird page's "✍ flag plate" now asks for the reason too. Notes show under "plates to redo" (`data/plate_flags.json`).
+- Picks from this page replace the single "Use this woodblock picture" pick for that bird.
+- Tested: comparing and selecting in a browser; keep-and-trash on copies of the Iceland Gull files (the real files weren't touched); notes on the test server.
+
 ### After the merge
 - Simple mode (what it hides), then hosting.

@@ -47,6 +47,11 @@ def main():
 
     os.makedirs(IMAGES_DIR, exist_ok=True)
     copied = skipped = missing = 0
+    # Pictures turned down in the app's Pick woodblocks stay out.
+    try:
+        rejected = set(json.load(open(os.path.join(IMAGES_DIR, "_rejected.json"))))
+    except (OSError, ValueError, TypeError):
+        rejected = set()
     for repo_slug, installed_slug in mapping.items():
         for pose, src_suffix in POSE_SRC_SUFFIX.items():
             src = next((p for ext in EXTS
@@ -56,7 +61,7 @@ def main():
                 missing += 1
                 continue
             dst = os.path.join(IMAGES_DIR, f"{installed_slug}_{pose}" + os.path.splitext(src)[1])
-            if os.path.exists(dst):
+            if os.path.exists(dst) or os.path.basename(dst) in rejected:
                 skipped += 1
                 continue
             shutil.copy2(src, dst)
