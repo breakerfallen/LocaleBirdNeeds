@@ -1321,6 +1321,18 @@ def taxonomy_by_code():
 _tax_by_sci = None
 
 
+def my_sightings_rows(person, code):
+    """All of one person's export rows for a species, newest first. One
+    species can be filed under several names (a subspecies, a group, a
+    domestic form), so gather every name that maps to this code."""
+    out = []
+    for sci, rows in read_json(sightings_path(person), {}).items():
+        if taxonomy_code_for(sci) == code:
+            out += rows
+    out.sort(key=lambda e: (e.get("date") or "", e.get("time") or ""), reverse=True)
+    return out
+
+
 def taxonomy_code_for(sci):
     global _tax_by_sci
     if _tax_by_sci is None:
@@ -2239,10 +2251,9 @@ class Handler(BaseHTTPRequestHandler):
                     info["needs"] = need_status(data[0].get("sciName"), active)
                 # Your own record of this bird, from the eBird export, plus
                 # whatever you've written about it. Both are local-only.
-                sci = (data[0].get("sciName") if data else "") or qs.get("sci", [""])[0]
                 mine = {}
                 for p in PEOPLE:
-                    rows = read_json(sightings_path(p), {}).get((sci or "").lower(), [])
+                    rows = my_sightings_rows(p, code)
                     if rows:
                         mine[p] = rows
                 note = read_json(NOTES_PATH, {}).get(code, "")
@@ -2345,18 +2356,15 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_json({"error": "valid species code required"}, 400)
                 out = {}
                 for p in PEOPLE:
-                    for sci, rows in read_json(sightings_path(p), {}).items():
-                        if taxonomy_code_for(sci) != code:
-                            continue
-                        mine = []
-                        for r in rows:
-                            loc, _, _ = _qualified_loc(r)
-                            mine.append({"date": r.get("date") or "",
-                                         "loc": loc, "count": r.get("count") or "",
-                                         "details": r.get("details") or "",
-                                         "subId": r.get("subId") or ""})
-                        if mine:
-                            out[p] = mine
+                    mine = []
+                    for r in my_sightings_rows(p, code):
+                        loc, _, _ = _qualified_loc(r)
+                        mine.append({"date": r.get("date") or "",
+                                     "loc": loc, "count": r.get("count") or "",
+                                     "details": r.get("details") or "",
+                                     "subId": r.get("subId") or ""})
+                    if mine:
+                        out[p] = mine
                 app = {}
                 for p, by in app_sightings().items():
                     if p in PEOPLE and by.get(code):
