@@ -1210,6 +1210,8 @@ window.addEventListener("resize", () => {
 });
 
 refresh();
+// Closing the ⚙ panel after changing something: re-read in place.
+window.nnAfterSettings = () => refresh();
 // The first pack measures names with fallback metrics if the handwriting face
 // hasn't arrived yet, which packs them at the wrong width. Re-lay once it has.
 if (document.fonts && document.fonts.load) {

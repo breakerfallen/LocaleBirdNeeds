@@ -2570,6 +2570,12 @@ async function refreshRows() {
   } catch (e) {}
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshRows(); });
+// Closing the ⚙ panel after changing something: re-read in place, keeping the
+// page you're on.
+window.nnAfterSettings = async () => {
+  lastRowsJSON = "";
+  await refreshRows();
+};
 window.addEventListener("pageshow", (e) => { if (e.persisted) refreshRows(); });
 
 Promise.all([

@@ -170,7 +170,7 @@ function openPlacePop(kind, anchor) {
     const more = document.createElement("button");
     more.textContent = kind === "needs" ? "Add or edit places…" : "Add or edit stations…";
     more.style.fontSize = "12.5px"; more.style.color = "var(--ink-soft)";
-    more.addEventListener("click", () => { location.href = "settings.html"; });
+    more.addEventListener("click", () => { close(); openSettingsSheet(); });
     pop.appendChild(more);
     document.body.appendChild(pop);
     place();
@@ -350,3 +350,62 @@ function escapeHTML(s) {
     { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
   ));
 }
+
+
+/* ---- ⚙ as a panel over the page -------------------------------------------
+   The cog opens Lists & settings over whatever page you're on and closing it
+   puts you back exactly there (same Atlas page, same scroll). The panel is
+   settings.html in a frame; it tells this page when a setting changed, and on
+   close the page refreshes its own data in place (window.nnAfterSettings).
+   A theme change shows on the page underneath at once. */
+let SHEET_CHANGED = false;
+window.nnSettingsChanged = () => { SHEET_CHANGED = true; };
+function closeSettingsSheet() {
+  const sh = document.getElementById("nnSheet");
+  if (!sh) return;
+  sh.remove();
+  document.documentElement.style.overflow = "";
+  document.removeEventListener("keydown", sheetKey, true);
+  if (SHEET_CHANGED && typeof window.nnAfterSettings === "function") {
+    try { window.nnAfterSettings(); } catch (e) {}
+  }
+  SHEET_CHANGED = false;
+}
+window.nnCloseSettings = closeSettingsSheet;
+function sheetKey(e) { if (e.key === "Escape") closeSettingsSheet(); }
+function openSettingsSheet(hash) {
+  if (document.getElementById("nnSheet")) return;
+  if (!document.getElementById("nnSheetCss")) {
+    const st = document.createElement("style");
+    st.id = "nnSheetCss";
+    st.textContent = `
+      #nnSheet { position: fixed; inset: 0; z-index: 1000; background: rgba(20, 16, 10, 0.32);
+                 display: flex; justify-content: center; align-items: stretch; padding: 18px 14px; }
+      #nnSheet .panel { width: min(1000px, 100%); background: var(--paper, #f3ead3); border-radius: 14px;
+                        box-shadow: 0 18px 50px rgba(0,0,0,0.3); overflow: hidden; display: flex; }
+      #nnSheet iframe { border: 0; width: 100%; height: 100%; background: transparent; }`;
+    document.head.appendChild(st);
+  }
+  SHEET_CHANGED = false;
+  const sh = document.createElement("div");
+  sh.id = "nnSheet";
+  const panel = document.createElement("div"); panel.className = "panel";
+  const fr = document.createElement("iframe");
+  fr.src = "settings.html?sheet=1" + (hash || "");
+  fr.title = "Lists and settings";
+  panel.appendChild(fr);
+  sh.appendChild(panel);
+  // Tapping outside the panel closes it.
+  sh.addEventListener("click", (e) => { if (e.target === sh) closeSettingsSheet(); });
+  document.body.appendChild(sh);
+  document.documentElement.style.overflow = "hidden";
+  document.addEventListener("keydown", sheetKey, true);
+}
+// Every cog on every page opens the panel (a cmd/ctrl-click still opens the
+// full page in a new tab).
+document.addEventListener("click", (e) => {
+  const a = e.target.closest && e.target.closest("a.cog");
+  if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  e.preventDefault();
+  openSettingsSheet();
+});

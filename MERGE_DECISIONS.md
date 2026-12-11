@@ -221,5 +221,9 @@ Asked for by the household: compare a bird's woodblock pictures, keep one perche
 - The bird page no longer shows one combined "life list" date line. It shows a line per person who has seen the bird, with that person's own dates from their sightings export ("Kathryn 170d since last seen · Jun 23, 2026 first seen"). Someone with the bird on their life list but no sightings export reads "on the life list, no dated sighting". People who still need it get no line.
 - The facts row reads **seen by** (names) beside **still needed by**, in place of "life list first / last".
 
+### The ⚙ cog opens a panel
+- The ⚙ cog (collage, Atlas) and the "Add or edit places/stations…" link in the switcher popups open Lists & settings as a **panel over the page**, not a new page. **×**, Esc or tapping outside closes it, back on the same page at the same spot. If anything was saved, the page underneath refreshes its own data in place. `settings.html` still works as a page by itself.
+- **Auto / Light / Dark** sits at the top of the ⚙ page, beside the title, in place of the Appearance row further down. A change shows on the page underneath at once.
+
 ### After the merge
 - Simple mode (what it hides), then hosting.
