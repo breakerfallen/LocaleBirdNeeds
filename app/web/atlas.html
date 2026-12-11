@@ -1043,7 +1043,10 @@ function renderHeader() {
   const back = document.getElementById("backBtn");
   const totalNeed = FLAT.filter(needsAny).length;
   back.disabled = false;
-  back.title = S.view === "contents" ? "Back to the collage" : "Up one level";
+  // No arrow on the Atlas's own first page: the Heard / eBird / Stats
+  // switcher already leaves it, and an arrow beside "Atlas" read as broken.
+  back.style.display = S.view === "contents" && !S.plates && !S.picks ? "none" : "";
+  back.title = S.view === "contents" ? "Back" : "Up one level";
   if (S.view === "contents") {
     title.textContent = "Atlas";
     // Total on the world list, how many the scope lets through, and each
@@ -1067,7 +1070,7 @@ function renderHeader() {
     sub.textContent = s._order.name + " / " + s._order.sci;
   } else if (S.view === "study") {
     const scope = S.quiz && S.quiz.scopeName;
-    title.textContent = "Quiz"; sub.textContent = (scope ? scope + " · " : "") + "name the plate";
+    title.textContent = "Quiz"; sub.textContent = (scope ? scope + " · " : "") + "name the photo";
   }
   const sb = document.getElementById("scopeSel");
   const list = scopeList(), sc = curScope();
@@ -1464,7 +1467,7 @@ function controlRow(showCollapse, scopeFams, orderSize) {
       savePrefs(); render();
     }));
   }
-  row.appendChild(btn("pill ghost-accent", "Quiz me", startQuiz));
+  if (canQuiz()) row.appendChild(btn("pill ghost-accent", "Quiz me", startQuiz));
   return row;
 }
 
@@ -1526,7 +1529,7 @@ function renderFamily(root) {
   left.appendChild(btn("pill" + (prefs.sort === "recent" ? " on" : ""), "Recent", () => { prefs.sort = "recent"; savePrefs(); render(); }));
   const right = el("div"); right.style.display = "flex"; right.style.gap = "6px"; right.style.alignItems = "center";
   right.appendChild(btn("pill" + (prefs.sil ? " on" : ""), "Silhouette", () => { prefs.sil = !prefs.sil; savePrefs(); render(); }));
-  right.appendChild(btn("pill ghost-accent", "Quiz me", startQuiz));
+  if (canQuiz()) right.appendChild(btn("pill ghost-accent", "Quiz me", startQuiz));
   row.append(left, right);
   wrap.appendChild(row);
 
@@ -2278,8 +2281,12 @@ function renderWhereTab(panel, s) {
 }
 
 /* ============================== quiz ==================================== */
-// Draws from the scope it was started in. 70% of questions target species
-// with ID content; 40% of those are by-ear; 35% of plates use the flight pose.
+// Photos only: every question shows one of the household's own photos (from
+// the photos folder), so only photographed birds are asked. Draws from the
+// scope it was started in, or from every photographed bird when the scope has
+// fewer than 4. No photographed birds, no Quiz me button.
+const photographed = (list) => list.filter(photoOf);
+const canQuiz = () => FLAT.some(photoOf);
 function quizPool() {
   const f = curFam(), o = curOrder();
   if (S.view === "family" && f) return { pool: f.sps, name: f.name };
@@ -2288,8 +2295,10 @@ function quizPool() {
 }
 function startQuiz() {
   const { pool, name } = quizPool();
+  const mine = photographed(pool);
   S.quizFrom = S.view;
-  newQuestion(pool.length >= 4 ? pool : FLAT, name, 0, 0);
+  if (mine.length >= 4) newQuestion(mine, name, 0, 0);
+  else if (canQuiz()) newQuestion(photographed(FLAT), "Atlas", 0, 0);
 }
 // Wrong answers should be plausible, not random: the written confusion pair
 // first, then a same-family bird closest in size, then size-similar birds from
@@ -2311,15 +2320,29 @@ function quizOptions(ans, pool) {
   opts.sort(() => Math.random() - 0.5);
   return opts;
 }
-// Pure plate ID: show the illustration, pick the bird. Nothing else.
+// Pure photo ID: show one of the household's photos of the bird (any of
+// them, not just the newest), pick the bird. Nothing else.
+function quizPhoto(s) {
+  const sci = s.sciName || "";
+  const have = householdCache[sci];
+  const got = (have && have.length) ? Promise.resolve(have)
+    : getJSON("/api/household-photos?sci=" + encodeURIComponent(sci))
+        .then(r => (householdCache[sci] = r.photos || []))
+        .catch(() => []);
+  return got.then(list => {
+    const urls = list.map(p => p.url).filter(Boolean);
+    return urls.length ? urls[Math.floor(Math.random() * urls.length)] : photoOf(s);
+  });
+}
 function newQuestion(pool, scopeName, n, right) {
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   const ans = pick(pool);
   const opts = quizOptions(ans, pool);
-  const pose = (Math.random() < 0.35 && ans.imgFlight) ? "flight" : "perched";
-  nav({ view: "study",
-        quiz: { pool, scopeName, n, right, answer: ans.comName, code: ans.speciesCode,
-                opts, picked: null, pose } });
+  quizPhoto(ans).then(photo => {
+    nav({ view: "study",
+          quiz: { pool, scopeName, n, right, answer: ans.comName, code: ans.speciesCode,
+                  opts, picked: null, photo } });
+  });
 }
 function renderStudy(root) {
   const q = S.quiz;
@@ -2331,7 +2354,8 @@ function renderStudy(root) {
              el("span", "score", q.right + " right"));
   wrap.appendChild(top);
   const art = el("div", "quizart");
-  art.appendChild(plateImg(t, 0, q.pose));
+  const img = el("img"); img.src = q.photo; img.alt = "Which bird?";
+  art.appendChild(img);
   wrap.appendChild(art);
   wrap.appendChild(el("div", "quizprompt",
     q.picked ? (q.picked === q.answer ? "Yes." : "Not quite.") : "Which bird?"));
@@ -2356,16 +2380,6 @@ function renderStudy(root) {
       else newQuestion(q.pool, q.scopeName, q.n + 1, q.right);
     }));
     btns.appendChild(btn("pill", "Open the page", () => { if (t) openSpecies(t); }));
-    if (t) {
-      // The quiz shows the board's pick; flag that version in the pose shown.
-      const qa = artOf(t, ""), qlib = qa ? qa.library : "woodblock";
-      const qpose = (q.pose === "flight" && qa && qa.imgFlight) ? "flight" : "perched";
-      btns.appendChild(btn("pill" + (flagIsSet(t, qlib, qpose) ? " on" : ""),
-        flagIsSet(t, qlib, qpose) ? "✍ illustration flagged" : "✍ flag illustration", () => {
-          toggleFlag(t, qlib, qpose);
-          render();
-        }));
-    }
     after.appendChild(btns);
     wrap.appendChild(after);
   }
