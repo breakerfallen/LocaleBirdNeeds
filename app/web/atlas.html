@@ -230,11 +230,13 @@
   .pickpose { font-family: var(--hand); font-size: 17px; color: var(--ink-soft); margin: 10px 0 4px; }
   .picktiles { display: flex; gap: 10px; flex-wrap: wrap; }
   .picktile { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 172px; padding: 8px;
-              background: #000; border: 2px solid transparent; border-radius: 8px; cursor: pointer; }
-  .picktile.on { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent); }
-  .picktile.on .packname { color: #fff; font-weight: 600; }
+              /* Hot pink: no bird is this colour, so any see-through hole in a
+                 cut-out shows at once. */
+              background: #ff3fa4; border: 2px solid transparent; border-radius: 8px; cursor: pointer; }
+  .picktile.on { border-color: #000; box-shadow: 0 0 0 3px #000; }
+  .picktile.on .packname { color: #000; font-weight: 700; }
   .picktile img { width: 152px; height: 120px; object-fit: contain; }
-  .picktile .packname { color: #d8d0bc; font-size: 11.5px; text-align: center; }
+  .picktile .packname { color: #3a0a22; font-size: 11.5px; text-align: center; }
   .picknote { color: var(--ink-soft); font-size: 12.5px; margin-top: 8px; }
   .needswork { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
   .worknote { flex: 1; min-width: 16em; max-width: 30em; font: inherit; font-size: 13px; padding: 5px 10px;
@@ -1188,7 +1190,7 @@ function libName(id) { const a = (FLAT.flatMap(s => s.art || [])).find(a => a.li
 
 // ---- Pick woodblocks -------------------------------------------------------
 // Japanese Woodblock is several packs; a bird can have a picture in more than
-// one. Here the household compares them side by side, on the collage's black,
+// one. Here the household compares them side by side, on hot pink (holes show),
 // next to its own photos of the bird, and keeps one perched and one in-flight
 // picture; the others go to the Trash. A kept picture can be marked as
 // needing work, with a note (it then shows under "plates to redo").
