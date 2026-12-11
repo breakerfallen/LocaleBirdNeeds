@@ -217,6 +217,16 @@ Asked for by the household: compare a bird's woodblock pictures, keep one perche
 - On the ⚙ page only, **Whose needs** is a row of tick buttons, one per person, plus **No filter**. The eBird collage shows birds that any ticked person still needs; one, several or all can be ticked. **No filter** (nobody ticked) shows every bird seen near the place, and the caption reads "227 species seen". The old Both/Everyone choice is gone; a saved "both" means everyone ticked.
 - The "life list not uploaded" warning on the collage names only ticked people.
 
+### This device is (who is using it)
+- A **This device is** card at the top of the ⚙ page: one pill per person in `config.json` `people`, plus **Shared**. Saved in the browser only (`nn-user`), so each phone or iPad can be a different person.
+- **Whose dates the Atlas shows:** the person in the Show menu (*Carl still needs*, *Carl has seen*), else this device's person. Shared with no person in Show: none.
+- **Atlas rows:** "last <date> · <place>" is that person's own newest sighting (their eBird sightings export, or in-app sightings), never the household's newest or other birders' nearby reports (the old line showed today's report near home, e.g. Canada Goose "last Dec 10 · Washington Park" when Kathryn's last was Jul 9). *Most recent* sorts by it.
+- **Family lines** (order page) always say whose count it is: "7 of 9 species seen by Kathryn", for the same person. Shared with no person in Show keeps the household counts.
+- **eBird pill:** unchanged, names who needs it (no "you need": a device can be shared).
+- **Whose needs:** on a device with a person, the ⚙ row is this device's own (starts as just them; changing the person resets it). A shared device uses and changes the install's choice, as before.
+- **Atlas Show** opens on "<person> still needs" on a device with a person.
+- The ⚙ panel also closes on a click on its own paper outside the cards, not only on the dimmed page.
+
 ### Whose sighting a date is (Atlas bird page)
 - The bird page no longer shows one combined "life list" date line. It shows a line per person who has seen the bird, with that person's own dates from their sightings export ("Kathryn 170d since last seen · Jun 23, 2026 first seen"). Someone with the bird on their life list but no sightings export reads "on the life list, no dated sighting". People who still need it get no line.
 - The facts row reads **seen by** (names) beside **still needed by**, in place of "life list first / last".

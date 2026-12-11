@@ -13,6 +13,34 @@ const peopleOf = (cfg) => (cfg && cfg.people) || [];
 const needsFor = (obj, pid) => !!(obj && obj.needs && obj.needs[pid]);
 const needsAny = (obj) => !!(obj && obj.needs && Object.values(obj.needs).some(Boolean));
 
+// Who is using this device: one person from config.json "people", chosen on
+// the ⚙ page and kept in this browser only, so each phone or iPad can be a
+// different person. Nobody chosen (a shared screen) is null.
+function deviceUserId() {
+  try { return localStorage.getItem("nn-user") || null; } catch (e) { return null; }
+}
+function setDeviceUserId(id) {
+  try {
+    if (id) localStorage.setItem("nn-user", id); else localStorage.removeItem("nn-user");
+    localStorage.removeItem("nn-whose");   // Whose needs starts again as just this person
+  } catch (e) {}
+}
+const deviceUser = (cfg) => peopleOf(cfg).find((p) => p.id === deviceUserId()) || null;
+// Whose needs on the eBird collage. With a person on this device it is kept
+// here (starting as just them); a shared screen uses the install's ⚙ choice.
+function deviceWhose(cfg) {
+  const u = deviceUser(cfg);
+  if (!u) return Array.isArray(cfg && cfg.whose) ? cfg.whose : [];
+  try {
+    const w = JSON.parse(localStorage.getItem("nn-whose") || "null");
+    if (Array.isArray(w)) return w.filter((id) => peopleOf(cfg).some((p) => p.id === id));
+  } catch (e) {}
+  return [u.id];
+}
+function setDeviceWhose(list) {
+  try { localStorage.setItem("nn-whose", JSON.stringify(list)); } catch (e) {}
+}
+
 // Theme: applied instantly from localStorage by an inline <head> script on each
 // page (no flash); server settings.json is the source of truth and reconciles
 // here once /api/config loads. "auto" follows the device's own light/dark

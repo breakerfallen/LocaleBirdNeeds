@@ -1846,6 +1846,7 @@ def _atlas_rows():
     table = load_species_table()
     region, aba = atlas_scopes()
     where, _ = seen_where()
+    app_seen = app_sightings()
     out = []
     flags = plate_flags()
     for code, e in atlas.items():
@@ -1862,6 +1863,21 @@ def _atlas_rows():
                            "last": li.get("lastSeen") or "",
                            "loc": li.get("lastLoc") or "",
                            "by": li.get("by") or {}}
+        # Each person's own dated sightings (their eBird export and any
+        # in-app sightings), so a device's person sees their own "last seen",
+        # never the household's or other birders' nearby reports.
+        seen_by = {p: dict(v) for p, v in ((li or {}).get("by") or {}).items()}
+        for p, codes in app_seen.items():
+            for r in (codes or {}).get(code) or []:
+                d = r.get("date") or ""
+                if not d:
+                    continue
+                cur = seen_by.setdefault(p, {"first": d, "last": d, "loc": r.get("loc") or ""})
+                if d < (cur.get("first") or d):
+                    cur["first"] = d
+                if d >= (cur.get("last") or ""):
+                    cur["last"], cur["loc"] = d, r.get("loc") or cur.get("loc") or ""
+        row["seenBy"] = seen_by
         # Recorded by somebody (here or on a life list), as opposed
         # to a blank page from the regional checklist.
         row["recorded"] = bool(lo or li)

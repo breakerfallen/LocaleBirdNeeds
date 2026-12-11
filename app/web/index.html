@@ -870,7 +870,8 @@ async function layout() {
 
   const windowDays = (cfg && cfg.days) || 30;
   // Whose needs: birds any ticked person needs; none ticked = every bird seen.
-  const whose = Array.isArray(cfg && cfg.whose) ? cfg.whose : [];
+  // With a person on this device, their own choice (just them to start).
+  const whose = deviceWhose(cfg);
   const kept = SOURCE === "heard" ? ALL : ALL.filter((o) => {
     if (daysAgo(o.obsDt) > windowDays + 0.999) return false;
     return !whose.length || whose.some((p) => needsFor(o, p));

@@ -1088,7 +1088,7 @@ function visible(fam) {
 function sortList(l) {
   const c = l.slice();
   c.sort(prefs.sort === "recent"
-    ? (a, b) => (b.lastSeen || "").localeCompare(a.lastSeen || "")
+    ? (a, b) => ((myLast(b) || {}).last || "").localeCompare((myLast(a) || {}).last || "")
     : (a, b) => a.comName.localeCompare(b.comName));
   return c;
 }
@@ -1131,6 +1131,23 @@ const openOrder = (o) => nav({ view: "order", oi: o.oi });
 
 /* ======================== shared fragments ============================== */
 
+// Whose dates the Atlas shows: the person in the Show menu ("Carl still
+// needs", "Carl has seen"), else this device's person (⚙ This device is).
+// A shared screen with no person in Show has none.
+const atlasPerson = () => { const sp = showPerson(); return sp ? sp.p : deviceUser(CFG); };
+// "Last seen" is that person's own newest sighting (eBird export or in-app).
+const myLast = (s) => { const u = atlasPerson(); return u ? ((s.seenBy || {})[u.id] || null) : null; };
+function rowMeta(s) {
+  const u = atlasPerson();
+  if (!u) return s.extinct ? "extinct" : "";
+  const mine = myLast(s);
+  // eBird personal locations often carry "US-CO 39.6, -104.8": trim it, as the collage does.
+  const loc = ((mine && mine.loc) || "").replace(/,?\s*[A-Z]{2}-[A-Z]{2}\s+-?\d+(\.\d+)?,\s*-?\d+(\.\d+)?/, "").trim();
+  if (mine && mine.last) return "last " + fmtD(mine.last) + (loc ? " · " + loc : "");
+  if (s.needs && s.needs[u.id] === false) return "on " + u.label + "'s life list — no dated sighting";
+  return s.extinct ? "extinct" : (s.needs && u.id in s.needs ? "not seen yet" : "");
+}
+
 function speciesRow(s, opts) {
   opts = opts || {};
   const row = btn("sprow", "", () => openSpecies(s));
@@ -1143,9 +1160,7 @@ function speciesRow(s, opts) {
   const badge = abaBadge(s);
   if (badge) nm.appendChild(badge);
   if (isRare(s)) row.classList.add("rare");
-  const meta = el("span", "meta", s.lastSeen
-    ? "last " + fmtD(s.lastSeen) + (s.lastLoc ? " · " + s.lastLoc : "")
-    : (s.recorded ? "on the life list — no dated record" : (s.extinct ? "extinct" : "not yet seen")));
+  const meta = el("span", "meta", rowMeta(s));
   body.append(nm, sci, meta);
   const right = el("span", "right");
   right.append(needDots(s), el("span", "chev", "›"));
@@ -1587,9 +1602,14 @@ function renderOrder(root) {
     const list = sortList(visible(f));
     const fneed = f.sps.filter(needsAny).length;
     const sp = showPerson();
-    const countText = list.length + (anyFilter() ? " of " + f.sps.length : " species");
-    const needText = sp ? sp.p.label + (sp.kind === "need" ? " needs" : " has seen")
-      : (fneed ? fneed + " needed" : "complete");
+    // Always says whose count it is: the Show menu's person, else this
+    // device's person; a shared screen keeps the household counts.
+    const who = atlasPerson();
+    const countText = who
+      ? f.sps.filter(s => seenInArea(s, who.id)).length + " of " + f.sps.length + " species seen by " + who.label
+      : list.length + (anyFilter() ? " of " + f.sps.length : " species");
+    const needText = who ? "" : (sp ? sp.p.label + (sp.kind === "need" ? " needs" : " has seen")
+      : (fneed ? fneed + " needed" : "complete"));
     const head = famContainer(f, countText, needText);
     const open = famOpen(f, sps.length);
     head.appendChild(btn("caret", open ? "⌃" : "⌄", () => {
@@ -2600,9 +2620,17 @@ async function refreshRows() {
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshRows(); });
 // Closing the ⚙ panel after changing something: re-read in place, keeping the
 // page you're on.
+let shownUser = deviceUserId();
 window.nnAfterSettings = async () => {
   lastRowsJSON = "";
+  const was = shownUser;
+  shownUser = deviceUserId();
+  // A new person on this device: Show follows them if it was on the old one's needs.
+  if (shownUser !== was && (S.show === "all" || S.show === "need:" + was)) {
+    S.show = shownUser ? "need:" + shownUser : "all";
+  }
   await refreshRows();
+  render();
 };
 window.addEventListener("pageshow", (e) => { if (e.persisted) refreshRows(); });
 
@@ -2615,6 +2643,9 @@ Promise.all([
   await Promise.all([loadRegion(prefs.scope), loadRegion(prefs.quizArea)]);
   buildTaxonomy();
   if (QUIZ_MODE) S.view = "quiz";
+  // A device with a person on it opens on what they still need.
+  const me = deviceUser(CFG);
+  if (me) S.show = "need:" + me.id;
   try { history.replaceState(snapshot(), ""); } catch (e) {}
   // Deep link from the collage: ?code=<speciesCode>&tab=<tab> opens that bird
   // directly (the Stats page, which only knows scientific names, sends

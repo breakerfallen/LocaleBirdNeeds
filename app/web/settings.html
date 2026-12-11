@@ -123,6 +123,13 @@
   <button type="button" class="closex" id="sheetClose" aria-label="Close settings" title="Close">&times;</button>
 </div>
 
+<div class="card" id="userCard">
+  <div class="setrow">
+    <div class="lab">This device is<div class="sub">Who uses this phone or iPad, saved on this device only. The Atlas shows their last sighting of each bird and opens on what they still need; the eBird collage starts on their needs. <b>Shared</b> shows no one's last seen.</div></div>
+    <div class="pills" id="userPills"></div>
+  </div>
+</div>
+
 <div class="card" id="sourcesCard">
   <h2>Sources</h2>
   <div class="setrow">
@@ -205,7 +212,7 @@
     </div>
   </div>
   <div class="setrow" data-source="needs">
-    <div class="lab">Whose needs<div class="sub">The eBird collage shows birds any ticked person still needs. Tick one, several or all; <b>No filter</b> shows every bird seen near the place.</div></div>
+    <div class="lab">Whose needs<div class="sub">The eBird collage shows birds any ticked person still needs. Tick one, several or all; <b>No filter</b> shows every bird seen near the place.<span id="whoseScope"></span></div></div>
     <div class="pills" id="whosePills"></div>
   </div>
   <div class="setrow">
@@ -329,6 +336,13 @@ if (SHEET) {
     return res;
   };
   document.getElementById("sheetClose").addEventListener("click", () => window.parent.nnCloseSettings());
+  // A click on the panel's own paper, outside every card and control, closes it too.
+  document.addEventListener("click", (e) => {
+    const t = e.target;
+    if (!(t instanceof Element)) return;
+    if (t.closest(".card, .tophead, .col, button, a, input, label, select, textarea, dialog, #toast")) return;
+    window.parent.nnCloseSettings();
+  });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") window.parent.nnCloseSettings(); });
 }
 async function postSettings(patch) {
@@ -351,6 +365,18 @@ function markWhose(list) {
     b.setAttribute("aria-pressed", on ? "true" : "false");
   });
 }
+let CFG_PEOPLE = null;
+function markUser(cfg) {
+  CFG_PEOPLE = cfg;
+  const me = deviceUser(cfg);
+  document.querySelectorAll("#userPills button").forEach((b) => {
+    const on = b.dataset.user === (me ? me.id : "");
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  document.getElementById("whoseScope").textContent = me
+    ? ` On this device only, for ${me.label}.` : "";
+}
 function markPills(container, attr, val) {
   container.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b.dataset[attr] == val));
 }
@@ -360,6 +386,15 @@ function buildPeopleUI(cfg) {
   const people = peopleOf(cfg);
   PEOPLE = people.map((p) => p.id);
   LABEL = Object.fromEntries(people.map((p) => [p.id, p.label]));
+
+  const users = document.getElementById("userPills");
+  users.innerHTML = "";
+  for (const p of people.concat([{ id: "", label: "Shared" }])) {
+    const b = document.createElement("button");
+    b.dataset.user = p.id; b.textContent = p.label;
+    users.appendChild(b);
+  }
+  markUser(cfg);
 
   const pills = document.getElementById("whosePills");
   pills.innerHTML = "";
@@ -411,7 +446,7 @@ async function loadSettings() {
   distEl.max = cfg.max_dist_miles || 31;
   distValEl.textContent = `${cfg.dist_miles} mi`;
   markPills(document.getElementById("daysPills"), "days", cfg.days);
-  markWhose(cfg.whose || []);
+  markWhose(deviceWhose(cfg));
   markPills(document.getElementById("themePills"), "theme", cfg.theme);
   markPills(document.getElementById("labelPills"), "labels", cfg.labels || "off");
   markPills(document.getElementById("flightPills"), "flight", String(cfg.flight_days));
@@ -811,12 +846,27 @@ document.getElementById("whosePills").addEventListener("click", async (e) => {
   const next = !id ? [] : (WHOSE.includes(id) ? WHOSE.filter((x) => x !== id) : WHOSE.concat(id));
   markWhose(next);
   try {
-    await postSettings({ whose: next });
+    // A device with a person on it keeps its own Whose needs; a shared one
+    // changes the install's.
+    if (deviceUser(CFG_PEOPLE)) {
+      setDeviceWhose(next);
+      try { window.parent.nnSettingsChanged && window.parent.nnSettingsChanged(); } catch (e) {}
+    } else {
+      await postSettings({ whose: next });
+    }
     const names = PEOPLE.filter((p) => next.includes(p)).map((p) => LABEL[p]);
     toast(!names.length ? "No filter: every bird seen"
       : "Birds " + (names.length > 1 ? names.slice(0, -1).join(", ") + " or " + names[names.length - 1] + " need"
                                       : names[0] + " needs"));
   } catch (err) { markWhose(was); toast(err.message); }
+});
+document.getElementById("userPills").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  setDeviceUserId(b.dataset.user);
+  markUser(CFG_PEOPLE);
+  markWhose(deviceWhose(CFG_PEOPLE));
+  try { window.parent.nnSettingsChanged && window.parent.nnSettingsChanged(); } catch (e) {}
+  toast(b.dataset.user ? `This device is ${b.textContent}'s` : "This device is shared");
 });
 const LABEL_TOAST = { off: "Names off", below: "Names below each bird", nested: "Names set along each bird" };
 document.getElementById("labelPills").addEventListener("click", async (e) => {
