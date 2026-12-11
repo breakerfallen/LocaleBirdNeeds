@@ -236,3 +236,95 @@ uploading. The Bobolink and Chimney Swift prompts above already fold theirs in.
 
 *Snapshot of the app's live "needs without art" list. The current list is always
 in the app at **⚙ → Bird images**.*
+
+---
+
+# Flagged plates that need a redraw
+
+These pictures were flagged in "plates to redo" for a wrong head, bill or bird.
+Cut-out and colour problems were repaired in the picture files themselves (the
+originals are in `images/_plate_originals/`). These ones need a new drawing.
+Each prompt below fixes the note left on the flag. Upload the result to the
+bird's **Perched** or **Flight** slot, then pick it on the bird's Atlas page.
+Unflag the old picture once you're happy with the new one.
+
+## Red-necked Grebe, in flight — *Podiceps grisegena*
+**Flag:** Netherlands/Greece pack, flight: "wrong head" · **eBird:** rengre
+
+```
+Create a square image with a fully transparent background of a single breeding Red-necked Grebe (Podiceps grisegena) illustrated as an Edo-period Japanese kachō-e woodblock print: few marks, flat color zones with crisp boundaries, sumi-e ink linework and soft washes, accurate colors. Show the whole bird flying in side profile facing left, filling the frame, the neck stretched straight forward and the feet trailing behind the short tail. The head is a grebe's head, not a duck's: a flat black cap ending at the eye and pale silvery-grey cheeks and throat sharply outlined against the neck. The bill is long, straight and dagger-shaped, dark with a bright yellow base. The neck and upper breast are rich rusty red. The back is dark grey-brown. The wings are long and narrow, dark grey-brown with two white patches: one on the leading edge near the body and one across the secondaries. The belly is whitish and the eye is dark red. No water, scenery, shadow, border, or text.
+```
+
+## Ross's Goose — *Anser rossii*
+**Flag:** England pack, perched: "This is a snowgoose - the bill needs to be cuter." · **eBird:** rosgoo
+
+```
+Create a square image with a fully transparent background of a single adult white Ross's Goose (Anser rossii) illustrated as an Edo-period Japanese kachō-e woodblock print: few marks, flat color zones with crisp boundaries, sumi-e ink linework and soft washes, accurate colors. Show the whole bird standing in side profile facing left, filling the frame, compact and rounded with the wings folded tight. It is a small, dainty, mallard-sized white goose with a round head, short neck and a gentle, cute face. The bill is very short, small and stubby, a neat triangle, pink with a bluish-grey warty base. The bill has NO black "grin patch": the edges of the mandibles meet tightly with no dark line between them. The whole body is pure white except the black primary tips, which show as a black edge at the rear of the folded wing. The legs and feet are pink. The eye is small and dark. No ground, scenery, shadow, border, or text.
+```
+
+## Brant — *Branta bernicla*
+**Flag:** Iberian pack, perched: "belly marking needs to be more defined." · **eBird:** brant
+
+```
+Create a square image with a fully transparent background of a single adult Brant (Branta bernicla) illustrated as an Edo-period Japanese kachō-e woodblock print: few marks, flat color zones with crisp boundaries, sumi-e ink linework and soft washes, accurate colors. Show the whole bird standing in side profile facing left, filling the frame, with the wings folded tight. It is a small, compact, short-necked dark goose. The head, neck and breast are solid black, with a small white necklace of fine stripes on each side of the upper neck. The black breast ends in a sharp, clean, straight line against the paler grey-brown belly and flanks; there is no soft fading between them. The flanks carry crisp, bold white barring. The back and folded wings are dark brown-grey. The undertail and rear are bright white. The short bill and the legs are black. The eye is dark. No ground, scenery, shadow, border, or text.
+```
+
+## King Eider — *Somateria spectabilis*
+**Flag:** Florida pack, perched: "head wrong, cuttout problem" (cut-out repaired; head still wrong) · **eBird:** kineid
+
+```
+Create a square image with a fully transparent background of a single adult male King Eider (Somateria spectabilis) illustrated as an Edo-period Japanese kachō-e woodblock print: few marks, flat color zones with crisp boundaries, sumi-e ink linework and soft washes, accurate colors. Show the whole bird resting in side profile facing left, filling the frame, sitting low with the wings folded. The head is the key: a pale powder-blue crown and nape, pale sea-green cheeks, and a large bulging bright orange frontal shield on the forehead outlined in black, above a short red bill. The breast is salmon-pink to buff. The back and body are black, with two small black "sails" standing up from the back and a white patch on the forewing and on the rear flank. The eye is dark. No water, scenery, shadow, border, or text.
+```
+
+## Common Eider, in flight — *Somateria mollissima*
+**Flag:** Florida pack, flight: "head wrong" · **eBird:** comeid
+
+```
+Create a square image with a fully transparent background of a single adult male Common Eider (Somateria mollissima) illustrated as an Edo-period Japanese kachō-e woodblock print: few marks, flat color zones with crisp boundaries, sumi-e ink linework and soft washes, accurate colors. Show the whole bird flying in side profile facing left, filling the frame, a heavy-bodied sea duck with a thick neck. The head is long and wedge-shaped: the forehead slopes in one straight line into the long olive-grey bill, with feathering reaching far along the bill. It has a black cap through the eye, white cheeks, and pale mint-green patches on the back of the head. The head is NOT green like a mallard's. The breast is white with a pinkish wash. The back is white. The belly, sides and rear are black. The upper wings are white on the coverts with black flight feathers. The feet are olive and tucked. No water, scenery, shadow, border, or text.
+```
+
+## Ruddy Duck — *Oxyura jamaicensis*
+**Flag:** England pack, perched and flight: "wrong head" · **eBird:** rudduc
+
+Perched:
+```
+Create a square image with a fully transparent background of a single breeding male Ruddy Duck (Oxyura jamaicensis) illustrated as an Edo-period Japanese kachō-e woodblock print: few marks, flat color zones with crisp boundaries, sumi-e ink linework and soft washes, accurate colors. Show the whole bird resting in side profile facing left, filling the frame, a small compact chunky stiff-tailed duck with its stiff black tail cocked straight up. The head has a solid black cap reaching down to just below the eye and large, bright, clean white cheeks below it. There is no ring on the neck and no eye spot. The bill is broad, scooped and bright sky-blue. The neck, breast, back and flanks are rich chestnut-red. The undertail is whitish. The eye is dark. No water, scenery, shadow, border, or text.
+```
+
+Flight:
+```
+Create a square image with a fully transparent background of a single breeding male Ruddy Duck (Oxyura jamaicensis) illustrated as an Edo-period Japanese kachō-e woodblock print: few marks, flat color zones with crisp boundaries, sumi-e ink linework and soft washes, accurate colors. Show the whole bird flying in side profile facing left, filling the frame: small, chunky and short-winged, with rapid wingbeats. The head has a solid black cap reaching just below the eye and large bright white cheeks. There is no neck ring. The bill is bright sky-blue. The body is chestnut-red. The wings are plain dark grey-brown with no white patches. The stiff dark tail is fanned behind. No water, scenery, shadow, border, or text.
+```
+
+## Red-necked Phalarope — *Phalaropus lobatus*
+**Flag:** Florida pack, perched: "wrong markings and stance"; Netherlands/Greece pack, flight: "wrong bird shape" · **eBird:** renpha
+
+Perched:
+```
+Create a square image with a fully transparent background of a single breeding female Red-necked Phalarope (Phalaropus lobatus) illustrated as an Edo-period Japanese kachō-e woodblock print: few marks, flat color zones with crisp boundaries, sumi-e ink linework and soft washes, accurate colors. Show the whole bird standing in side profile facing left, filling the frame. It is a small, slim, dainty shorebird held low and horizontal, with a small round head, thin neck and a short body; it is not upright or plump. The bill is black, very thin and needle-like, about as long as the head. The head and upper breast are dark slate-grey with a small white spot over the eye and a clean white throat. A bright rufous-red band runs from behind the eye down the side of the neck onto the upper breast. The back is dark grey with bold golden-buff stripes. The flanks are grey and the belly is white. The legs are short and grey with lobed toes. No ground, water, scenery, shadow, border, or text.
+```
+
+Flight:
+```
+Create a square image with a fully transparent background of a single breeding Red-necked Phalarope (Phalaropus lobatus) illustrated as an Edo-period Japanese kachō-e woodblock print: few marks, flat color zones with crisp boundaries, sumi-e ink linework and soft washes, accurate colors. Show the whole bird flying in side profile facing left, filling the frame. It is a small, slender, tern-like shorebird with long, narrow, sharply pointed wings, a small round head and a needle-thin black bill. The upper wing is dark grey with a thin, clean white stripe along it. The head is slate-grey with a white throat and a rufous-red band down the side of the neck. The back is dark with buff stripes. The belly is white. Short grey legs trail just past the tail. No water, scenery, shadow, border, or text.
+```
+
+## Red Knot — *Calidris canutus*
+**Flag:** Canberra pack, perched and flight: "wrong bird" · **eBird:** redkno
+
+Perched:
+```
+Create a square image with a fully transparent background of a single breeding Red Knot (Calidris canutus) illustrated as an Edo-period Japanese kachō-e woodblock print: few marks, flat color zones with crisp boundaries, sumi-e ink linework and soft washes, accurate colors. Show the whole bird standing in side profile facing left, filling the frame. It is a stocky, plump, round-bodied, medium sandpiper with a small head and a short neck. It is not a godwit or a dowitcher. The bill is black, straight and short, only about as long as the head. The face, throat, breast and belly are an even brick-red to salmon-orange. The back is a scaly mix of grey, black and rufous feathers. The undertail is whitish. The legs are short and dull greenish-grey. The eye is dark. No ground, water, scenery, shadow, border, or text.
+```
+
+Flight:
+```
+Create a square image with a fully transparent background of a single breeding Red Knot (Calidris canutus) illustrated as an Edo-period Japanese kachō-e woodblock print: few marks, flat color zones with crisp boundaries, sumi-e ink linework and soft washes, accurate colors. Show the whole bird flying in side profile facing left, filling the frame: a chunky, round-bodied sandpiper with long pointed wings and a short, straight black bill about the length of the head. The face and underparts are brick-red. The upperparts are mottled grey, black and rufous. The wing is grey with a thin white stripe. The rump is pale grey with fine bars. The short greenish legs reach only just past the tail. No water, scenery, shadow, border, or text.
+```
+
+## Parasitic Jaeger — *Stercorarius parasiticus*
+**Flag:** Canberra pack, perched: "wrong bird shape" · **eBird:** parjae
+
+```
+Create a square image with a fully transparent background of a single adult light-morph Parasitic Jaeger (Stercorarius parasiticus) illustrated as an Edo-period Japanese kachō-e woodblock print: few marks, flat color zones with crisp boundaries, sumi-e ink linework and soft washes, accurate colors. Show the whole bird standing in side profile facing left, filling the frame, in a sleek, horizontal, gull-like posture with long, slim, pointed wings folded and crossed past the tail. It is a slender, falcon-like seabird with a small, flat-crowned head, not a chunky petrel or murre. The bill is slim, dark and small, with a hooked tip. It has a neat dark brown cap, a pale yellowish wash on the cheeks and nape, and white underparts with a soft grey-brown breast band. The back and wings are plain dark grey-brown. The two central tail feathers stick out past the tail as short, straight, pointed spikes. The legs are short and black. The eye is dark. No ground, water, scenery, shadow, border, or text.
+```
