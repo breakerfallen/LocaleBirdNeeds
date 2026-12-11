@@ -874,6 +874,18 @@ _SLUG_ALIASES = {
     "leiothlypis-luciae": "leiothlypis-lucidae",         # Lucy's Warbler
     "ardea-ibis": "bubulcus-ibis",                       # Western Cattle Egret
     "nannopterum-auritum": "phalacrocorax-auritus",      # Double-crested Cormorant
+    "leiothlypis-ruficapilla": "oreothlypis-ruficapilla",  # Nashville Warbler
+    "neochen-jubata": "oressochen-jubatus",              # Orinoco Goose
+    "schoeniclus-aureolus": "emberiza-aureola",          # Yellow-breasted Bunting
+    "schoeniclus-chrysophrys": "emberiza-chrysophrys",   # Yellow-browed Bunting
+    "schoeniclus-pallasi": "emberiza-pallasi",           # Pallas's Reed Bunting
+    "schoeniclus-pusillus": "emberiza-pusilla",          # Little Bunting
+    "schoeniclus-rusticus": "emberiza-rustica",          # Rustic Bunting
+    "schoeniclus-schoeniclus": "emberiza-schoeniclus",   # Common Reed Bunting
+    "schoeniclus-spodocephalus": "emberiza-spodocephala",  # Black-faced Bunting
+    "melophus-melanocephalus": "emberiza-melanocephala",  # Black-headed Bunting
+    "melophus-bruniceps": "emberiza-bruniceps",          # Red-headed Bunting
+    "fringillaria-sahari": "emberiza-sahari",            # House Bunting
 }
 
 # Same bird, renamed genus: a life list uploaded before the rename says
