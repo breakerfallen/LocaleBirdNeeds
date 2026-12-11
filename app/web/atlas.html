@@ -878,18 +878,11 @@ const curSp = () => FLAT.find(s => s.speciesCode === S.spId) || null;
 const orderRep = (o) => (o.repName && o.fams.flatMap(f => f.sps).find(s => s.comName === o.repName))
   || o.fams.flatMap(f => f.sps).find(s => s.hasArt) || o.fams[0].sps[0];
 const famRep = (f) => f.sps.find(s => s.hasArt) || f.sps[0];
-// An order's cover bird: its drawing, else the household's photo, else its
-// stamp, never the made-up typed silhouette (no library draws the Greater
-// Roadrunner, the Cuckoos' cover bird).
+// An order's cover bird: its drawing, else its stamp, never the made-up
+// typed silhouette (no library draws the Greater Roadrunner, the Cuckoos'
+// cover bird). Covers stay drawings: no household photos here.
 function repPicture(rep, size) {
   if (rep.hasArt) return plateImg(rep, size);
-  const url = photoOf(rep);
-  if (url) {
-    const img = el("img"); img.src = url; img.alt = rep.comName + " photo";
-    img.style.width = size + "px"; img.style.height = size + "px"; img.style.objectFit = "cover";
-    img.style.borderRadius = "4px";
-    return img;
-  }
   return stampOf(rep, size) || plateImg(rep, size);
 }
 
@@ -919,25 +912,29 @@ function chipList() {
 const chipOn = (key) => S[key] && chipList().some(c => c[0] === key);
 const anyFilter = () => chipList().some(c => S[c[0]]);
 function passes(s) {
-  if (chipOn("needs") && !needsAny(s)) return false;
+  if (chipOn("needs") && !(S.who ? needsFor(s, S.who) : needsAny(s))) return false;
   if (chipOn("nearby") && !NEARBY.has(s.speciesCode)) return false;
   if (chipOn("heard") && !HEARD_CODES.has(s.speciesCode) && !HEARD_SCI.has(s.sciName)) return false;
   if (chipOn("photo") && !photoOf(s)) return false;
   return true;
 }
+// "Show only" row under the header. Needs is one chip; while it's on, the
+// household's people sit beside it to narrow it to one person's needs.
 function renderChips() {
+  const bar = document.getElementById("filterBar");
+  bar.style.display = (S.view === "species" || S.view === "study" || S.plates || S.picks) ? "none" : "";
   const box = document.getElementById("filterChips");
   box.textContent = "";
   chipList().forEach(([key, label]) => {
-    const b = btn("pill" + (S[key] ? " on" : ""), label, () => nav({ [key]: !S[key] }, false));
+    const b = btn("pill" + (S[key] ? " on" : ""), label,
+      () => nav(key === "needs" ? { needs: !S.needs, who: null } : { [key]: !S[key] }, false));
     b.setAttribute("aria-pressed", S[key] ? "true" : "false");
     box.appendChild(b);
+    if (key === "needs" && S.needs && peopleOf(CFG).length > 1) box.appendChild(personPills());
   });
 }
 function visible(fam) {
-  let l = fam.sps;
-  if (S.who) l = l.filter(s => needsFor(s, S.who));
-  return l.filter(passes);
+  return fam.sps.filter(passes);
 }
 function sortList(l) {
   const c = l.slice();
@@ -965,6 +962,7 @@ window.addEventListener("popstate", (e) => {
 
 // Back steps up exactly one level; never jumps to the root.
 function upLevel() {
+  if (S.view === "contents" && (S.plates || S.picks)) { nav({ plates: false, picks: false }); return; }
   if (S.view === "contents") { window.location.href = "index.html"; return; }
   if (S.view === "species") { const f = curFam(); nav({ view: "family", famKey: f ? f.key : S.famKey }); }
   else if (S.view === "family") { const f = curFam(); nav({ view: "order", oi: f ? f.order.oi : 0 }); }
@@ -979,11 +977,13 @@ const openOrder = (o) => nav({ view: "order", oi: o.oi });
 
 /* ======================== shared fragments ============================== */
 function personPills() {
-  const row = el("div", "whorow");
+  const row = el("span", "sub");
+  row.setAttribute("aria-label", "Whose needs");
   peopleOf(CFG).forEach((p, i) => {
-    const b = btn("whopill", "", () => nav({ who: S.who === p.id ? null : p.id, plates: false, picks: false }, false));
+    const b = btn("whopill", "", () => nav({ who: S.who === p.id ? null : p.id }, false));
+    b.setAttribute("aria-pressed", S.who === p.id ? "true" : "false");
     const dot = el("span", "dot"); dot.style.background = personColor(i);
-    b.append(dot, document.createTextNode(p.label + " needs"));
+    b.append(dot, document.createTextNode(p.label));
     if (S.who === p.id) {
       b.style.background = personColor(i); b.style.borderColor = personColor(i);
       b.style.color = "var(--paper)";
@@ -1070,8 +1070,6 @@ function renderHeader() {
   sb.value = sc.id;
   sb.classList.toggle("on", sc.id !== "world");
   renderChips();
-  document.getElementById("themeBtn").textContent =
-    document.documentElement.classList.contains("dark") ? "☾" : "☀";
 }
 
 /* ============================ contents ================================== */
@@ -1123,34 +1121,39 @@ function renderContentsBody(body) {
     return;
   }
 
-  const pills = personPills();
+  const pills = el("div", "toolrow");
+  pills.appendChild(el("span", "filterlbl", "Art upkeep"));
   const flagged = FLAT.filter(s => s.plateFlag);
   if (flagged.length || S.plates) {
     const b = btn("whopill" + (S.plates ? "" : ""), "✍ " + flagged.length + " plate" +
       (flagged.length === 1 ? "" : "s") + " to redo",
-      () => nav({ plates: !S.plates, picks: false, who: null }, false));
+      () => nav({ plates: !S.plates, picks: false }, false));
     if (S.plates) {
       b.style.background = "var(--accent)"; b.style.borderColor = "var(--accent)";
       b.style.color = "var(--paper)";
     }
-    pills.insertBefore(b, pills.firstChild);
+    pills.appendChild(b);
   }
   // Pick woodblocks: birds with more than one woodblock picture in a pose.
   const choosing = FLAT.filter(woodChoices);
   if (choosing.length || S.picks) {
     const b = btn("whopill", "▦ Pick woodblocks · " + choosing.length,
-      () => nav({ picks: !S.picks, plates: false, who: null }, false));
+      () => nav({ picks: !S.picks, plates: false }, false));
     if (S.picks) {
       b.style.background = "var(--accent)"; b.style.borderColor = "var(--accent)";
       b.style.color = "var(--paper)";
     }
-    pills.insertBefore(b, pills.firstChild);
+    pills.appendChild(b);
   }
-  body.appendChild(pills);
+  const hasTools = pills.children.length > 1;
 
-  if (S.picks) { renderPicksView(body, choosing); return; }
-  if (S.plates) { renderPlatesView(body, flagged); return; }
-  if (S.who) { renderWhoView(body); return; }
+  if (S.picks || S.plates) {
+    pills.classList.add("top");
+    body.appendChild(pills);
+    if (S.picks) renderPicksView(body, choosing); else renderPlatesView(body, flagged);
+    return;
+  }
+  if (chipOn("needs") && S.who) { renderWhoView(body); if (hasTools) body.appendChild(pills); return; }
 
   const grid = el("div", "ordergrid");
   ORDERS.forEach((o, i) => {
@@ -1182,6 +1185,7 @@ function renderContentsBody(body) {
     grid.appendChild(card);
   });
   body.appendChild(grid);
+  if (hasTools) body.appendChild(pills);
 }
 
 // Plates flagged for re-render: the artist's working list, in taxonomic order.
@@ -1404,7 +1408,7 @@ function renderPlatesView(body, flagged) {
 function renderWhoView(body) {
   const box = el("div", "fadein"); box.style.padding = "8px 0 26px";
   const person = peopleOf(CFG).find(p => p.id === S.who);
-  const mine = (s) => needsFor(s, S.who);
+  const mine = (s) => passes(s);
   const total = FLAT.filter(mine).length;
   box.appendChild(el("div", "wholine", (person ? person.label : "") + " still needs " + total + " species"));
   for (const o of ORDERS) {
@@ -2421,7 +2425,7 @@ function render() {
 }
 
 /* ============================== wiring ================================== */
-mountViewToggle("atlas", { before: document.getElementById("filterChips") });
+mountViewToggle("atlas", { before: document.getElementById("scopeSel") });
 document.getElementById("backBtn").addEventListener("click", upLevel);
 // Flipping scope rebuilds the notebook; step back to the contents so the
 // current order or family can't vanish from under the page.
@@ -2429,13 +2433,6 @@ document.getElementById("scopeSel").addEventListener("change", (e) => {
   prefs.scope = e.target.value; savePrefs();
   buildTaxonomy();
   nav({ view: "contents", oi: null, famKey: null, spId: null, q: "" });
-});
-document.getElementById("themeBtn").addEventListener("click", () => {
-  const dark = !document.documentElement.classList.contains("dark");
-  applyTheme(dark ? "dark" : "light");
-  getJSON("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ theme: dark ? "dark" : "light" }) }).catch(() => {});
-  render();
 });
 
 // A kiosk tab lives for days. When it comes back into view — after the ⚙
