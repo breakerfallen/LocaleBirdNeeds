@@ -43,6 +43,10 @@ __pycache__/
 # Illustration bundles from avianvisitors.com (install_bundles.py): ~3 GB, never committed.
 images/bundle-*/
 
+# Untouched copies of plates repaired in place (cut-out holes, colour fixes),
+# kept to compare against or put back. Mostly bundle art, so never committed.
+images/_plate_originals/
+
 # The household's bird photographs (photos.json + a folder per bird), the
 # default photos folder: personal, and it travels with the app folder.
 /photos/

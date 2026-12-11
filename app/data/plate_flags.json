@@ -2,43 +2,17 @@
   "rengre": {
     "bundle-nl-gr:flight": "wrong head"
   },
-  "chclon": {
-    "woodblock:perched": true
-  },
-  "bbwduc": {
-    "bundle-us-fl:perched": "head markings are wrong"
-  },
   "rosgoo": {
     "bundle-england-uk:perched": "This is a snowgoose - the bill needs to be cuter."
   },
   "brant": {
     "bundle-iberian-peninsula-partial:perched": "belly marking needs to be more defined."
   },
-  "cacgoo1": {
-    "bundle-iberian-peninsula-partial:perched": "cutout has caused silluetting problems."
-  },
-  "tunswa": {
-    "bundle-england-uk:flight": "cutout issue",
-    "bundle-southern-ontario:perched": "bill wrong, cuttout issue"
-  },
-  "gadwal": {
-    "woodblock:perched": "butt not black"
-  },
-  "amewig": {
-    "woodblock:perched": "face coloring off"
-  },
   "kineid": {
     "bundle-us-fl:perched": "head wrong, cuttout problem"
   },
   "comeid": {
     "bundle-us-fl:flight": "head wrong"
-  },
-  "harduc": {
-    "bundle-us-fl:perched": "cutout problem"
-  },
-  "pecsan": {
-    "bundle-southern-ontario:perched": "cuttout problem",
-    "bundle-southern-ontario:flight": "cuttout problem"
   },
   "rudduc": {
     "bundle-england-uk:perched": "wrong head",
@@ -49,26 +23,10 @@
     "bundle-nl-gr:flight": "wrong bird shape"
   },
   "redkno": {
-    "bundle-canberra-act-kacho-e:perched": "wrong bird",
-    "bundle-canberra-act-kacho-e:flight": "wrong bird"
-  },
-  "baisan": {
-    "bundle-canberra-act-kacho-e:perched": "cuttout problem"
+    "bundle-canberra-act-kacho-e:flight": "wrong bird",
+    "bundle-canberra-act-kacho-e:perched": "wrong bird"
   },
   "parjae": {
     "bundle-canberra-act-kacho-e:perched": "wrong bird shape"
-  },
-  "lbbgul": {
-    "bundle-us-fl:perched": "cuttout problem"
-  },
-  "bargoo": {
-    "bundle-iberian-peninsula-partial:perched": "cuttout problem"
-  },
-  "whoswa": {
-    "bundle-us-fl:perched": "cuttout problem"
-  },
-  "norlap": {
-    "bundle-us-fl:perched": "cuttout problem",
-    "bundle-us-fl:flight": "cuttout problem"
   }
 }
