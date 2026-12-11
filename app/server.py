@@ -857,6 +857,23 @@ _SLUG_ALIASES = {
     "nannus-pacificus": "troglodytes-pacificus",    # Pacific Wren moved to Nannus
     "nannus-hiemalis": "troglodytes-hiemalis",      # Winter Wren moved to Nannus
     "nannus-troglodytes": "troglodytes-troglodytes",  # Eurasian Wren moved to Nannus
+    # Renamed since the picture sets were made: the plate is filed under the
+    # old name, the Atlas uses the new one.
+    "leuconotopicus-villosus": "dryobates-villosus",     # Hairy Woodpecker
+    "leuconotopicus-borealis": "dryobates-borealis",     # Red-cockaded Woodpecker
+    "astur-cooperii": "accipiter-cooperii",              # Cooper's Hawk
+    "astur-atricapillus": "accipiter-gentilis",          # American Goshawk
+    "anas-crecca": "anas-carolinensis",                  # Green-winged Teal
+    "cyanocorax-colliei": "calocitta-colliei",           # Black-throated Magpie-Jay
+    "anarhynchus-montanus": "charadrius-montanus",       # Mountain Plover
+    "anarhynchus-wilsonia": "charadrius-wilsonia",       # Wilson's Plover
+    "hesperiphona-vespertina": "coccothraustes-vespertinus",  # Evening Grosbeak
+    "icterus-bullockiorum": "icterus-bullockii",         # Bullock's Oriole
+    "botaurus-exilis": "ixobrychus-exilis",              # Least Bittern
+    "pica-nuttallii": "pica-nuttalli",                   # Yellow-billed Magpie
+    "leiothlypis-luciae": "leiothlypis-lucidae",         # Lucy's Warbler
+    "ardea-ibis": "bubulcus-ibis",                       # Western Cattle Egret
+    "nannopterum-auritum": "phalacrocorax-auritus",      # Double-crested Cormorant
 }
 
 # Same bird, renamed genus: a life list uploaded before the rename says
