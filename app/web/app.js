@@ -96,6 +96,88 @@ function speciesLinkParams(obs, source) {
 //    tap or a key — the picture should not have a menu sitting on it;
 //  - inline (every other page): the same pill set into the page's own top bar,
 //    passed as `mount` (or placed right `after` / `before` an element).
+// The chooser that opens from the eBird or Heard button on its collage.
+function openPlacePop(kind, anchor) {
+  const old = document.querySelector(".place-pop");
+  if (old) { old.remove(); return; }
+  const pop = document.createElement("div");
+  pop.className = "place-pop";
+  pop.setAttribute("role", "dialog");
+  const close = () => { pop.remove(); document.removeEventListener("pointerdown", outside, true); };
+  const outside = (e) => { if (!pop.contains(e.target) && !anchor.contains(e.target)) close(); };
+  const head = (t) => { const h = document.createElement("div"); h.className = "ph"; h.textContent = t; pop.appendChild(h); };
+  const post = (url, body) => getJSON(url, { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body) });
+  const place = () => {
+    const r = anchor.getBoundingClientRect();
+    pop.style.left = Math.max(8, Math.min(window.innerWidth - pop.offsetWidth - 8, r.left + r.width / 2 - pop.offsetWidth / 2)) + "px";
+    if (r.top > window.innerHeight / 2) pop.style.bottom = (window.innerHeight - r.top + 8) + "px";
+    else pop.style.top = (r.bottom + 8) + "px";
+  };
+  fetch("/api/config").then((r) => r.json()).then((c) => {
+    if (kind === "needs") {
+      head("SEEN NEAR");
+      for (const p of c.places || []) {
+        const b = document.createElement("button");
+        b.textContent = p.name;
+        if (p.id === c.place) b.className = "cur";
+        b.addEventListener("click", () => {
+          if (p.id === c.place) { close(); return; }
+          post("/api/places", { select: p.id }).then(() => location.reload())
+            .catch((e) => alert(e.message));
+        });
+        pop.appendChild(b);
+      }
+    } else {
+      head("HEARD AT");
+      const sts = c.stations || [];
+      const boxes = [];
+      const save = () => {
+        const on = boxes.filter((x) => x.box.checked).map((x) => x.id);
+        if (!on.length) return Promise.resolve(false);
+        return post("/api/settings", { stations_on: on }).then(() => true);
+      };
+      const allRow = document.createElement("label");
+      const allBox = document.createElement("input"); allBox.type = "checkbox";
+      allRow.append(allBox, document.createTextNode("All"));
+      const sync = () => { allBox.checked = boxes.every((x) => x.box.checked); };
+      allBox.addEventListener("change", () => {
+        if (!allBox.checked) { allBox.checked = true; return; }   // at least one stays ticked
+        boxes.forEach((x) => { x.box.checked = true; });
+        save().then(() => location.reload()).catch((e) => alert(e.message));
+      });
+      if (sts.length > 1) {
+        pop.appendChild(allRow);
+        const sep = document.createElement("div"); sep.className = "sep"; pop.appendChild(sep);
+      }
+      for (const st of sts) {
+        const row = document.createElement("label");
+        const box = document.createElement("input"); box.type = "checkbox"; box.checked = !!st.shown;
+        row.append(box, document.createTextNode(st.name || st.bw_name || "Station " + st.id));
+        box.addEventListener("change", () => {
+          sync();
+          save().then((ok) => {
+            if (ok) location.reload();
+            else { box.checked = true; sync(); }   // keep at least one
+          }).catch((e) => alert(e.message));
+        });
+        boxes.push({ id: st.id, box });
+        pop.appendChild(row);
+      }
+      sync();
+    }
+    const foot = document.createElement("div"); foot.className = "sep"; pop.appendChild(foot);
+    const more = document.createElement("button");
+    more.textContent = kind === "needs" ? "Add or edit places…" : "Add or edit stations…";
+    more.style.fontSize = "12.5px"; more.style.color = "var(--ink-soft)";
+    more.addEventListener("click", () => { location.href = "settings.html"; });
+    pop.appendChild(more);
+    document.body.appendChild(pop);
+    place();
+    setTimeout(() => document.addEventListener("pointerdown", outside, true), 0);
+  }).catch(() => {});
+}
+
 function mountViewToggle(current, opts) {
   opts = opts || {};
   const inline = !!(opts.mount || opts.after || opts.before);
@@ -115,6 +197,18 @@ function mountViewToggle(current, opts) {
     .view-toggle.inline a { min-height: 30px; padding: 0 12px; }
     .view-toggle a.on { background: var(--ink); color: var(--paper); }
     .view-toggle a[hidden] { display: none; }
+    .view-toggle a.on.pick { cursor: pointer; }
+    .view-toggle a.on.pick::after { content: "▾"; margin-left: 6px; font-size: 10px; opacity: .8; }
+    .place-pop { position: fixed; z-index: 60; min-width: 220px; max-width: 320px; padding: 6px 0;
+      background: var(--paper); color: var(--ink); border: 1px solid var(--paper-edge); border-radius: 12px;
+      box-shadow: 0 6px 20px rgba(60,45,20,0.18); font-size: 14px; }
+    .place-pop .ph { padding: 6px 14px 4px; font-size: 11.5px; color: var(--ink-soft); letter-spacing: .04em; }
+    .place-pop button, .place-pop label { display: flex; align-items: center; gap: 10px; width: 100%;
+      padding: 9px 14px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .place-pop button:hover, .place-pop label:hover { background: var(--paper-edge); }
+    .place-pop .cur { font-weight: 600; }
+    .place-pop .cur::after { content: "✓"; margin-left: auto; }
+    .place-pop .sep { border-top: 1px solid var(--paper-edge); margin: 4px 0; }
     ${(opts.noPad || inline) ? "" : "body { padding-bottom: 72px; }"}`;
   document.head.appendChild(st);
   const bar = document.createElement("nav");
@@ -122,7 +216,8 @@ function mountViewToggle(current, opts) {
   bar.setAttribute("aria-label", "View");
   const tabs = {};
   [["heard", "Heard", "index.html?source=heard"], ["needs", "eBird", "index.html?source=needs"],
-   ["stats", "Stats", "stats.html"], ["atlas", "Atlas", "atlas.html"]].forEach(([id, label, href]) => {
+   ["stats", "Stats", "stats.html"], ["atlas", "Atlas", "atlas.html"],
+   ["quiz", "Quiz", "atlas.html?quiz=1"]].forEach(([id, label, href]) => {
     const a = document.createElement("a");
     a.textContent = label;
     if (id === current) { a.className = "on"; a.setAttribute("aria-current", "page"); }
@@ -141,6 +236,15 @@ function mountViewToggle(current, opts) {
     rememberSources(c.sources);
     showSources(c.sources);
   }).catch(() => {});
+  // On the eBird or Heard collage, its own button opens a chooser: which
+  // eBird place, or which stations.
+  if (current === "needs" || current === "heard") {
+    const a = tabs[current];
+    a.classList.add("pick");
+    a.setAttribute("role", "button");
+    a.title = current === "needs" ? "Choose the eBird place" : "Choose the stations";
+    a.addEventListener("click", (e) => { e.preventDefault(); openPlacePop(current, a); });
+  }
   if (opts.before) opts.before.insertAdjacentElement("beforebegin", bar);
   else if (opts.after) opts.after.insertAdjacentElement("afterend", bar);
   else (opts.mount || document.body).appendChild(bar);
@@ -150,7 +254,10 @@ function mountViewToggle(current, opts) {
     const show = () => {
       bar.classList.remove("hidden");
       clearTimeout(timer);
-      timer = setTimeout(() => bar.classList.add("hidden"), opts.autoHide);
+      timer = setTimeout(function hide() {
+        if (document.querySelector(".place-pop")) { timer = setTimeout(hide, opts.autoHide); return; }
+        bar.classList.add("hidden");
+      }, opts.autoHide);
     };
     ["pointermove", "pointerdown", "touchstart", "keydown"].forEach((ev) =>
       document.addEventListener(ev, show, { passive: true }));

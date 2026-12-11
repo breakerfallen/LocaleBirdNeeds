@@ -195,10 +195,20 @@ Asked for by the household: compare a bird's woodblock pictures, keep one perche
 - Picks from this page replace the single "Use this woodblock picture" pick for that bird.
 - Tested: comparing and selecting in a browser; keep-and-trash on copies of the Iceland Gull files (the real files weren't touched); notes on the test server.
 
-### Atlas header tidy-up
-- Top row: back, title, the Heard / eBird / Stats / Atlas switcher, scope, and the ⚙ cog (to the settings page). The ☾/☀ button is gone; Theme is set on the ⚙ page.
-- A second row, **Show only**, holds the filters: Needs · Seen nearby · Heard · Photographed. While Needs is on, each person sits beside it to narrow it to that person's needs; the separate "Kathryn needs" / "Melissa needs" pills are gone. The row is hidden on a bird's page and the quiz.
-- "plates to redo" and "Pick woodblocks" are not filters, and not on the Atlas contents: they're an **Art upkeep** row on the ⚙ page (after Attribution), whose buttons open them in the Atlas (`atlas.html?upkeep=picks|plates`). While one is open, the Atlas shows a row switching between the two; Back returns to the ⚙ page.
+### Atlas header and Quiz (replaces the first header tidy-up)
+- **Title row** on every Atlas page: the path back ("Atlas › Waterfowl ›", each part clickable) above the title, then the switcher **Heard · eBird · Stats · Atlas · Quiz**, then ⚙. No back arrow (only Art upkeep keeps one). The grey totals line under "Atlas" is gone.
+- **Show row** (hidden on a bird's page and the quiz): **Show** [menu] **in** [Area menu], and a count on the right ("38 of 71 species") for the page you're on.
+  - Show is one choice at a time (no stacking): All birds; for each person in `config.json` *still needs* and *has seen*; *Seen near* each eBird place; *Heard at* the station (or "your stations" when several are ticked); Photographed. People and places come from the config and settings, never from the code.
+  - Area: World, ABA area, or any US state or Canadian province. A state's eBird checklist is fetched the first time it's picked and kept in `data/`. The old fixed `atlas_region` scope is gone (a saved "region" becomes ABA area).
+- **Group pages** keep a small row for sort (A–Z / Recent), Silhouette and Collapse all. The Kathryn / Melissa pills and "Quiz me" are gone from them.
+- **Quiz** is its own page (the switcher's Quiz, `atlas.html?quiz=1`), not tied to whatever was on screen. Pick a group (or all groups) and an area (its own, remembered); questions use the household's photos, as before.
+- "plates to redo" and "Pick woodblocks" are on the ⚙ page (Art upkeep), not on the Atlas.
+
+### eBird places
+- Up to **5 eBird places**, each with a name and coordinates, on the ⚙ page (eBird places, beside Distance): add, rename ✎, remove ×. The first comes from `config.json` lat/lng (named by `place_name`, else "Home"). This install: **Castle Rock** (39.3906, −104.7486) and **Treasure Cove** (30.2803, −89.8256, the Treasure Cove BirdWeather station's own location, Bayou Liberty, Slidell).
+- The eBird collage shows **one place at a time**. On the eBird collage, tapping **eBird** in the switcher opens a popup to pick the place. Distance, Days out and Whose needs apply to every place. The collage's line reads "within 31 mi of Castle Rock".
+- On the Heard collage, tapping **Heard** opens a popup of the stations with tick boxes and **All** (one, several or all); the same ticks as the ⚙ page.
+- Only the install's first place feeds the Atlas's "seen here" record, so looking at another place doesn't make its birds look local.
 
 ### After the merge
 - Simple mode (what it hides), then hosting.

@@ -9,7 +9,7 @@
   "lng": -104.7486,
   "dist_km": 48,
   "back_days": 30,
-  "place_label": "Hwy 86 & 83, Franktown/Castle Rock, CO",
+  "place_name": "Castle Rock",
   "port": 8080,
 
   "_who": "The household: id -> display name. Ids are lowercase slugs (they become data/life_<id>.json and settings values). Any number of people works; the UI builds itself from this list.",

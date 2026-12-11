@@ -119,7 +119,7 @@
     <div class="pills" id="heardPills"><button data-on="1">On</button><button data-on="0">Off</button></div>
   </div>
   <div class="setrow col-row" data-source="heard">
-    <div class="lab">Stations<div class="sub" id="stationsSub">Up to 5 BirdWeather stations. Ticked ones are shown, together; every saved one keeps syncing. The ID is the number at the end of the station's page address, app.birdweather.com/stations/<b>12345</b>.</div></div>
+    <div class="lab">Stations<div class="sub" id="stationsSub">Up to 5 BirdWeather stations. Ticked ones are shown, together (tap <b>Heard</b> at the bottom of the Heard collage to change which); every saved one keeps syncing. The ID is the number at the end of the station's page address, app.birdweather.com/stations/<b>12345</b>.</div></div>
     <div class="stations">
       <ul id="stationList" class="listbox stationlist"></ul>
       <div class="addrow">
@@ -162,8 +162,19 @@
 </div>
 
 <div class="card" id="settings">
+  <div class="setrow col-row" data-source="needs">
+    <div class="lab">eBird places<div class="sub">Up to 5 places to see eBird sightings around, each with a name. The eBird collage shows one at a time: tap <b>eBird</b> at the bottom of the collage to switch. Coordinates are latitude, longitude, as a map shows them (right-click a spot in Google Maps to copy them).</div></div>
+    <div class="stations">
+      <ul id="placeList" class="listbox stationlist"></ul>
+      <div class="addrow">
+        <input type="text" id="placeName" placeholder="Name" autocomplete="off" style="max-width:10em">
+        <input type="text" id="placeCoords" placeholder="Latitude, longitude" autocomplete="off">
+        <button class="mini" id="placeAdd">Add place</button>
+      </div>
+    </div>
+  </div>
   <div class="setrow" data-source="needs">
-    <div class="lab">Distance<div class="sub">Radius from your center point. eBird caps this at 31 mi.</div></div>
+    <div class="lab">Distance<div class="sub">Radius around the eBird place shown. eBird caps this at 31 mi.</div></div>
     <div class="distwrap">
       <input type="range" id="dist" min="1" max="31" step="1">
       <span class="distval" id="distval">— mi</span>
@@ -397,6 +408,7 @@ function showSourcesUI(cfg) {
 
   showPhotos(cfg);
   renderStations(cfg.stations || [], cfg.stations_max || 5);
+  renderPlaces(cfg.places || [], cfg.place, cfg.places_max || 5);
 }
 function showConf(pct) {
   document.getElementById("minConfVal").textContent = pct ? pct + "%" : "0% (all)";
@@ -505,6 +517,67 @@ async function addStation() {
   btn.textContent = "Add station";
   btn.disabled = STATIONS.length >= 5;
 }
+// ---- eBird places ----
+let PLACES = [], PLACE = "";
+async function postPlaces(body) {
+  const r = await getJSON("/api/places", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body) });
+  renderPlaces(r.places, r.place, 5);
+  return r;
+}
+function renderPlaces(list, current, max) {
+  PLACES = list; PLACE = current;
+  const ul = document.getElementById("placeList");
+  ul.innerHTML = "";
+  for (const p of list) {
+    const li = document.createElement("li");
+    li.className = "row";
+    li.innerHTML = `<label><span><span class="nm">${escapeHTML(p.name)}</span>
+      <span class="st"> · ${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}${p.id === current ? " · on the collage now" : ""}</span></span></label>
+      <button class="ren" title="Rename this place" aria-label="Rename ${escapeHTML(p.name)}">✎</button>
+      <button class="rm" title="Remove this place" aria-label="Remove ${escapeHTML(p.name)}">×</button>`;
+    li.querySelector(".ren").addEventListener("click", () => renamePlace(p, li));
+    if (list.length === 1) li.querySelector(".rm").hidden = true;
+    li.querySelector(".rm").addEventListener("click", async () => {
+      if (!confirm(`Remove ${p.name}?`)) return;
+      try { await postPlaces({ remove: p.id }); toast(`Removed ${p.name}`); } catch (e) { toast(e.message); }
+    });
+    ul.appendChild(li);
+  }
+  const full = list.length >= max;
+  for (const id of ["placeName", "placeCoords", "placeAdd"]) document.getElementById(id).disabled = full;
+  document.getElementById("placeCoords").placeholder = full ? `${max} saved (the most)` : "Latitude, longitude";
+}
+function renamePlace(p, li) {
+  const nm = li.querySelector(".nm");
+  const input = document.createElement("input");
+  input.type = "text"; input.className = "nameedit"; input.maxLength = 40; input.value = p.name;
+  nm.replaceWith(input); input.focus(); input.select();
+  let done = false;
+  const finish = async (save) => {
+    if (done) return; done = true;
+    const name = input.value.trim();
+    if (!save || !name || name === p.name) { renderPlaces(PLACES, PLACE, 5); return; }
+    try { await postPlaces({ rename: p.id, name }); toast(`Renamed to ${name}`); }
+    catch (e) { toast(e.message); renderPlaces(PLACES, PLACE, 5); }
+  };
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") finish(true); if (e.key === "Escape") finish(false); });
+  input.addEventListener("blur", () => finish(true));
+}
+async function addPlace() {
+  const name = document.getElementById("placeName").value.trim();
+  const m = document.getElementById("placeCoords").value.match(/(-?\d+(?:\.\d+)?)[\s,]+(-?\d+(?:\.\d+)?)/);
+  if (!name) { toast("Give the place a name"); return; }
+  if (!m) { toast("Type its coordinates: latitude, longitude"); return; }
+  try {
+    await postPlaces({ add: { name, lat: +m[1], lng: +m[2] } });
+    document.getElementById("placeName").value = ""; document.getElementById("placeCoords").value = "";
+    toast(`Added ${name}`);
+  } catch (e) { toast(e.message); }
+}
+document.getElementById("placeAdd").addEventListener("click", addPlace);
+document.getElementById("placeCoords").addEventListener("keydown", (e) => { if (e.key === "Enter") addPlace(); });
+
 document.getElementById("stationAdd").addEventListener("click", addStation);
 document.getElementById("stationId").addEventListener("keydown", (e) => { if (e.key === "Enter") addStation(); });
 for (const key of ["needs", "heard"]) {

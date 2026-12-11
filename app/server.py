@@ -39,7 +39,7 @@ IMAGES_DIR = os.path.join(ROOT, "images")
 EBIRD_BASE = "https://api.ebird.org/v2"
 
 # Fallbacks only — the real values live in config.json (copy
-# config.example.json). lat/lng/place_label are the board's center point.
+# config.example.json). lat/lng (and place_name) are the install's first eBird place; more are added on the ⚙ page.
 DEFAULT_CONFIG = {
     "ebird_api_key": "",
     "lat": 39.3906,
@@ -50,7 +50,7 @@ DEFAULT_CONFIG = {
     # Loopback only; reach it through Tailscale. Set "0.0.0.0" in config.json to
     # serve the home Wi-Fi again.
     "host": "127.0.0.1",
-    "place_label": "home",
+    "place_name": "",
     "owner_name": "Owner",  # author credited on images you upload
     # The household: id -> display name. Ids become file names
     # (data/life_<id>.json) and settings values; set them in config.json.
@@ -112,7 +112,7 @@ def load_config():
             print(f"WARNING: couldn't read config.json ({e}); using defaults")
     else:
         print("WARNING: no config.json — copy config.example.json to config.json "
-              "and set your eBird key, location (lat/lng/place_label), and people.")
+              "and set your eBird key, location (lat/lng/place_name), and people.")
     # env override so the key never has to be committed to a file
     cfg["ebird_api_key"] = os.environ.get("EBIRD_API_KEY", cfg.get("ebird_api_key", ""))
     return cfg
@@ -406,6 +406,41 @@ def keep_woodblock(code, sci, perched_lib, flight_lib):
 HEARD_HOURS = (1, 12, 24, 168, heard.ALL_HOURS)  # the Heard picker: 1H 12H 24H 7D ALL
 
 
+MAX_PLACES = 5
+PLACE_ID_RE = re.compile(r"[a-z0-9][a-z0-9-]{0,31}")
+
+
+def _default_place():
+    """The install's first eBird place: config.json's lat/lng."""
+    return {"id": "home", "name": CONFIG.get("place_name") or "Home",
+            "lat": float(CONFIG["lat"]), "lng": float(CONFIG["lng"])}
+
+
+def _clean_places(raw):
+    out, seen = [], set()
+    for p in raw if isinstance(raw, list) else []:
+        if not isinstance(p, dict):
+            continue
+        pid = str(p.get("id") or "")
+        try:
+            lat, lng = float(p.get("lat")), float(p.get("lng"))
+        except (TypeError, ValueError):
+            continue
+        name = " ".join(str(p.get("name") or "").split())[:40]
+        if (not PLACE_ID_RE.fullmatch(pid) or pid in seen or not name
+                or not -90 <= lat <= 90 or not -180 <= lng <= 180):
+            continue
+        seen.add(pid)
+        out.append({"id": pid, "name": name, "lat": round(lat, 5), "lng": round(lng, 5)})
+    return out[:MAX_PLACES]
+
+
+def cur_place(st=None):
+    """The eBird place the collage shows now."""
+    st = st or load_settings()
+    return next((p for p in st["places"] if p["id"] == st["place"]), st["places"][0])
+
+
 def load_settings():
     s = read_json(SETTINGS_PATH, {})
     default_mi = int(round(CONFIG.get("dist_km", 48) * MI_PER_KM))
@@ -505,7 +540,10 @@ def load_settings():
     min_conf = max(0.0, min(0.95, min_conf))
     photos_dir = s.get("photos_dir", CONFIG.get("photos_dir") or DEFAULT_PHOTOS_DIR)
     photos_dir = photos_dir.strip() if isinstance(photos_dir, str) else ""
-    return {"dist_miles": dist_mi, "days": days, "heard_hours": heard_hours,
+    # eBird places: up to five named spots; the collage shows one at a time.
+    places = _clean_places(s.get("places")) or [_default_place()]
+    place = s.get("place") if s.get("place") in [p["id"] for p in places] else places[0]["id"]
+    return {"places": places, "place": place,"dist_miles": dist_mi, "days": days, "heard_hours": heard_hours,
             "whose": whose, "theme": theme,
             "labels": labels, "flight_days": flight_days,
             "aba_highlight": aba_highlight,
@@ -1052,22 +1090,29 @@ def _real_species(obs_list):
     return out
 
 
-def get_nearby_obs():
-    """Raw eBird obs for the current radius, from the disk cache when it's
-    less than an hour old. Life-list filtering happens per-request afterwards,
-    so list edits show up without waiting out the cache."""
+def get_nearby_obs(place=None):
+    """Raw eBird obs around one eBird place (default: the one the collage
+    shows) for the current radius, from the disk cache when it's less than an
+    hour old. Life-list filtering happens per-request afterwards, so list
+    edits show up without waiting out the cache. Only the install's first
+    place feeds the Atlas's "seen here" record, so switching the collage to
+    another place doesn't make its birds look local."""
     import time as _time
     st = load_settings()
+    place = place or cur_place(st)
     dist_km = effective_dist_km(st)
     with _cache_lock:
-        cache = read_json(NEARBY_CACHE_PATH, {})
+        whole = read_json(NEARBY_CACHE_PATH, {})
+        allp = whole.get("places") if isinstance(whole.get("places"), dict) else {}
+        cache = allp.get(place["id"]) or {}
         fresh = (cache.get("dist_km") == dist_km and
+                 cache.get("lat") == place["lat"] and cache.get("lng") == place["lng"] and
                  _time.time() - cache.get("fetched_at", 0) < NEARBY_TTL_S)
         if fresh:
             return _real_species(cache.get("obs", [])), cache.get("fetched_at", 0)
         try:
             obs = ebird_get("/data/obs/geo/recent?" + q(
-                lat=CONFIG["lat"], lng=CONFIG["lng"], dist=dist_km,
+                lat=place["lat"], lng=place["lng"], dist=dist_km,
                 back=CONFIG["back_days"], includeProvisional="true"))
         except Exception:
             if cache.get("obs"):  # eBird down -> serve stale rather than fail
@@ -1075,10 +1120,31 @@ def get_nearby_obs():
             raise
         obs = _real_species(obs)
         fetched_at = _time.time()
-        write_json_atomic(NEARBY_CACHE_PATH, {
-            "fetched_at": fetched_at, "dist_km": dist_km, "obs": obs})
-        _update_atlas(obs, fetched_at, cache.get("fetched_at", 0))
+        allp[place["id"]] = {"fetched_at": fetched_at, "dist_km": dist_km,
+                             "lat": place["lat"], "lng": place["lng"], "obs": obs}
+        allp = {k: v for k, v in allp.items() if k in {p["id"] for p in st["places"]}}
+        write_json_atomic(NEARBY_CACHE_PATH, {"places": allp})
+        if place["id"] == st["places"][0]["id"]:
+            _update_atlas(obs, fetched_at, cache.get("fetched_at", 0))
         return obs, fetched_at
+
+
+STATES_PATH = os.path.join(DATA_DIR, "ebird_states.json")
+
+
+def ebird_states():
+    """US states and Canadian provinces, [{code, name}], from eBird once,
+    then kept on disk."""
+    data = read_json(STATES_PATH, None)
+    if data:
+        return data
+    out = []
+    for country, label in (("US", "US"), ("CA", "Canada")):
+        for row in ebird_get("/ref/region/list/subnational1/%s" % country):
+            out.append({"code": row.get("code"), "name": row.get("name"), "country": label})
+    out = [r for r in out if r["code"] and r["name"]]
+    write_json_atomic(STATES_PATH, out)
+    return out
 
 
 # ---- eBird proxy ---------------------------------------------------------
@@ -1707,23 +1773,28 @@ class Handler(BaseHTTPRequestHandler):
                   and Days out (the eBird collage's window), needed or not.
           heard:  [code, sci] pairs heard within the Heard collage's window."""
         st = load_settings()
-        out = {"nearby": None, "heard": None, "photographed": {}}
+        out = {"nearby": None, "places": None, "heard": None, "photographed": {}}
         if sources_now()["needs"]:
-            try:
-                obs, _ = get_nearby_obs()
-            except Exception:
-                obs = []
             now = datetime.datetime.now()
             limit = st["days"] + 0.999
-            codes = set()
-            for o in obs:
+            out["places"] = []
+            # Every eBird place: what's been seen near it (Atlas "Seen near …").
+            for pl in st["places"]:
                 try:
-                    seen = datetime.datetime.fromisoformat(str(o.get("obsDt", "")).replace(" ", "T"))
-                except ValueError:
-                    continue
-                if (now - seen).total_seconds() / 86400 <= limit and o.get("speciesCode"):
-                    codes.add(o["speciesCode"])
-            out["nearby"] = sorted(codes)
+                    obs, _ = get_nearby_obs(pl)
+                except Exception:
+                    obs = []
+                codes = set()
+                for o in obs:
+                    try:
+                        seen = datetime.datetime.fromisoformat(str(o.get("obsDt", "")).replace(" ", "T"))
+                    except ValueError:
+                        continue
+                    if (now - seen).total_seconds() / 86400 <= limit and o.get("speciesCode"):
+                        codes.add(o["speciesCode"])
+                out["places"].append({"id": pl["id"], "name": pl["name"], "codes": sorted(codes)})
+                if pl["id"] == st["place"]:
+                    out["nearby"] = sorted(codes)
         if sources_now()["heard"]:
             out["heard"] = [[taxonomy_code_for(h["sci"]) or "", h["sci"]]
                             for h in heard.collage(st["heard_hours"])]
@@ -1783,8 +1854,10 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/config":
                 counts = {p: len(read_json(life_path(p), [])) for p in PEOPLE}
                 st = load_settings()
+                here = cur_place(st)
                 return self.send_json({
-                    "lat": CONFIG["lat"], "lng": CONFIG["lng"],
+                    "lat": here["lat"], "lng": here["lng"],
+                    "places": st["places"], "place": st["place"], "places_max": MAX_PLACES,
                     "dist_km": effective_dist_km(st), "dist_miles": st["dist_miles"],
                     "max_dist_miles": MAX_DIST_MI,
                     "days": st["days"], "heard_hours": st["heard_hours"],
@@ -1796,7 +1869,7 @@ class Handler(BaseHTTPRequestHandler):
                     "centrepiece": st["centrepiece"],
                     "libraries": self._libraries_payload(),
                     "back_days": CONFIG["back_days"],
-                    "place_label": CONFIG.get("place_label", CONFIG.get("location_label", "")),
+                    "place_label": here["name"],
                     "has_key": bool(CONFIG.get("ebird_api_key")),
                     "atlas_region": CONFIG.get("atlas_region") or "",
                     "atlas_region_label": CONFIG.get("atlas_region_label") or "Region",
@@ -1907,8 +1980,9 @@ class Handler(BaseHTTPRequestHandler):
                 # static config default — otherwise the detail page shows
                 # sightings from outside the chosen circle.
                 dist_km = effective_dist_km(load_settings())
+                here = cur_place()
                 data = ebird_get("/data/obs/geo/recent/%s?" % urllib.parse.quote(code) + q(
-                    lat=CONFIG["lat"], lng=CONFIG["lng"], dist=dist_km,
+                    lat=here["lat"], lng=here["lng"], dist=dist_km,
                     back=CONFIG["back_days"], includeProvisional="true", maxResults=200)
                 ) if sources_now()["needs"] else []
                 table = load_species_table()
@@ -1965,6 +2039,23 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_header("Content-Length", "0")
                 self.end_headers()
                 return
+
+            if path == "/api/regions":
+                # States and provinces for the Atlas / Quiz area menu.
+                try:
+                    return self.send_json({"regions": ebird_states()})
+                except Exception as e:
+                    return self.send_json({"error": "Couldn't get the list of states from eBird (%s)." % e}, 502)
+
+            if path == "/api/region-species":
+                # One state's or province's eBird checklist: species codes.
+                rc = (qs.get("region") or [""])[0]
+                if not re.fullmatch(r"[A-Z]{2}-[A-Z0-9]{1,3}", rc):
+                    return self.send_json({"error": "region like US-CO required"}, 400)
+                codes = load_region_species([rc])
+                if not codes:
+                    return self.send_json({"error": "Couldn't get that checklist from eBird."}, 502)
+                return self.send_json({"region": rc, "codes": sorted(codes)})
 
             if path == "/api/atlas-filters":
                 return self.send_json(self._atlas_filters())
@@ -2123,7 +2214,7 @@ class Handler(BaseHTTPRequestHandler):
         if parsed.path not in ("/api/lifelist", "/api/settings", "/api/note",
                                "/api/upload-image", "/api/delete-image",
                                "/api/bird-notes", "/api/bird-photos",
-                               "/api/plate-flags", "/api/art-pick", "/api/woodblock-keep", "/api/libraries", "/api/stations",
+                               "/api/plate-flags", "/api/art-pick", "/api/woodblock-keep", "/api/places", "/api/libraries", "/api/stations",
                                "/api/photo-stars"):
             return self.send_json({"error": "unknown endpoint"}, 404)
         try:
@@ -2396,6 +2487,59 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"ok": True, "settings": cur,
                                        "dist_km": effective_dist_km(cur)})
 
+            if parsed.path == "/api/places":
+                # eBird places: add (name, lat, lng), rename, remove, or
+                # select the one the collage shows. Up to five.
+                cur = load_settings()
+                ids = [p["id"] for p in cur["places"]]
+                if "add" in payload:
+                    a = payload.get("add") or {}
+                    name = " ".join(str(a.get("name") or "").split())[:40]
+                    try:
+                        lat, lng = float(a.get("lat")), float(a.get("lng"))
+                    except (TypeError, ValueError):
+                        return self.send_json({"error": "Latitude and longitude must be numbers, like 39.39 and -104.75."}, 400)
+                    if not name:
+                        return self.send_json({"error": "Give the place a name."}, 400)
+                    if not (-90 <= lat <= 90 and -180 <= lng <= 180):
+                        return self.send_json({"error": "Latitude runs -90 to 90 and longitude -180 to 180."}, 400)
+                    if len(ids) >= MAX_PLACES:
+                        return self.send_json({"error": "Up to %d places can be saved." % MAX_PLACES}, 400)
+                    base = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:24] or "place"
+                    pid, n = base, 2
+                    while pid in ids:
+                        pid, n = "%s-%d" % (base, n), n + 1
+                    cur["places"].append({"id": pid, "name": name, "lat": lat, "lng": lng})
+                elif "rename" in payload:
+                    pid = str(payload.get("rename") or "")
+                    name = " ".join(str(payload.get("name") or "").split())[:40]
+                    if pid not in ids:
+                        return self.send_json({"error": "No such place."}, 404)
+                    if not name:
+                        return self.send_json({"error": "Give the place a name."}, 400)
+                    for p in cur["places"]:
+                        if p["id"] == pid:
+                            p["name"] = name
+                elif "remove" in payload:
+                    pid = str(payload.get("remove") or "")
+                    if pid not in ids:
+                        return self.send_json({"error": "No such place."}, 404)
+                    if len(ids) == 1:
+                        return self.send_json({"error": "Keep at least one place."}, 400)
+                    cur["places"] = [p for p in cur["places"] if p["id"] != pid]
+                    if cur["place"] == pid:
+                        cur["place"] = cur["places"][0]["id"]
+                elif "select" in payload:
+                    pid = str(payload.get("select") or "")
+                    if pid not in ids:
+                        return self.send_json({"error": "No such place."}, 404)
+                    cur["place"] = pid
+                else:
+                    return self.send_json({"error": "add, rename, remove or select required"}, 400)
+                write_json_atomic(SETTINGS_PATH, cur)
+                cur = load_settings()
+                return self.send_json({"ok": True, "places": cur["places"], "place": cur["place"]})
+
             if parsed.path == "/api/stations":
                 # Add a BirdWeather station (checked with BirdWeather first;
                 # up to five) or remove one, deleting its detections.
@@ -2556,9 +2700,9 @@ def main():
         print("  Heard: BirdWeather station%s %s, checked every %d s." % (
             "s" if len(st["stations"]) != 1 else "", ", ".join(st["stations"]) or "(none yet: add one on the ⚙ page)",
             heard.CFG["poll_seconds"]))
-    print("  Center: %s (%.4f, %.4f) — change in config.json." % (
-        CONFIG.get("place_label", CONFIG.get("location_label", "home")),
-        CONFIG["lat"], CONFIG["lng"]))
+    here = cur_place(st)
+    print("  eBird place: %s (%.4f, %.4f) — places are set on the ⚙ page." % (
+        here["name"], here["lat"], here["lng"]))
     if bind_host in ("127.0.0.1", "localhost", "::1"):
         print("  Listening on this Mac only (%s:%d)." % (bind_host, port))
         print("  Open it through Tailscale: the landing page, or port 8446 on")

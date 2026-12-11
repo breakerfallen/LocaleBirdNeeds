@@ -886,7 +886,7 @@ async function layout() {
   const whoVerb = whose === "both" && people.length > 1 ? "need" : "needs";
   const fetchedStr = fetchedAt ? new Date(fetchedAt * 1000).toLocaleString() : "—";
   let status = cfg
-    ? `${kept.length} species ${whoLabel} ${whoVerb} · within ${cfg.dist_miles} mi · last ${windowDays} day${windowDays === 1 ? "" : "s"} · sightings as of ${fetchedStr}`
+    ? `${kept.length} species ${whoLabel} ${whoVerb} · within ${cfg.dist_miles} mi of ${cfg.place_label} · last ${windowDays} day${windowDays === 1 ? "" : "s"} · sightings as of ${fetchedStr}`
     : "";
   if (SOURCE === "heard") {
     const hl = HEARD_WINDOWS.find((w) => w.h === heardHours);

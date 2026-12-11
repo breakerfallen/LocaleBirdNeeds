@@ -88,6 +88,12 @@
   header .inner.filterbar { padding-top: 0; gap: 8px; flex-wrap: wrap; }
   .filterlbl { font-size: 11px; color: var(--ink-soft); letter-spacing: .04em; text-transform: uppercase; }
   .chips { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+  .crumb .path { font-size: 12px; color: var(--ink-soft); }
+  .crumb .path button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  .crumb .path button:hover { color: var(--accent); text-decoration: underline; }
+  .filterbar .spacer { flex: 1; }
+  .filterbar select.pill { min-height: 32px; font-size: 13px; }
+  .showcount { font-family: var(--mono); font-size: 12px; color: var(--ink-soft); white-space: nowrap; }
   .chips .sub { display: inline-flex; gap: 4px; align-items: center; margin: 0 4px 0 -1px; }
   .chips .sub .whopill { min-height: 30px; }
   .toolrow { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; padding: 18px 0 4px;
@@ -485,10 +491,11 @@
   <div class="inner">
     <button id="backBtn" class="iconbtn" aria-label="Back">&larr;</button>
     <div class="crumb">
+      <div class="path" id="crumbPath"></div>
       <div class="t" id="crumbTitle">Atlas</div>
       <div class="s" id="crumbSub"></div>
     </div>
-    <select id="scopeSel" class="pill on" aria-label="Scope"></select>
+    <span id="toggleSlot"></span>
     <a class="iconbtn cog" href="settings.html" title="Lists &amp; settings" aria-label="Lists and settings">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="12" cy="12" r="3.2"></circle>
@@ -497,8 +504,12 @@
     </a>
   </div>
   <div class="inner filterbar" id="filterBar">
-    <span class="filterlbl">Show only</span>
-    <div id="filterChips" class="chips" role="group" aria-label="Show only"></div>
+    <span class="filterlbl">Show</span>
+    <select id="showSel" class="pill on" aria-label="Show"></select>
+    <span class="filterlbl">in</span>
+    <select id="scopeSel" class="pill" aria-label="Area"></select>
+    <span class="spacer"></span>
+    <span class="showcount" id="showCount"></span>
   </div>
 </header>
 <div id="error" style="display:none;"></div>
@@ -591,26 +602,63 @@ let CFG = null, ROWS_ALL = [], ROWS = [], ORDERS = [], FLAT = [], FAMS = [];
 // the ABA Area, or the world. Each scope is strict — a bird is in only if it
 // is on that list — chosen from a header dropdown of whichever scopes the
 // server offers (region, aba, world).
-const regionLabel = () => (CFG && CFG.atlas_region_label) || "Region";
-function scopeList() {
-  const out = [];
-  if (CFG && CFG.atlas_region) out.push({ id: "region", label: regionLabel(), field: "inRegion" });
-  if (CFG && CFG.has_aba) out.push({ id: "aba", label: "ABA area", field: "inAba" });
-  out.push({ id: "world", label: "World", field: null });
-  return out;
+// Area: World, the ABA area, or any US state or Canadian province (its eBird
+// checklist, fetched from the server the first time it's picked and kept).
+let STATES = [];                 // [{code, name, country}] for the Area menu
+const REGION_SETS = {};          // "US-CO" -> Set of species codes
+try { STATES = JSON.parse(localStorage.getItem("nn-states") || "[]"); } catch (e) {}
+function loadStates() {
+  return getJSON("/api/regions").then(r => {
+    STATES = r.regions || [];
+    try { localStorage.setItem("nn-states", JSON.stringify(STATES)); } catch (e) {}
+  }).catch(() => {});
+}
+function loadRegion(code) {
+  if (!/^[A-Z]{2}-/.test(code || "") || REGION_SETS[code]) return Promise.resolve();
+  return getJSON("/api/region-species?region=" + encodeURIComponent(code))
+    .then(r => { REGION_SETS[code] = new Set(r.codes || []); })
+    .catch(e => { alert(e.message || "Couldn't get that checklist."); });
+}
+const areaName = (id) => id === "world" ? "World" : id === "aba" ? "ABA area"
+  : ((STATES.find(x => x.code === id) || {}).name || id);
+function inArea(r, id) {
+  if (id === "world") return true;
+  if (id === "aba") return r.inAba === true;
+  const set = REGION_SETS[id];
+  return set ? set.has(r.speciesCode) : true;   // until it loads
 }
 function curScope() {
-  const list = scopeList();
-  return list.find(x => x.id === prefs.scope) || list[0];
+  const id = prefs.scope;
+  if (id === "world" || (id === "aba" && CFG && CFG.has_aba) || /^[A-Z]{2}-/.test(id || "")) return { id, label: areaName(id) };
+  return CFG && CFG.has_aba ? { id: "aba", label: "ABA area" } : { id: "world", label: "World" };
 }
 function scopeRows() {
-  const sc = curScope();
-  ROWS = sc.field ? ROWS_ALL.filter(r => r[sc.field] === true) : ROWS_ALL;
+  const id = curScope().id;
+  ROWS = id === "world" ? ROWS_ALL : ROWS_ALL.filter(r => inArea(r, id));
+}
+function fillAreaSelect(sel, value) {
+  const opt = (v, t) => Object.assign(document.createElement("option"), { value: v, textContent: t });
+  if (sel.dataset.filled !== String(STATES.length)) {
+    sel.innerHTML = "";
+    sel.appendChild(opt("world", "World"));
+    if (CFG && CFG.has_aba) sel.appendChild(opt("aba", "ABA area"));
+    for (const country of ["US", "Canada"]) {
+      const list = STATES.filter(x => x.country === country);
+      if (!list.length) continue;
+      const g = document.createElement("optgroup"); g.label = country === "US" ? "US states" : "Canadian provinces";
+      list.forEach(x => g.appendChild(opt(x.code, x.name)));
+      sel.appendChild(g);
+    }
+    sel.dataset.filled = String(STATES.length);
+  }
+  if (![...sel.options].some(o => o.value === value)) sel.appendChild(opt(value, areaName(value)));
+  sel.value = value;
 }
 const PREFS_KEY = "nn-atlas-prefs";
 let prefs = { sort: "az", sil: false, collapsed: {}, scope: "region" };
 try { Object.assign(prefs, JSON.parse(localStorage.getItem(PREFS_KEY) || "{}")); } catch (e) {}
 if (prefs.world) { prefs.scope = "world"; delete prefs.world; }   // pre-roll-up setting
+if (prefs.scope === "region") prefs.scope = "aba";                  // the old fixed region
 delete prefs.scale;   // the old "To scale" pill, now gone
 const savePrefs = () => { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (e) {} };
 
@@ -620,8 +668,9 @@ const S = {
   famKey: null,       // familySciName
   spId: null,         // speciesCode
   tab: "about",
+  show: "all",        // the Show menu: all / need:<person> / seen:<person> / near:<place> / heard / photo
   needs: false,
-  nearby: false,      // filter chips: they combine (a bird must match each one on)
+  nearby: false,
   heard: false,
   photo: false,
   who: null,          // person id or null
@@ -895,48 +944,72 @@ function repPicture(rep, size) {
 // ---- filter chips ----------------------------------------------------------
 // /api/atlas-filters: nearby / heard are null while their source is off;
 // photographed maps sci -> the newest household-folder photo.
-let FILT = { nearby: null, heard: null, photographed: {} };
+let FILT = { nearby: null, places: null, heard: null, photographed: {} };
 let NEARBY = new Set(), HEARD_CODES = new Set(), HEARD_SCI = new Set();
+let PLACE_SETS = {};   // eBird place id -> Set of species codes seen near it
 function setFilters(f) {
-  FILT = f || { nearby: null, heard: null, photographed: {} };
+  FILT = f || { nearby: null, places: null, heard: null, photographed: {} };
   NEARBY = new Set(FILT.nearby || []);
+  PLACE_SETS = {};
+  (FILT.places || []).forEach(p => { PLACE_SETS[p.id] = new Set(p.codes || []); });
   HEARD_CODES = new Set((FILT.heard || []).map(h => h[0]).filter(Boolean));
   HEARD_SCI = new Set((FILT.heard || []).map(h => h[1]));
 }
 const loadFilters = () => getJSON("/api/atlas-filters").then(setFilters).catch(() => {});
 const photoOf = (s) => (FILT.photographed || {})[s.sciName] || null;
-// The chips on offer: Seen nearby only while eBird is on, Heard only while
-// Heard is on, Photographed only when the household folder has photos.
-function chipList() {
-  const l = [["needs", "Needs"]];
-  if (FILT.nearby) l.push(["nearby", "Seen nearby"]);
-  if (FILT.heard) l.push(["heard", "Heard"]);
+// The Show menu: one choice at a time. Each person in the config gets
+// "still needs" and "has seen"; each eBird place "Seen near …" (while eBird
+// is on); the stations "Heard at …" (while Heard is on); Photographed when
+// the photos folder has photos.
+const seenBy = (s, pid) => !!(s.needs && s.needs[pid] === false);
+function showList() {
+  const l = [["all", "All birds"]];
+  peopleOf(CFG).forEach(p => {
+    l.push(["need:" + p.id, p.label + " still needs"]);
+    l.push(["seen:" + p.id, p.label + " has seen"]);
+  });
+  (FILT.places || []).forEach(p => l.push(["near:" + p.id, "Seen near " + p.name]));
+  if (FILT.heard) {
+    const on = ((CFG && CFG.stations) || []).filter(x => x.shown);
+    l.push(["heard", on.length === 1 ? "Heard at " + (on[0].name || "the station") : "Heard at your stations"]);
+  }
   if (Object.keys(FILT.photographed || {}).length) l.push(["photo", "Photographed"]);
   return l;
 }
-const chipOn = (key) => S[key] && chipList().some(c => c[0] === key);
-const anyFilter = () => chipList().some(c => S[c[0]]);
+const curShow = () => showList().some(x => x[0] === S.show) ? S.show : "all";
+const anyFilter = () => curShow() !== "all";
+const showPerson = () => {
+  const m = /^(need|seen):(.+)$/.exec(curShow());
+  const p = m && peopleOf(CFG).find(x => x.id === m[2]);
+  return p ? { kind: m[1], p } : null;
+};
 function passes(s) {
-  if (chipOn("needs") && !(S.who ? needsFor(s, S.who) : needsAny(s))) return false;
-  if (chipOn("nearby") && !NEARBY.has(s.speciesCode)) return false;
-  if (chipOn("heard") && !HEARD_CODES.has(s.speciesCode) && !HEARD_SCI.has(s.sciName)) return false;
-  if (chipOn("photo") && !photoOf(s)) return false;
+  const k = curShow();
+  if (k === "all") return true;
+  if (k === "heard") return HEARD_CODES.has(s.speciesCode) || HEARD_SCI.has(s.sciName);
+  if (k === "photo") return !!photoOf(s);
+  if (k.startsWith("near:")) return (PLACE_SETS[k.slice(5)] || new Set()).has(s.speciesCode);
+  if (k.startsWith("need:")) return needsFor(s, k.slice(5));
+  if (k.startsWith("seen:")) return seenBy(s, k.slice(5));
   return true;
 }
-// "Show only" row under the header. Needs is one chip; while it's on, the
-// household's people sit beside it to narrow it to one person's needs.
+// The Show row under the header: Show [menu] in [Area], and a count of what
+// that lets through on this page.
 function renderChips() {
   const bar = document.getElementById("filterBar");
-  bar.style.display = (S.view === "species" || S.view === "study" || S.plates || S.picks) ? "none" : "";
-  const box = document.getElementById("filterChips");
-  box.textContent = "";
-  chipList().forEach(([key, label]) => {
-    const b = btn("pill" + (S[key] ? " on" : ""), label,
-      () => nav(key === "needs" ? { needs: !S.needs, who: null } : { [key]: !S[key] }, false));
-    b.setAttribute("aria-pressed", S[key] ? "true" : "false");
-    box.appendChild(b);
-    if (key === "needs" && S.needs && peopleOf(CFG).length > 1) box.appendChild(personPills());
-  });
+  bar.style.display = (S.view === "species" || S.view === "study" || S.view === "quiz" || S.plates || S.picks) ? "none" : "";
+  const sel = document.getElementById("showSel");
+  sel.innerHTML = "";
+  showList().forEach(([v, t]) => sel.appendChild(Object.assign(document.createElement("option"), { value: v, textContent: t })));
+  sel.value = curShow();
+  sel.classList.toggle("on", curShow() !== "all");
+  fillAreaSelect(document.getElementById("scopeSel"), curScope().id);
+  let pool = FLAT;
+  if (S.view === "order" && curOrder()) pool = curOrder().fams.flatMap(f => f.sps);
+  if (S.view === "family" && curFam()) pool = curFam().sps;
+  const n = pool.filter(passes).length;
+  document.getElementById("showCount").textContent =
+    (anyFilter() ? n.toLocaleString() + " of " : "") + pool.length.toLocaleString() + " species";
 }
 function visible(fam) {
   return fam.sps.filter(passes);
@@ -959,7 +1032,7 @@ function nav(next, push) {
 }
 function snapshot() {
   return { view: S.view, oi: S.oi, famKey: S.famKey, spId: S.spId, tab: S.tab,
-           needs: S.needs, nearby: S.nearby, heard: S.heard, photo: S.photo, who: S.who };
+           show: S.show };
 }
 window.addEventListener("popstate", (e) => {
   if (e.state) { Object.assign(S, e.state, { q: "", quiz: null }); render(); }
@@ -977,6 +1050,7 @@ function upLevel() {
   else if (S.view === "family") { const f = curFam(); nav({ view: "order", oi: f ? f.order.oi : 0 }); }
   else if (S.view === "order") nav({ view: "contents", oi: null });
   else if (S.view === "study") nav({ view: S.quizFrom || "contents", quiz: null });
+  else if (S.view === "quiz") window.location.href = "atlas.html";
 }
 
 const openSpecies = (s) => nav({ view: "species", spId: s.speciesCode, famKey: s._fam.key,
@@ -985,23 +1059,6 @@ const openFamily = (f) => nav({ view: "family", famKey: f.key, oi: f.order.oi })
 const openOrder = (o) => nav({ view: "order", oi: o.oi });
 
 /* ======================== shared fragments ============================== */
-function personPills() {
-  const row = el("span", "sub");
-  row.setAttribute("aria-label", "Whose needs");
-  peopleOf(CFG).forEach((p, i) => {
-    const b = btn("whopill", "", () => nav({ who: S.who === p.id ? null : p.id }, false));
-    b.setAttribute("aria-pressed", S.who === p.id ? "true" : "false");
-    const dot = el("span", "dot"); dot.style.background = personColor(i);
-    b.append(dot, document.createTextNode(p.label));
-    if (S.who === p.id) {
-      b.style.background = personColor(i); b.style.borderColor = personColor(i);
-      b.style.color = "var(--paper)";
-      dot.style.background = "var(--paper)";
-    }
-    row.appendChild(b);
-  });
-  return row;
-}
 
 function speciesRow(s, opts) {
   opts = opts || {};
@@ -1040,47 +1097,37 @@ function famContainer(fam, countText, needText) {
 function renderHeader() {
   const title = document.getElementById("crumbTitle");
   const sub = document.getElementById("crumbSub");
+  const path = document.getElementById("crumbPath");
   const back = document.getElementById("backBtn");
-  const totalNeed = FLAT.filter(needsAny).length;
   back.disabled = false;
-  // No arrow on the Atlas's own first page: the Heard / eBird / Stats
-  // switcher already leaves it, and an arrow beside "Atlas" read as broken.
-  back.style.display = S.view === "contents" && !S.plates && !S.picks ? "none" : "";
-  back.title = S.view === "contents" ? "Back" : "Up one level";
+  // The way back is the path above the title ("Atlas › Waterfowl ›"); the
+  // arrow stays only for Art upkeep, which has no path.
+  back.style.display = (S.view === "contents" && (S.plates || S.picks)) ? "" : "none";
+  back.title = "Back";
+  path.textContent = "";
+  const crumb = (label, go) => {
+    path.appendChild(btn("", label, go));
+    path.appendChild(document.createTextNode(" › "));
+  };
+  const toAtlas = () => nav({ view: "contents", oi: null, famKey: null, spId: null });
+  sub.textContent = "";
   if (S.view === "contents") {
     title.textContent = "Atlas";
-    // Total on the world list, how many the scope lets through, and each
-    // person's own life-list count within that scope.
-    const sc = curScope();
-    const fmt = (n) => n.toLocaleString();
-    const bits = [fmt(ROWS_ALL.length) + " species"];
-    if (sc.field) bits.push(fmt(FLAT.length) + " in " + sc.label);
-    for (const p of (CFG && CFG.people) || []) {
-      const seen = FLAT.filter(s => s.needs && s.needs[p.id] === false).length;
-      bits.push(p.label + " " + fmt(seen));
-    }
-    sub.textContent = bits.join(" · ");
   } else if (S.view === "order") {
-    const o = curOrder(); title.textContent = o.name; sub.textContent = o.sci;
+    const o = curOrder(); crumb("Atlas", toAtlas);
+    title.textContent = o.name; sub.textContent = o.sci;
   } else if (S.view === "family") {
-    const f = curFam(); title.textContent = f.name;
-    sub.textContent = f.order.name + " / " + f.order.sci + " · " + f.sci;
+    const f = curFam(); crumb("Atlas", toAtlas); crumb(f.order.name, () => openOrder(f.order));
+    title.textContent = f.name; sub.textContent = f.sci;
   } else if (S.view === "species") {
-    const s = curSp(); title.textContent = s._fam.name;
-    sub.textContent = s._order.name + " / " + s._order.sci;
-  } else if (S.view === "study") {
-    const scope = S.quiz && S.quiz.scopeName;
-    title.textContent = "Quiz"; sub.textContent = (scope ? scope + " · " : "") + "name the photo";
+    const s = curSp(); crumb("Atlas", toAtlas); crumb(s._order.name, () => openOrder(s._order));
+    title.textContent = s._fam.name;
+    title.style.cursor = "pointer"; title.onclick = () => openFamily(s._fam);
+  } else if (S.view === "quiz" || S.view === "study") {
+    title.textContent = "Quiz";
+    sub.textContent = S.view === "study" && S.quiz ? S.quiz.scopeName + " · name the photo" : "name the bird in your photos";
   }
-  const sb = document.getElementById("scopeSel");
-  const list = scopeList(), sc = curScope();
-  sb.style.display = list.length > 1 ? "" : "none";
-  if (sb.options.length !== list.length || [...sb.options].some((o, i) => o.value !== list[i].id)) {
-    sb.innerHTML = "";
-    for (const x of list) sb.appendChild(Object.assign(document.createElement("option"), { value: x.id, textContent: x.label }));
-  }
-  sb.value = sc.id;
-  sb.classList.toggle("on", sc.id !== "world");
+  if (S.view !== "species") { title.style.cursor = ""; title.onclick = null; }
   renderChips();
 }
 
@@ -1166,7 +1213,6 @@ function renderContentsBody(body) {
   }
   // Art upkeep is opened from the ⚙ page (atlas.html?upkeep=picks|plates);
   // the row shows only while one of its views is open.
-  if (chipOn("needs") && S.who) { renderWhoView(body); return; }
 
   const grid = el("div", "ordergrid");
   ORDERS.forEach((o, i) => {
@@ -1175,8 +1221,9 @@ function renderContentsBody(body) {
     const match = sps.filter(passes).length;
     // Seen nearby / Heard / Photographed hide orders with no matching bird;
     // Needs alone still lists them with a "complete" stamp.
-    if (!match && ["nearby", "heard", "photo"].some(chipOn)) return;
-    const done = S.needs && need === 0;
+    const sp = showPerson();
+    if (!match && !(sp && sp.kind === "need")) return;
+    const done = sp && sp.kind === "need" && match === 0;
     const famN = anyFilter() ? o.fams.filter(f => f.sps.some(passes)).length : o.fams.length;
     const card = btn("ordercard", "", () => openOrder(o));
     if (done) card.appendChild(el("span", "donestamp", "complete"));
@@ -1192,7 +1239,7 @@ function renderContentsBody(body) {
     stats.appendChild(el("span", "", famN + (famN === 1 ? " family" : " families")));
     stats.appendChild(el("span", "", anyFilter() ? match + " of " + sps.length + " species" : sps.length + " species"));
     stats.appendChild(el("span", "need",
-      done ? "complete" : (S.needs ? "still needed" : (need ? need + " needed" : "complete"))));
+      done ? "complete" : (sp && sp.kind === "need" ? "still needed" : (need ? need + " needed" : "complete"))));
     cb.appendChild(stats);
     card.append(plate, cb);
     grid.appendChild(card);
@@ -1416,32 +1463,6 @@ function renderPlatesView(body, flagged) {
   body.appendChild(box);
 }
 
-// Person filter active: every species that person still needs, grouped
-// taxonomically. Orders and families with nothing needed are omitted.
-function renderWhoView(body) {
-  const box = el("div", "fadein"); box.style.padding = "8px 0 26px";
-  const person = peopleOf(CFG).find(p => p.id === S.who);
-  const mine = (s) => passes(s);
-  const total = FLAT.filter(mine).length;
-  box.appendChild(el("div", "wholine", (person ? person.label : "") + " still needs " + total + " species"));
-  for (const o of ORDERS) {
-    const fams = o.fams.map(f => ({ f, list: f.sps.filter(mine) })).filter(x => x.list.length);
-    if (!fams.length) continue;
-    const oh = el("div", "ordhead", o.name);
-    const os = el("span", "sci", o.sci); oh.appendChild(os);
-    box.appendChild(oh);
-    for (const { f, list } of fams) {
-      const head = famContainer(f, list.length + " of " + f.sps.length + " needed", "");
-      head.classList.add("whohead");
-      box.appendChild(head);
-      const grid = el("div", "spgrid");
-      sortList(list).forEach(s => grid.appendChild(speciesRow(s)));
-      box.appendChild(grid);
-    }
-  }
-  body.appendChild(box);
-}
-
 /* ============================ order page ================================ */
 // With the whole world checklist aboard, an order like the perching birds
 // holds thousands of species; its families start folded so the page stays
@@ -1467,7 +1488,6 @@ function controlRow(showCollapse, scopeFams, orderSize) {
       savePrefs(); render();
     }));
   }
-  if (canQuiz()) row.appendChild(btn("pill ghost-accent", "Quiz me", startQuiz));
   return row;
 }
 
@@ -1489,18 +1509,16 @@ function renderOrder(root) {
   mast.append(plate, mb);
   wrap.appendChild(mast);
 
-  wrap.appendChild(personPills());
-
   const shown = o.fams.filter(f => !anyFilter() || visible(f).length > 0);
   wrap.appendChild(controlRow(true, shown, sps.length));
 
   for (const f of shown) {
     const list = sortList(visible(f));
     const fneed = f.sps.filter(needsAny).length;
-    const person = S.who && peopleOf(CFG).find(p => p.id === S.who);
-    const countText = list.length + ((anyFilter() || S.who) ? " of " + f.sps.length : " species");
-    const needText = person ? person.label + " needs"
-      : (S.needs ? "still needed" : (fneed ? fneed + " needed" : "complete"));
+    const sp = showPerson();
+    const countText = list.length + (anyFilter() ? " of " + f.sps.length : " species");
+    const needText = sp ? sp.p.label + (sp.kind === "need" ? " needs" : " has seen")
+      : (fneed ? fneed + " needed" : "complete");
     const head = famContainer(f, countText, needText);
     const open = famOpen(f, sps.length);
     head.appendChild(btn("caret", open ? "⌃" : "⌄", () => {
@@ -1529,7 +1547,6 @@ function renderFamily(root) {
   left.appendChild(btn("pill" + (prefs.sort === "recent" ? " on" : ""), "Recent", () => { prefs.sort = "recent"; savePrefs(); render(); }));
   const right = el("div"); right.style.display = "flex"; right.style.gap = "6px"; right.style.alignItems = "center";
   right.appendChild(btn("pill" + (prefs.sil ? " on" : ""), "Silhouette", () => { prefs.sil = !prefs.sil; savePrefs(); render(); }));
-  if (canQuiz()) right.appendChild(btn("pill ghost-accent", "Quiz me", startQuiz));
   row.append(left, right);
   wrap.appendChild(row);
 
@@ -2281,24 +2298,71 @@ function renderWhereTab(panel, s) {
 }
 
 /* ============================== quiz ==================================== */
-// Photos only: every question shows one of the household's own photos (from
-// the photos folder), so only photographed birds are asked. Draws from the
-// scope it was started in, or from every photographed bird when the scope has
-// fewer than 4. No photographed birds, no Quiz me button.
+// Its own page (Quiz in the switcher, atlas.html?quiz=1), not tied to what
+// the Atlas was showing. Photos only: every question shows one of the
+// household's own photos, so only photographed birds are asked. You pick a
+// group (or all) and an area — World, ABA area, a state or province — kept
+// apart from the Atlas's own area.
 const photographed = (list) => list.filter(photoOf);
-const canQuiz = () => FLAT.some(photoOf);
-function quizPool() {
-  const f = curFam(), o = curOrder();
-  if (S.view === "family" && f) return { pool: f.sps, name: f.name };
-  if (S.view === "order" && o) return { pool: o.fams.flatMap(x => x.sps), name: o.name };
-  return { pool: FLAT, name: "Atlas" };
+const orderName = (sci) => (ORDER_META[sci] || [sci])[0];
+function quizPoolFor(group, area) {
+  return ROWS_ALL.filter(r => photoOf(r) && inArea(r, area) && (group === "all" || r.orderSciName === group));
 }
-function startQuiz() {
-  const { pool, name } = quizPool();
-  const mine = photographed(pool);
-  S.quizFrom = S.view;
-  if (mine.length >= 4) newQuestion(mine, name, 0, 0);
-  else if (canQuiz()) newQuestion(photographed(FLAT), "Atlas", 0, 0);
+function renderQuizHome(root) {
+  const wrap = el("div", "wrap fadein");
+  wrap.style.maxWidth = "640px";
+  const area = prefs.quizArea || "aba";
+  const inAreaRows = ROWS_ALL.filter(r => photoOf(r) && inArea(r, area));
+  const groups = new Map();
+  inAreaRows.forEach(r => {
+    const k = r.orderSciName || "";
+    const g = groups.get(k) || { sci: k, n: 0, taxon: Infinity };
+    g.n += 1; g.taxon = Math.min(g.taxon, r.taxonOrder || 0);
+    groups.set(k, g);
+  });
+  const list = [...groups.values()].sort((a, b) => a.taxon - b.taxon);
+  let group = prefs.quizGroup || "all";
+  if (group !== "all" && !groups.has(group)) group = "all";
+
+  wrap.appendChild(el("p", "blurb", "Name the bird in one of your own photos. Pick which birds to be asked about."));
+  const row = el("div", "controlrow");
+  row.style.flexWrap = "wrap"; row.style.gap = "8px";
+  row.appendChild(el("span", "sortlbl", "group"));
+  const gsel = el("select"); gsel.className = "pill on";
+  gsel.appendChild(Object.assign(document.createElement("option"), { value: "all", textContent: "All groups (" + inAreaRows.length + ")" }));
+  list.forEach(g => gsel.appendChild(Object.assign(document.createElement("option"),
+    { value: g.sci, textContent: orderName(g.sci) + " (" + g.n + ")" })));
+  gsel.value = group;
+  gsel.addEventListener("change", () => { prefs.quizGroup = gsel.value; savePrefs(); render(); });
+  row.appendChild(gsel);
+  row.appendChild(el("span", "sortlbl", "in"));
+  const asel = el("select"); asel.className = "pill";
+  fillAreaSelect(asel, area);
+  asel.addEventListener("change", async () => {
+    asel.disabled = true;
+    await loadRegion(asel.value);
+    if (/^[A-Z]{2}-/.test(asel.value) && !REGION_SETS[asel.value]) { render(); return; }
+    prefs.quizArea = asel.value; savePrefs(); render();
+  });
+  row.appendChild(asel);
+  wrap.appendChild(row);
+
+  const pool = quizPoolFor(group, area);
+  const name = group === "all" ? areaName(area) : orderName(group) + " · " + areaName(area);
+  if (pool.length >= 4) {
+    wrap.appendChild(el("p", "stats", pool.length + " birds with your photos."));
+    const go = btn("pill on", "Start the quiz →", () => {
+      S.quizFrom = "quiz";
+      newQuestion(pool, name, 0, 0);
+    });
+    go.style.marginTop = "8px";
+    wrap.appendChild(go);
+  } else {
+    wrap.appendChild(el("p", "stats", pool.length
+      ? "Only " + pool.length + " bird" + (pool.length === 1 ? "" : "s") + " with your photos here; a quiz needs at least 4. Pick a bigger group or area."
+      : "No birds with your photos here. Pick another group or area."));
+  }
+  root.appendChild(wrap);
 }
 // Wrong answers should be plausible, not random: the written confusion pair
 // first, then a same-family bird closest in size, then size-similar birds from
@@ -2309,9 +2373,9 @@ function quizOptions(ans, pool) {
   const bySize = (list) => list
     .filter(x => x.comName !== ans.comName && !seen(x.comName))
     .sort((a, b) => Math.abs(a.lengthIn - ans.lengthIn) - Math.abs(b.lengthIn - ans.lengthIn));
-  const fam = bySize(ans._fam.sps);
+  const fam = bySize(ROWS_ALL.filter(x => x.familySciName && x.familySciName === ans.familySciName && (x.inAba || !ans.inAba)));
   if (fam.length && !seen(fam[0].comName)) opts.push(fam[0].comName);
-  const near = bySize(pool.length >= 6 ? pool : FLAT);
+  const near = bySize(pool.length >= 6 ? pool : ROWS_ALL.filter(x => x.inAba));
   while (opts.length < 4 && near.length) {
     // one of the several nearest in size, so rounds don't repeat themselves
     const k = Math.floor(Math.random() * Math.min(6, near.length));
@@ -2346,8 +2410,8 @@ function newQuestion(pool, scopeName, n, right) {
 }
 function renderStudy(root) {
   const q = S.quiz;
-  if (!q) { nav({ view: "contents" }, false); return; }
-  const t = FLAT.find(x => x.comName === q.answer);
+  if (!q) { nav({ view: QUIZ_MODE ? "quiz" : "contents" }, false); return; }
+  const t = ROWS_ALL.find(x => x.comName === q.answer);
   const wrap = el("div", "quizwrap fadein");
   const top = el("div", "quiztop");
   top.append(el("span", "prog", "question " + (q.n + 1) + " of 8"),
@@ -2379,7 +2443,10 @@ function renderStudy(root) {
       if (q.n + 1 >= 8) newQuestion(q.pool, q.scopeName, 0, 0);
       else newQuestion(q.pool, q.scopeName, q.n + 1, q.right);
     }));
-    btns.appendChild(btn("pill", "Open the page", () => { if (t) openSpecies(t); }));
+    btns.appendChild(btn("pill", "Open its Atlas page", () => {
+      if (t) location.href = "atlas.html?code=" + encodeURIComponent(t.speciesCode);
+    }));
+    btns.appendChild(btn("pill", "Change birds", () => nav({ view: "quiz", quiz: null })));
     after.appendChild(btns);
     wrap.appendChild(after);
   }
@@ -2445,16 +2512,25 @@ function render() {
   else if (S.view === "family") renderFamily(root);
   else if (S.view === "species") renderSpecies(root);
   else if (S.view === "study") renderStudy(root);
+  else if (S.view === "quiz") renderQuizHome(root);
   renderPager();
 }
 
 /* ============================== wiring ================================== */
-mountViewToggle("atlas", { before: document.getElementById("scopeSel") });
+const QUIZ_MODE = new URLSearchParams(location.search).get("quiz") === "1";
+mountViewToggle(QUIZ_MODE ? "quiz" : "atlas", { mount: document.getElementById("toggleSlot") });
 document.getElementById("backBtn").addEventListener("click", upLevel);
-// Flipping scope rebuilds the notebook; step back to the contents so the
-// current order or family can't vanish from under the page.
-document.getElementById("scopeSel").addEventListener("change", (e) => {
-  prefs.scope = e.target.value; savePrefs();
+document.getElementById("showSel").addEventListener("change", (e) => nav({ show: e.target.value }, false));
+// Changing the area rebuilds the notebook (fetching a state's checklist the
+// first time); an order or family that's no longer in it goes back to the
+// contents.
+document.getElementById("scopeSel").addEventListener("change", async (e) => {
+  const v = e.target.value;
+  e.target.disabled = true;
+  await loadRegion(v);
+  e.target.disabled = false;
+  if (/^[A-Z]{2}-/.test(v) && !REGION_SETS[v]) { renderChips(); return; }
+  prefs.scope = v; savePrefs();
   buildTaxonomy();
   nav({ view: "contents", oi: null, famKey: null, spId: null, q: "" });
 });
@@ -2485,8 +2561,11 @@ Promise.all([
   getJSON("/api/config").then(c => { CFG = c; applyTheme(c.theme); }).catch(() => { CFG = { people: [] }; }),
   getJSON("/api/atlas").then(rows => { ROWS_ALL = rows; lastRowsJSON = JSON.stringify(rows); }),
   loadFilters(),
-]).then(() => {
+]).then(async () => {
+  if (!STATES.length) await loadStates(); else loadStates();
+  await Promise.all([loadRegion(prefs.scope), loadRegion(prefs.quizArea)]);
   buildTaxonomy();
+  if (QUIZ_MODE) S.view = "quiz";
   try { history.replaceState(snapshot(), ""); } catch (e) {}
   // Deep link from the collage: ?code=<speciesCode>&tab=<tab> opens that bird
   // directly (the Stats page, which only knows scientific names, sends
