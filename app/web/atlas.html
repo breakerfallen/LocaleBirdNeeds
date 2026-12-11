@@ -252,6 +252,8 @@
   .hero { width: 100%; height: 230px; display: flex; align-items: flex-end;
           justify-content: center; border: 1px solid var(--paper-edge);
           border-radius: 5px; overflow: hidden; }
+  .hero.herostamp { align-items: center; justify-content: center; }
+  .stamp .stampslot { margin: 0 auto; }
   .hero img { max-width: 100%; max-height: 100%; object-fit: contain; }
   .poserow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
   .poserow .len { flex: 1; text-align: right; font-family: var(--hand);
@@ -1500,8 +1502,19 @@ function renderSpecies(root) {
   const left = el("div", "heroCol");
   const hero = el("div", "hero");
   const shown = artOf(s, S.art);
-  const heroImg = plateImg(s, 0, S.pose, S.art);
-  hero.appendChild(heroImg);
+  // No drawing of the bird in any library: the household's photo if there is
+  // one, else the family's stamp — never the made-up typed silhouette.
+  let heroImg = null;
+  if (!s.hasArt) {
+    const url = photoOf(s);
+    if (url) {
+      heroImg = el("img"); heroImg.src = url; heroImg.alt = s.comName + " photo";
+    } else {
+      heroImg = stampOf(s, 190);
+      if (heroImg) hero.classList.add("herostamp");
+    }
+  }
+  hero.appendChild(heroImg || plateImg(s, 0, S.pose, S.art));
   left.appendChild(hero);
   const poses = el("div", "poserow");
   // One pill per library that has this bird, then the poses of the one shown.
@@ -1594,7 +1607,7 @@ function renderSpecies(root) {
     tbody.appendChild(stat);
   }
   const stamp = el("div", "stamp");
-  stamp.appendChild(plateImg(s, 0));
+  stamp.appendChild(s.hasArt ? plateImg(s, 0) : (stampOf(s, 62) || plateImg(s, 0)));
   stamp.appendChild(el("div", "no", "№ " + D2((FLAT.indexOf(s) % 99) + 1)));
   tr.append(tbody, stamp);
   right.appendChild(tr);
