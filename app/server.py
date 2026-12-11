@@ -18,6 +18,7 @@ Tailscale address, via tailscale serve; the startup text says how). Configuratio
 Stdlib only — no pip install needed.
 """
 import datetime
+import gzip
 import json
 import os
 import random
@@ -147,6 +148,29 @@ def heard_apply(st=None):
     st = st or load_settings()
     heard.apply(st["sources"]["heard"], st["stations"], st["stations_on"], st["min_confidence"],
                 st["station_names"])
+
+
+# One Atlas build looks up the same settings, art picks and image dates for
+# every one of ~11,000 birds. Inside batch(), each is read once per build;
+# outside it (every other request), _memo just calls through.
+_batch = threading.local()
+
+
+def _memo(key, fn):
+    d = getattr(_batch, "memo", None)
+    if d is None:
+        return fn()
+    if key not in d:
+        d[key] = fn()
+    return d[key]
+
+
+class batch:
+    def __enter__(self):
+        _batch.memo = {}
+
+    def __exit__(self, *exc):
+        _batch.memo = None
 
 
 def read_json(path, default):
@@ -290,7 +314,7 @@ ART_PICKS_PATH = os.path.join(DATA_DIR, "art_picks.json")
 def art_picks():
     """{slug: library} (a whole-bird pick from the bird's page) or
     {slug: {"perched": library, "flight": library}} (from Pick woodblocks)."""
-    picks = read_json(ART_PICKS_PATH, {})
+    picks = _memo("art_picks", lambda: read_json(ART_PICKS_PATH, {}))
     return picks if isinstance(picks, dict) else {}
 
 
@@ -442,6 +466,10 @@ def cur_place(st=None):
 
 
 def load_settings():
+    return _memo("settings", _load_settings)
+
+
+def _load_settings():
     s = read_json(SETTINGS_PATH, {})
     default_mi = int(round(CONFIG.get("dist_km", 48) * MI_PER_KM))
     try:
@@ -872,11 +900,21 @@ _img_index = {}  # lib -> {"mtime", "names"}
 _IMG_EXT_PRIORITY = {"png": 0, "jpg": 1, "jpeg": 2, "webp": 3}
 
 
-def _images_index(lib):
-    folder = os.path.join(IMAGES_DIR, lib)
+def _mtime(path):
     try:
-        mt = os.path.getmtime(folder)
+        return os.path.getmtime(path)
     except OSError:
+        return None
+
+
+def _images_index(lib):
+    return _memo(("idx", lib), lambda: _images_index_now(lib))
+
+
+def _images_index_now(lib):
+    folder = os.path.join(IMAGES_DIR, lib)
+    mt = _mtime(folder)
+    if mt is None:
         return {}
     idx = _img_index.setdefault(lib, {"mtime": None, "names": {}})
     if idx["mtime"] != mt:
@@ -912,11 +950,10 @@ def _find_image(lib, base, suffix=""):
     name = _images_index(lib).get(base + suffix)
     if not name:
         return None
-    try:
-        mt = int(os.path.getmtime(os.path.join(IMAGES_DIR, lib, name)))
-    except OSError:
+    mt = _memo(("img", lib, name), lambda: _mtime(os.path.join(IMAGES_DIR, lib, name)))
+    if mt is None:
         return None
-    return "/images/%s/%s?m=%d" % (lib, name, mt)
+    return "/images/%s/%s?m=%d" % (lib, name, int(mt))
 
 
 # ABA rarity codes (data/aba_codes.json, built by build_aba_codes.py from the
@@ -1787,6 +1824,67 @@ def plate_flags():
             for c, v in flags.items() if v}
 
 
+def atlas_rows():
+    """Every Atlas bird, one row each, as /api/atlas sends them."""
+    with batch():
+        return _atlas_rows()
+
+
+def _atlas_rows():
+    life = seeded_atlas_entries()      # from the personal exports
+    local = read_json(ATLAS_PATH, {})  # recorded near home by polling
+    base = regional_atlas_entries()    # the master checklist
+    atlas = dict(base)
+    # A recorded bird keeps the checklist's extra fields (aviName,
+    # extinct) under its own dated record.
+    for src in (life, local):
+        for code, e in src.items():
+            atlas[code] = dict(base.get(code) or {}, **e)
+            atlas[code].pop("regional", None)
+    life_sets = load_life_sets()
+    active = {p: s for p, s in life_sets.items() if s}
+    table = load_species_table()
+    region, aba = atlas_scopes()
+    where, _ = seen_where()
+    out = []
+    flags = plate_flags()
+    for code, e in atlas.items():
+        row = dict(e)
+        # Two distinct records: seen HERE (the polling registry)
+        # vs seen ANYWHERE (the life-list exports).
+        lo, li = local.get(code), life.get(code)
+        if lo:
+            row["local"] = {"first": lo.get("firstSeen") or "",
+                            "last": lo.get("lastSeen") or "",
+                            "loc": lo.get("lastLoc") or ""}
+        if li and li.get("lastSeen"):
+            row["life"] = {"first": li.get("firstSeen") or "",
+                           "last": li.get("lastSeen") or "",
+                           "loc": li.get("lastLoc") or "",
+                           "by": li.get("by") or {}}
+        # Recorded by somebody (here or on a life list), as opposed
+        # to a blank page from the regional checklist.
+        row["recorded"] = bool(lo or li)
+        # Membership in each roll-up scope, strictly: a bird on a
+        # life list but off the ABA Checklist is not an ABA bird.
+        row["inRegion"] = code in region if region is not None else None
+        row["inAba"] = code in aba if aba is not None else None
+        row["needs"] = need_status(e.get("sciName"), active)
+        # Where each person with a located export saw it, so
+        # "has seen" / "still needs" can follow the Area menu.
+        row["seenIn"] = {p: sorted(m.get(code, ())) for p, m in where.items()}
+        row.update(enrich(e, table))
+        row.update(taxonomy_fields(e.get("speciesCode")))
+        row.update(description_fields(e.get("sciName")))
+        row["plateFlags"] = sorted(flags.get(e.get("speciesCode"), {}))
+        row["plateNotes"] = {k: v for k, v in flags.get(e.get("speciesCode"), {}).items()
+                             if isinstance(v, str)}
+        row["plateFlag"] = bool(row["plateFlags"])
+        out.append(row)
+    out.sort(key=lambda x: x.get("lastSeen") or "", reverse=True)
+    return out
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "NeedsNearby/1.0"
 
@@ -1796,9 +1894,17 @@ class Handler(BaseHTTPRequestHandler):
     # -- helpers --
     def send_json(self, obj, status=200):
         body = json.dumps(obj).encode("utf-8")
+        # Big replies (the Atlas's ~16 MB bird list) go compressed when the
+        # browser takes it: about a tenth the size over Wi-Fi.
+        zipped = len(body) > 65536 and "gzip" in (self.headers.get("Accept-Encoding") or "")
+        if zipped:
+            body = gzip.compress(body, 5)
         try:
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
+            if zipped:
+                self.send_header("Content-Encoding", "gzip")
+                self.send_header("Vary", "Accept-Encoding")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
@@ -2081,58 +2187,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"obs": out, "fetched_at": fetched_at})
 
             if path == "/api/atlas":
-                life = seeded_atlas_entries()      # from the personal exports
-                local = read_json(ATLAS_PATH, {})  # recorded near home by polling
-                base = regional_atlas_entries()    # the master checklist
-                atlas = dict(base)
-                # A recorded bird keeps the checklist's extra fields (aviName,
-                # extinct) under its own dated record.
-                for src in (life, local):
-                    for code, e in src.items():
-                        atlas[code] = dict(base.get(code) or {}, **e)
-                        atlas[code].pop("regional", None)
-                life_sets = load_life_sets()
-                active = {p: s for p, s in life_sets.items() if s}
-                table = load_species_table()
-                region, aba = atlas_scopes()
-                where, _ = seen_where()
-                out = []
-                flags = plate_flags()
-                for code, e in atlas.items():
-                    row = dict(e)
-                    # Two distinct records: seen HERE (the polling registry)
-                    # vs seen ANYWHERE (the life-list exports).
-                    lo, li = local.get(code), life.get(code)
-                    if lo:
-                        row["local"] = {"first": lo.get("firstSeen") or "",
-                                        "last": lo.get("lastSeen") or "",
-                                        "loc": lo.get("lastLoc") or ""}
-                    if li and li.get("lastSeen"):
-                        row["life"] = {"first": li.get("firstSeen") or "",
-                                       "last": li.get("lastSeen") or "",
-                                       "loc": li.get("lastLoc") or "",
-                                       "by": li.get("by") or {}}
-                    # Recorded by somebody (here or on a life list), as opposed
-                    # to a blank page from the regional checklist.
-                    row["recorded"] = bool(lo or li)
-                    # Membership in each roll-up scope, strictly: a bird on a
-                    # life list but off the ABA Checklist is not an ABA bird.
-                    row["inRegion"] = code in region if region is not None else None
-                    row["inAba"] = code in aba if aba is not None else None
-                    row["needs"] = need_status(e.get("sciName"), active)
-                    # Where each person with a located export saw it, so
-                    # "has seen" / "still needs" can follow the Area menu.
-                    row["seenIn"] = {p: sorted(m.get(code, ())) for p, m in where.items()}
-                    row.update(enrich(e, table))
-                    row.update(taxonomy_fields(e.get("speciesCode")))
-                    row.update(description_fields(e.get("sciName")))
-                    row["plateFlags"] = sorted(flags.get(e.get("speciesCode"), {}))
-                    row["plateNotes"] = {k: v for k, v in flags.get(e.get("speciesCode"), {}).items()
-                                         if isinstance(v, str)}
-                    row["plateFlag"] = bool(row["plateFlags"])
-                    out.append(row)
-                out.sort(key=lambda x: x.get("lastSeen") or "", reverse=True)
-                return self.send_json(out)
+                return self.send_json(atlas_rows())
 
             if path == "/api/species":
                 code = qs.get("code", [""])[0]

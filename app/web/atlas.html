@@ -525,13 +525,17 @@
            border-top: 1px solid var(--paper-edge); font-size: 10.5px; line-height: 1.65;
            color: var(--ink-soft); text-wrap: pretty; }
   footer a { color: var(--ink-soft); text-decoration: underline; }
+  /* Until the bird list arrives (a second or two after a refresh). */
+  .pageload { padding: 48px 0; text-align: center; font-style: italic; color: var(--ink-soft);
+              animation: pageload 1.4s ease-in-out infinite alternate; }
+  @keyframes pageload { from { opacity: .45; } to { opacity: 1; } }
   #error { color: var(--seal); font-size: 13px; white-space: pre-wrap; padding: 14px; }
 </style>
 </head>
 <body>
 <header>
   <div class="inner">
-    <button id="backBtn" class="iconbtn" aria-label="Back">&larr;</button>
+    <button id="backBtn" class="iconbtn" aria-label="Back" style="display:none;">&larr;</button>
     <div class="crumb">
       <div class="path" id="crumbPath"></div>
       <div class="t" id="crumbTitle">Atlas</div>
@@ -545,7 +549,7 @@
       </svg>
     </a>
   </div>
-  <div class="inner filterbar" id="filterBar">
+  <div class="inner filterbar" id="filterBar" style="display:none;">
     <span class="filterlbl">Show</span>
     <select id="showSel" class="pill on" aria-label="Show"></select>
     <span class="filterlbl">in</span>
@@ -555,7 +559,7 @@
   </div>
 </header>
 <div id="error" style="display:none;"></div>
-<main id="view"></main>
+<main id="view"><div class="pageload" role="status">Loading the birds…</div></main>
 <!-- Illustration attribution lives on the settings page, under Illustrations. -->
 <div id="pager"><div class="inner" id="pagerInner"></div></div>
 
@@ -2640,6 +2644,7 @@ Promise.all([
   const err = document.getElementById("error");
   err.style.display = "block";
   err.textContent = "Couldn't load the atlas:\n" + e.message;
+  document.getElementById("view").textContent = "";
 });
 </script>
 </body>
