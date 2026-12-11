@@ -965,9 +965,13 @@ window.addEventListener("popstate", (e) => {
   if (e.state) { Object.assign(S, e.state, { q: "", quiz: null }); render(); }
 });
 
+let UPKEEP_FROM_SETTINGS = false;
 // Back steps up exactly one level; never jumps to the root.
 function upLevel() {
-  if (S.view === "contents" && (S.plates || S.picks)) { nav({ plates: false, picks: false }); return; }
+  if (S.view === "contents" && (S.plates || S.picks)) {
+    if (UPKEEP_FROM_SETTINGS) { window.location.href = "settings.html#artUpkeep"; return; }
+    nav({ plates: false, picks: false }); return;
+  }
   if (S.view === "contents") { window.location.href = "index.html"; return; }
   if (S.view === "species") { const f = curFam(); nav({ view: "family", famKey: f ? f.key : S.famKey }); }
   else if (S.view === "family") { const f = curFam(); nav({ view: "order", oi: f ? f.order.oi : 0 }); }
@@ -1150,7 +1154,6 @@ function renderContentsBody(body) {
     }
     pills.appendChild(b);
   }
-  const hasTools = pills.children.length > 1;
 
   if (S.picks || S.plates) {
     pills.classList.add("top");
@@ -1158,7 +1161,9 @@ function renderContentsBody(body) {
     if (S.picks) renderPicksView(body, choosing); else renderPlatesView(body, flagged);
     return;
   }
-  if (chipOn("needs") && S.who) { renderWhoView(body); if (hasTools) body.appendChild(pills); return; }
+  // Art upkeep is opened from the ⚙ page (atlas.html?upkeep=picks|plates);
+  // the row shows only while one of its views is open.
+  if (chipOn("needs") && S.who) { renderWhoView(body); return; }
 
   const grid = el("div", "ordergrid");
   ORDERS.forEach((o, i) => {
@@ -1190,7 +1195,7 @@ function renderContentsBody(body) {
     grid.appendChild(card);
   });
   body.appendChild(grid);
-  if (hasTools) body.appendChild(pills);
+
 }
 
 // Plates flagged for re-render: the artist's working list, in taxonomic order.
@@ -2474,6 +2479,12 @@ Promise.all([
   // ?sci=<name> instead). The contents state stays underneath it, so back
   // still steps up through the notebook rather than dumping straight out.
   const qp = new URLSearchParams(location.search);
+  // Art upkeep, from the ⚙ page: Back returns there.
+  if (["picks", "plates"].includes(qp.get("upkeep"))) {
+    UPKEEP_FROM_SETTINGS = true;
+    S[qp.get("upkeep")] = true;
+    try { history.replaceState(snapshot(), "", "atlas.html"); } catch (e) {}
+  }
   const target = (qp.get("code") && FLAT.find(s => s.speciesCode === qp.get("code")))
     || (qp.get("sci") && FLAT.find(s => s.sciName === qp.get("sci")));
   if (target) {

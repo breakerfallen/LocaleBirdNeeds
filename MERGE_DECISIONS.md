@@ -195,5 +195,10 @@ Asked for by the household: compare a bird's woodblock pictures, keep one perche
 - Picks from this page replace the single "Use this woodblock picture" pick for that bird.
 - Tested: comparing and selecting in a browser; keep-and-trash on copies of the Iceland Gull files (the real files weren't touched); notes on the test server.
 
+### Atlas header tidy-up
+- Top row: back, title, the Heard / eBird / Stats / Atlas switcher, scope, and the ⚙ cog (to the settings page). The ☾/☀ button is gone; Theme is set on the ⚙ page.
+- A second row, **Show only**, holds the filters: Needs · Seen nearby · Heard · Photographed. While Needs is on, each person sits beside it to narrow it to that person's needs; the separate "Kathryn needs" / "Melissa needs" pills are gone. The row is hidden on a bird's page and the quiz.
+- "plates to redo" and "Pick woodblocks" are not filters, and not on the Atlas contents: they're an **Art upkeep** row on the ⚙ page (after Attribution), whose buttons open them in the Atlas (`atlas.html?upkeep=picks|plates`). While one is open, the Atlas shows a row switching between the two; Back returns to the ⚙ page.
+
 ### After the merge
 - Simple mode (what it hides), then hosting.

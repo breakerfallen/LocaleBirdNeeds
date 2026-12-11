@@ -228,6 +228,13 @@
   <div class="setrow">
     <div class="lab">Attribution<div class="sub" id="libCredits">Who made each library's illustrations, and under what terms.</div></div>
   </div>
+  <div class="setrow" id="artUpkeep">
+    <div class="lab">Art upkeep<div class="sub"><b>Pick woodblocks</b>: compare a bird's woodblock pictures, keep one perched and one in flight, and move the rest to the Trash. <b>Plates to redo</b>: pictures marked as needing work, with the reasons. Both open in the Atlas.</div></div>
+    <div class="pills wrap">
+      <button type="button" onclick="location.href='atlas.html?upkeep=picks'">▦ Pick woodblocks</button>
+      <button type="button" id="platesLink" onclick="location.href='atlas.html?upkeep=plates'">✍ Plates to redo</button>
+    </div>
+  </div>
 </div>
 
 <div class="card">
@@ -1027,6 +1034,11 @@ async function loadGaps() {
   loadLists().catch((e) => toast(e.message));
   loadGaps().catch((e) => toast(e.message));
 })();
+// Art upkeep: how many plates are marked to redo.
+fetch("/api/plate-flags").then(r => r.json()).then(f => {
+  const n = Object.values(f || {}).reduce((t, v) => t + Object.keys(v || {}).length, 0);
+  document.getElementById("platesLink").textContent = "✍ " + n + " plate" + (n === 1 ? "" : "s") + " to redo";
+}).catch(() => {});
 </script>
 </body>
 </html>
