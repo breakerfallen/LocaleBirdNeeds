@@ -8,9 +8,9 @@ library.json, so it can be picked under ⚙ → Illustrations like any other.
     python3 install_bundles.py --list     # show the bundles and what's here, fetch nothing
     python3 install_bundles.py england    # only bundles whose id or name contains "england"
 
-Which bundles: the official Evolutionary Impressionist pack and every community
-pack in the live catalog, except the Holiday overprints (seasonal variants of
-the same birds). The official Japanese Woodblock pack is already the woodblock
+Which bundles: every community pack in the live catalog, except the Holiday
+overprints (seasonal variants of the same birds). The official Evolutionary
+Impressionist pack is left out: the household doesn't want its art. The official Japanese Woodblock pack is already the woodblock
 library; the official Birds of America pack fills in images/birds-of-america/
 through fetch_boa_art.py --all, which keeps the hand-picked plates there (run
 at the end; it needs Pillow to judge plates, so use a Python that has it).
@@ -47,24 +47,10 @@ UA = "LocaleBirdNeeds/1.0 install_bundles.py (github.com/breakerfallen/LocaleBir
 WORKERS = 6
 
 # The official packs live in the AvianVisitors repository's bundled catalog
-# (avian/bundles/catalog-v1.json), not in the live feed. Only the one this
-# installs is copied here.
-OFFICIAL = [{
-    "id": "official-western-us-impressionist",
-    "name": "Evolutionary Impressionist",
-    "creator": "Avian Visitors",
-    "license": "CC-BY-NC-SA-4.0",
-    "version": "1.0.0",
-    "description": "333 birds of western North America in an energetic impressionist style.",
-    "coverage": {"label": "Western North America"},
-    "repository_url": "https://github.com/Twarner491/AvianVisitors",
-    "manifest": {
-        "bytes": 131310,
-        "sha256": "e069f2ee62cef44d923e136d8eb2011b36ef45d1da46a4cc441ef1916fc3a402",
-        "url": "https://avianvisitors.com/api/bundles/manifests/"
-               "e069f2ee62cef44d923e136d8eb2011b36ef45d1da46a4cc441ef1916fc3a402.json",
-    },
-}]
+# (avian/bundles/catalog-v1.json), not in the live feed. None is installed:
+# the Evolutionary Impressionist pack was removed because the household
+# doesn't want its art.
+OFFICIAL = []
 
 LICENSES = {
     "CC-BY-NC-SA-4.0": ("CC BY-NC-SA 4.0", "https://creativecommons.org/licenses/by-nc-sa/4.0/"),
