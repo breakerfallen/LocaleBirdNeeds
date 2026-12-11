@@ -1291,6 +1291,9 @@ def seeded_atlas_entries():
                 continue
             newest, oldest = dated[0], dated[-1]  # rows are newest-first
             loc, lat, lng = _qualified_loc(newest)
+            # Each person's own dates too, so a page can say whose sighting
+            # a date is.
+            mine = {"first": oldest["date"], "last": newest["date"], "loc": loc}
             cur = out.get(code)
             if cur is None:
                 out[code] = {
@@ -1300,8 +1303,19 @@ def seeded_atlas_entries():
                     "firstSeen": oldest["date"], "lastSeen": newest["date"],
                     "lastLoc": loc, "lastLat": lat, "lastLng": lng,
                     "firstFetchedAt": 0, "seeded": True,
+                    "by": {p: mine},
                 }
             else:
+                # One species can come in under several names (a subspecies,
+                # a domestic form): widen this person's dates, don't replace.
+                had = cur.setdefault("by", {}).get(p)
+                if had:
+                    if mine["first"] < had["first"]:
+                        had["first"] = mine["first"]
+                    if mine["last"] > had["last"]:
+                        had["last"], had["loc"] = mine["last"], mine["loc"]
+                else:
+                    cur["by"][p] = mine
                 if not cur["firstSeen"] or oldest["date"] < cur["firstSeen"]:
                     cur["firstSeen"] = oldest["date"]
                 if newest["date"] > (cur["lastSeen"] or ""):
@@ -1963,7 +1977,8 @@ class Handler(BaseHTTPRequestHandler):
                     if li and li.get("lastSeen"):
                         row["life"] = {"first": li.get("firstSeen") or "",
                                        "last": li.get("lastSeen") or "",
-                                       "loc": li.get("lastLoc") or ""}
+                                       "loc": li.get("lastLoc") or "",
+                                       "by": li.get("by") or {}}
                     # Recorded by somebody (here or on a life list), as opposed
                     # to a blank page from the regional checklist.
                     row["recorded"] = bool(lo or li)

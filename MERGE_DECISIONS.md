@@ -217,5 +217,9 @@ Asked for by the household: compare a bird's woodblock pictures, keep one perche
 - On the ⚙ page only, **Whose needs** is a row of tick buttons, one per person, plus **No filter**. The eBird collage shows birds that any ticked person still needs; one, several or all can be ticked. **No filter** (nobody ticked) shows every bird seen near the place, and the caption reads "227 species seen". The old Both/Everyone choice is gone; a saved "both" means everyone ticked.
 - The "life list not uploaded" warning on the collage names only ticked people.
 
+### Whose sighting a date is (Atlas bird page)
+- The bird page no longer shows one combined "life list" date line. It shows a line per person who has seen the bird, with that person's own dates from their sightings export ("Kathryn 170d since last seen · Jun 23, 2026 first seen"). Someone with the bird on their life list but no sightings export reads "on the life list, no dated sighting". People who still need it get no line.
+- The facts row reads **seen by** (names) beside **still needed by**, in place of "life list first / last".
+
 ### After the merge
 - Simple mode (what it hides), then hosting.

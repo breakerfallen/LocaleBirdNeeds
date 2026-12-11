@@ -733,6 +733,7 @@ function abaBadge(r) {
   b.title = ["", "regular, common", "regular, less common", "annual in low numbers", "casual", "accidental", "extinct or extirpated"][r.abaCode] || "";
   return b;
 }
+const andList = (xs) => xs.length > 2 ? xs.slice(0, -1).join(", ") + " and " + xs[xs.length - 1] : xs.join(" and ");
 const needers = (r) => peopleOf(CFG).map((p, i) => ({ p, i })).filter(x => needsFor(r, x.p.id));
 const daysAgo = (iso) => { const d = parseISO(iso); return d ? Math.max(0, Math.round((Date.now() - d) / 864e5)) : null; };
 
@@ -1666,7 +1667,21 @@ function renderSpecies(root) {
     return line;
   };
   if (s.local) tbody.appendChild(statLine("here", s.local));
-  if (s.life) tbody.appendChild(statLine("life list", s.life));
+  // The life-list dates, one line per person who has seen it, so a date is
+  // never read as belonging to someone who still needs the bird.
+  const seenBy = peopleOf(CFG).filter(p => s.needs && s.needs[p.id] === false);
+  if (s.life && seenBy.length) {
+    seenBy.forEach(p => {
+      const mine = (s.life.by || {})[p.id];
+      if (mine) tbody.appendChild(statLine(p.label, mine));
+      else {
+        const line = el("div", "statrow");
+        const s0 = el("span"); s0.append(el("b", "", p.label));
+        line.append(s0, el("span", "", "on the life list, no dated sighting"));
+        tbody.appendChild(line);
+      }
+    });
+  } else if (s.life) tbody.appendChild(statLine("life list", s.life));
   if (!s.local && !s.life) {
     const stat = el("div", "statrow");
     stat.appendChild(el("span", "", s.recorded ? "on the life list — no dated record" : "not yet seen by anyone in the household"));
@@ -1741,12 +1756,12 @@ function renderAbout(panel, s) {
   const people = peopleOf(CFG);
   const needBy = ns.length === 0
     ? (people.length === 2 ? "nobody — both have it" : "nobody")
-    : ns.map(x => x.p.label).join(" and ");
+    : andList(ns.map(x => x.p.label));
   const cells = [];
   if (s.local) cells.push(["first here", fmtD(s.local.first, true) || "—"],
                           ["last here", fmtD(s.local.last, true) || "—"]);
-  if (s.life) cells.push(["life list first", fmtD(s.life.first, true) || "—"],
-                         ["life list last", fmtD(s.life.last, true) || "—"]);
+  const seenByNames = peopleOf(CFG).filter(p => s.needs && s.needs[p.id] === false).map(p => p.label);
+  if (seenByNames.length) cells.push(["seen by", andList(seenByNames)]);
   cells.push(["last hotspot", (s.local ? s.local.loc : s.life && s.life.loc) || s.lastLoc || "—"],
              ["still needed by", needBy]);
   cells.forEach(([k, v]) => {
