@@ -188,7 +188,7 @@ The ⚙ Illustrations row had more choices than styles: the main Japanese Woodbl
 
 ### Pick woodblocks (Atlas)
 Asked for by the household: compare a bird's woodblock pictures, keep one perched and one in flight, and get rid of the rest to save disk space.
-- A **"▦ Pick woodblocks · N"** pill on the Atlas contents (beside "plates to redo") lists every bird in the current scope with more than one woodblock picture in a pose. Birds seen nearby, heard or photographed come first; 12 at a time.
+- A **"▦ Pick woodblocks · N"** pill on the Atlas contents (beside "plates to redo") lists every bird in the current scope with more than one woodblock picture in a pose. Birds with the most pictures to choose from come first (ties in taxonomic order); 12 at a time.
 - Each bird shows the household's own photos (from the photos folder) above its woodblock pictures, perched and in flight, on hot pink (so see-through holes in a cut-out show), each labeled with its pack. Tap one of each, then **Keep these · move the other N to the Trash** (asks first).
 - Rejected pictures go to the **Trash** (recoverable until it's emptied), are listed in that pack's `images/<pack>/_rejected.json`, and `install_bundles.py` / `fetch_bundled_art.py` skip them so they don't come back. Perched and in-flight may come from different packs; the collage uses both.
 - **Needs work:** under each row, the selected picture (before keeping) or the kept one (after) has a "Needs work? Say why…" box; a flag on a picture that's then sent to the Trash is dropped with it; it flags the picture for re-render with the note. The bird page's "✍ flag plate" now asks for the reason too. Notes show under "plates to redo" (`data/plate_flags.json`).

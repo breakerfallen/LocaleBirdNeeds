@@ -1209,10 +1209,10 @@ function woodChoices(s) {
 }
 function renderPicksView(body, list) {
   const box = el("div", "fadein"); box.style.padding = "8px 0 26px";
-  // Birds you know first: seen nearby or heard, then the rest in taxonomic order.
-  const known = (s) => (s.local || NEARBY.has(s.speciesCode) || HEARD_CODES.has(s.speciesCode) ||
-                        HEARD_SCI.has(s.sciName) || FILT.photographed[s.sciName]) ? 0 : 1;
-  const sorted = list.slice().sort((a, b) => known(a) - known(b));
+  // Most woodblock pictures to choose from first (perched + in flight); ties
+  // stay in taxonomic order.
+  const count = (s) => { const w = woodOf(s); return w.perched.length + w.flight.length; };
+  const sorted = list.slice().sort((a, b) => count(b) - count(a));
   box.appendChild(el("div", "wholine", sorted.length + " bird" + (sorted.length === 1 ? "" : "s") +
     " with more than one woodblock picture. Pick one perched and one in flight; the rest go to the Trash."));
   sorted.slice(0, picksShown).forEach(s => box.appendChild(pickCard(s)));
