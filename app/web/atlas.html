@@ -79,7 +79,10 @@
   select.pill { -webkit-appearance: none; appearance: none; font: inherit; cursor: pointer;
     padding-right: 28px; background-repeat: no-repeat; background-position: right 10px center;
     background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%23888'/></svg>"); }
-  select.pill.on { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='white'/></svg>"); }
+  /* .pill.on's background shorthand resets repeat/position, which tiled the
+     arrow across the whole pill: set them again. */
+  select.pill.on { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='white'/></svg>");
+    background-repeat: no-repeat; background-position: right 10px center; }
   .chips { display: flex; gap: 5px; flex: none; }
   .chips .pill { min-height: 32px; padding: 0 11px; font-size: 12.5px; }
   .polaroid { flex: none; box-sizing: border-box; background: #f4f1ea; border: 1px solid #d8d2c4;
