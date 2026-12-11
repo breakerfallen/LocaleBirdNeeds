@@ -4390,8 +4390,6 @@
 "antigone canadensis": {
 "common": "Sandhill Crane",
 "lengthIn": 46,
-"maxIn": 6.3,
-"minIn": 2.7,
 "shape": "wader"
 },
 "antigone rubicunda": {
@@ -5758,8 +5756,6 @@
 "ardea herodias": {
 "common": "Great Blue Heron",
 "lengthIn": 46,
-"maxIn": 6.0,
-"minIn": 4.8,
 "shape": "wader"
 },
 "ardea humbloti": {
@@ -6979,8 +6975,6 @@
 "athene cunicularia": {
 "common": "Burrowing Owl",
 "lengthIn": 9.5,
-"maxIn": 24.0,
-"minIn": 20.0,
 "shape": "owl"
 },
 "athene granti": {
@@ -11923,8 +11917,6 @@
 "cathartes aura": {
 "common": "Turkey Vulture",
 "lengthIn": 27,
-"maxIn": 5.5,
-"minIn": 3.7,
 "shape": "raptor"
 },
 "cathartes burrovianus": {
@@ -18564,7 +18556,7 @@
 },
 "corvus celebensis": {
 "common": "Sulawesi Crow",
-"lengthIn": 17.7,
+"lengthIn": 17.5,
 "shape": "corvid",
 "src": "estimate-genus"
 },
@@ -18617,19 +18609,19 @@
 },
 "corvus enca": {
 "common": "Sunda Crow",
-"lengthIn": 17.7,
+"lengthIn": 17.5,
 "shape": "corvid",
 "src": "estimate-genus"
 },
 "corvus florensis": {
 "common": "Flores Crow",
-"lengthIn": 17.7,
+"lengthIn": 17.5,
 "shape": "corvid",
 "src": "estimate-genus"
 },
 "corvus frugilegus": {
 "common": "Rook",
-"lengthIn": 17.7,
+"lengthIn": 17.5,
 "shape": "corvid",
 "src": "estimate-genus"
 },
@@ -18659,7 +18651,7 @@
 },
 "corvus insularis": {
 "common": "Bismarck Crow",
-"lengthIn": 17.7,
+"lengthIn": 17.5,
 "shape": "corvid",
 "src": "estimate-genus"
 },
@@ -18745,11 +18737,8 @@
 },
 "corvus ossifragus": {
 "common": "Fish Crow",
-"lengthIn": 36.0,
-"maxIn": 36.0,
-"minIn": 36.0,
-"shape": "corvid",
-"src": "wikipedia"
+"lengthIn": 15,
+"shape": "corvid"
 },
 "corvus palmarum": {
 "common": "Hispaniolan Palm Crow",
@@ -18761,13 +18750,13 @@
 },
 "corvus philippinus": {
 "common": "Philippine Jungle Crow",
-"lengthIn": 17.7,
+"lengthIn": 17.5,
 "shape": "corvid",
 "src": "estimate-genus"
 },
 "corvus pusillus": {
 "common": "Palawan Crow",
-"lengthIn": 17.7,
+"lengthIn": 17.5,
 "shape": "corvid",
 "src": "estimate-genus"
 },
@@ -18789,13 +18778,13 @@
 },
 "corvus samarensis": {
 "common": "Samar Crow",
-"lengthIn": 17.7,
+"lengthIn": 17.5,
 "shape": "corvid",
 "src": "estimate-genus"
 },
 "corvus sierramadrensis": {
 "common": "Sierra Madre Crow",
-"lengthIn": 17.7,
+"lengthIn": 17.5,
 "shape": "corvid",
 "src": "estimate-genus"
 },
@@ -18841,7 +18830,7 @@
 },
 "corvus typicus": {
 "common": "Piping Crow",
-"lengthIn": 17.7,
+"lengthIn": 17.5,
 "shape": "corvid",
 "src": "estimate-genus"
 },
@@ -18855,13 +18844,13 @@
 },
 "corvus validus": {
 "common": "Long-billed Crow",
-"lengthIn": 17.7,
+"lengthIn": 17.5,
 "shape": "corvid",
 "src": "estimate-genus"
 },
 "corvus violaceus": {
 "common": "Violet Crow",
-"lengthIn": 17.7,
+"lengthIn": 17.5,
 "shape": "corvid",
 "src": "estimate-genus"
 },
@@ -24282,8 +24271,6 @@
 "egretta caerulea": {
 "common": "Little Blue Heron",
 "lengthIn": 24,
-"maxIn": 11.8,
-"minIn": 7.9,
 "shape": "wader"
 },
 "egretta eulophotes": {
@@ -36424,8 +36411,6 @@
 "lanius ludovicianus": {
 "common": "Loggerhead Shrike",
 "lengthIn": 9,
-"maxIn": 3.9,
-"minIn": 3.9,
 "shape": "songbird"
 },
 "lanius mackinnoni": {
@@ -36604,8 +36589,6 @@
 "larus delawarensis": {
 "common": "Ring-billed Gull",
 "lengthIn": 18,
-"maxIn": 46.1,
-"minIn": 41.3,
 "shape": "gull"
 },
 "larus dominicanus": {
@@ -36954,8 +36937,6 @@
 "leiothlypis virginiae": {
 "common": "Virginia's Warbler",
 "lengthIn": 4.75,
-"maxIn": 2.0,
-"minIn": 2.0,
 "shape": "songbird"
 },
 "leiothrix argentauris": {
@@ -37917,8 +37898,6 @@
 "limnodromus scolopaceus": {
 "common": "Long-billed Dowitcher",
 "lengthIn": 11.5,
-"maxIn": 2.4,
-"minIn": 2.4,
 "shape": "shorebird"
 },
 "limnodromus semipalmatus": {
@@ -40374,7 +40353,7 @@
 "megaceryle lugubris": {
 "common": "Crested Kingfisher",
 "lengthIn": 15.2,
-"shape": "songbird",
+"shape": "woodpecker",
 "src": "estimate-genus"
 },
 "megaceryle maxima": {
@@ -40388,7 +40367,7 @@
 "megaceryle torquata": {
 "common": "Ringed Kingfisher",
 "lengthIn": 15.2,
-"shape": "songbird",
+"shape": "woodpecker",
 "src": "estimate-genus"
 },
 "megacrex inepta": {
@@ -41357,8 +41336,6 @@
 "meleagris gallopavo": {
 "common": "Wild Turkey",
 "lengthIn": 46,
-"maxIn": 7.5,
-"minIn": 3.8,
 "shape": "gamebird"
 },
 "meleagris ocellata": {

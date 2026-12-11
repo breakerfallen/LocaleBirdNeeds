@@ -216,9 +216,39 @@ def list_libraries():
     return _lib_cache["libs"]
 
 
+CENTRE_LIBRARY = "birds-of-america"   # the centrepiece's plate
+CENTRE_AROUND = "woodblock"           # the birds around it
+
+
+def mark_centrepiece(birds):
+    """With the Centrepiece choice on, give every bird that has a Birds of
+    America plate a "plate" URL. The collage picks the day's centre bird
+    from the birds it actually draws (after its needs filter), so the pick
+    happens there (index.html, pickCentre)."""
+    if not load_settings()["centrepiece"]:
+        return
+    for o in birds:
+        plate = next((a for a in o.get("art") or [] if a["library"] == CENTRE_LIBRARY), None)
+        if plate:
+            o["plate"] = plate["img"]
+
+
+def woodblock_packs():
+    """The community Japanese Woodblock packs (same style as the woodblock
+    set), the biggest first: Centrepiece fills woodblock's gaps from them."""
+    libs = list_libraries()
+    counts = library_counts()
+    packs = [l for l, m in libs.items() if l != CENTRE_AROUND and "woodblock" in m["name"].lower()]
+    return sorted(packs, key=lambda l: (-counts.get(l, 0), l))
+
+
 def library_order():
-    """Libraries to try for a bird's art, most preferred first."""
+    """Libraries to try for a bird's art, most preferred first. Centrepiece:
+    woodblock, then the other woodblock packs; never a plate (the day's
+    centre bird gets its plate separately, in mark_centrepiece)."""
     st = load_settings()
+    if st["centrepiece"]:
+        return [CENTRE_AROUND] + woodblock_packs()
     order = [st["library"]] if st["library"] else []
     if st["fallback_library"] and st["fallback_library"] not in order:
         order.append(st["fallback_library"])
@@ -284,6 +314,11 @@ def load_settings():
     fallback = s.get("fallback_library", "birds-of-america")
     if fallback not in libs or fallback == library:
         fallback = ""
+    # Centrepiece: an Illustrations choice of its own. Woodblock draws the
+    # birds, and one bird a day is drawn as its full Birds of America plate
+    # in the middle of the collage (MERGE_DECISIONS, "Centrepiece").
+    centrepiece = (bool(s.get("centrepiece")) and library == CENTRE_AROUND
+                   and CENTRE_LIBRARY in libs)
     # Sources (at least one on) and the Heard stations: up to five saved
     # BirdWeather station ids, the ticked ones shown (at least one while any
     # is saved), and the confidence floor that hides low scores.
@@ -322,7 +357,7 @@ def load_settings():
             "whose": whose, "theme": theme,
             "labels": labels, "flight_days": flight_days,
             "aba_highlight": aba_highlight,
-            "library": library, "fallback_library": fallback,
+            "library": library, "fallback_library": fallback, "centrepiece": centrepiece,
             "sources": sources, "stations": stations, "stations_on": on,
             "station_names": names,
             "min_confidence": min_conf, "photos_dir": photos_dir}
@@ -1453,6 +1488,7 @@ class Handler(BaseHTTPRequestHandler):
                 o["pose"] = "perched"
             out.append(o)
         out.sort(key=lambda x: x["lengthIn"], reverse=True)
+        mark_centrepiece(out)
         return {"obs": out, "hours": st["heard_hours"], "status": heard.status()}
 
     @staticmethod
@@ -1549,6 +1585,7 @@ class Handler(BaseHTTPRequestHandler):
                     "aba_highlight": st["aba_highlight"],
                     "aba_version": aba_codes().get("version", ""),
                     "library": st["library"], "fallback_library": st["fallback_library"],
+                    "centrepiece": st["centrepiece"],
                     "libraries": self._libraries_payload(),
                     "back_days": CONFIG["back_days"],
                     "place_label": CONFIG.get("place_label", CONFIG.get("location_label", "")),
@@ -1602,6 +1639,7 @@ class Handler(BaseHTTPRequestHandler):
                         o["pose"] = "perched"
                     out.append(o)
                 out.sort(key=lambda x: x["lengthIn"], reverse=True)
+                mark_centrepiece(out)
                 return self.send_json({"obs": out, "fetched_at": fetched_at})
 
             if path == "/api/atlas":
@@ -2050,8 +2088,16 @@ class Handler(BaseHTTPRequestHandler):
                 if payload.get("aba_highlight") in (0, 2, 3, 4, 5):
                     cur["aba_highlight"] = payload["aba_highlight"]
                 libs = list_libraries()
+                if "centrepiece" in payload:
+                    cur["centrepiece"] = bool(payload["centrepiece"]) and CENTRE_LIBRARY in libs and CENTRE_AROUND in libs
+                    if cur["centrepiece"]:
+                        cur["library"] = CENTRE_AROUND
+                        if cur["fallback_library"] == CENTRE_AROUND:
+                            cur["fallback_library"] = ""
                 if payload.get("library") in libs:
                     cur["library"] = payload["library"]
+                    if cur["library"] != CENTRE_AROUND:
+                        cur["centrepiece"] = False
                     if cur["fallback_library"] == cur["library"]:
                         cur["fallback_library"] = ""
                 if "fallback_library" in payload:

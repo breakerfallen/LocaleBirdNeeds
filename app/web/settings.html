@@ -218,10 +218,10 @@
     </div>
   </div>
   <div class="setrow">
-    <div class="lab">Illustrations<div class="sub" id="libSub">Which image library draws the birds. Each is a folder in <code>images/</code> with a <code>library.json</code>.</div></div>
+    <div class="lab">Illustrations<div class="sub" id="libSub">Which image library draws the birds. Each is a folder in <code>images/</code> with a <code>library.json</code>. <b>Centrepiece</b>: Japanese Woodblock birds (gaps filled from the other woodblock packs) around one Birds of America plate, a different bird each day.</div></div>
     <div class="pills wrap" id="libPills"></div>
   </div>
-  <div class="setrow">
+  <div class="setrow" id="fallbackRow">
     <div class="lab">Fill gaps from<div class="sub">When the chosen library has no picture of a bird, take it from this one instead of showing a silhouette.</div></div>
     <div class="pills wrap" id="fallbackPills"></div>
   </div>
@@ -368,6 +368,7 @@ async function loadSettings() {
   markPills(document.getElementById("labelPills"), "labels", cfg.labels || "off");
   markPills(document.getElementById("flightPills"), "flight", String(cfg.flight_days));
   markPills(document.getElementById("abaPills"), "aba", String(cfg.aba_highlight == null ? 3 : cfg.aba_highlight));
+  CENTRE = !!cfg.centrepiece;
   buildLibraryUI(cfg.libraries || [], cfg.library, cfg.fallback_library);
   applyTheme(cfg.theme);
   showSourcesUI(cfg);
@@ -579,6 +580,7 @@ setInterval(async () => {
 
 // ---- illustration libraries ----
 let LIBRARIES = [];
+let CENTRE = false;
 function buildLibraryUI(libs, current, fallback) {
   LIBRARIES = libs;
   const pills = document.getElementById("libPills");
@@ -587,6 +589,14 @@ function buildLibraryUI(libs, current, fallback) {
     const b = document.createElement("button");
     b.dataset.lib = l.id; b.textContent = `${l.name} (${l.count})`;
     b.title = [l.author, l.license].filter(Boolean).join(" · ");
+    pills.appendChild(b);
+  }
+  // Centrepiece: woodblock birds around one Birds of America plate, a
+  // different bird each day.
+  if (libs.some((l) => l.id === "woodblock") && libs.some((l) => l.id === "birds-of-america")) {
+    const b = document.createElement("button");
+    b.dataset.lib = "centrepiece"; b.textContent = "Centrepiece";
+    b.title = "Woodblock birds around one Birds of America plate, a different bird each day";
     pills.appendChild(b);
   }
   const fb = document.getElementById("fallbackPills");
@@ -600,7 +610,8 @@ function buildLibraryUI(libs, current, fallback) {
   const none = document.createElement("button");
   none.dataset.fallback = ""; none.textContent = "None";
   fb.appendChild(none);
-  markPills(pills, "lib", current);
+  markPills(pills, "lib", CENTRE ? "centrepiece" : current);
+  document.getElementById("fallbackRow").hidden = CENTRE;   // Centrepiece fills gaps itself
   markPills(fb, "fallback", fallback || "");
 
   // Attribution for every installed library, from its library.json.
@@ -641,9 +652,11 @@ function libName(id) { const l = LIBRARIES.find((x) => x.id === id); return l ? 
 document.getElementById("libPills").addEventListener("click", async (e) => {
   const b = e.target.closest("button"); if (!b) return;
   try {
-    const r = await postSettings({ library: b.dataset.lib });
+    const centre = b.dataset.lib === "centrepiece";
+    const r = await postSettings(centre ? { centrepiece: true } : { library: b.dataset.lib, centrepiece: false });
+    CENTRE = !!r.settings.centrepiece;
     buildLibraryUI(LIBRARIES, r.settings.library, r.settings.fallback_library);
-    toast(`Drawing from ${libName(r.settings.library)}`);
+    toast(CENTRE ? "Woodblock, with one Birds of America plate in the middle each day" : `Drawing from ${libName(r.settings.library)}`);
   } catch (err) { toast(err.message); }
 });
 document.getElementById("fallbackPills").addEventListener("click", async (e) => {

@@ -199,6 +199,7 @@ SPECIES = {
     "nucifraga columbiana":      ("Clark's Nutcracker", 12, "corvid"),
     "pica hudsonia":             ("Black-billed Magpie", 19, "corvid"),
     "corvus brachyrhynchos":     ("American Crow", 17.5, "corvid"),
+    "corvus ossifragus":         ("Fish Crow", 15, "corvid"),
     "corvus corax":              ("Common Raven", 24, "corvid"),
 
     # ---- Larks / swallows ----------------------------------------------
@@ -563,7 +564,7 @@ def main():
         for sci, (common, length, shape) in SPECIES.items()
     }
     # Fill the rest of the AviList checklist from data/wiki_sizes.json (built by
-    # build_wiki_sizes.py). Curated rows above always win; the range is kept.
+    # build_wiki_sizes.py). Curated rows above always win; their range is kept unless it is far off.
     wiki_path = os.path.join(here, "data", "wiki_sizes.json")
     atlas_sp = os.path.join(here, "data", "atlas_species.json")
     if os.path.exists(wiki_path) and os.path.exists(atlas_sp):
@@ -573,7 +574,11 @@ def main():
             key = " ".join((e.get("sciName") or "").lower().split()[:2])
             w = wiki.get(key)
             if key in table:
-                if w and "none" not in w:
+                # Keep Wikipedia's range unless it's far from the curated
+                # length: a misread (Fish Crow's article gives the wingspan
+                # first; some give a part in cm, a mass, or a wing).
+                if (w and "none" not in w
+                        and w["minIn"] * 0.67 <= table[key]["lengthIn"] <= w["maxIn"] * 1.5):
                     table[key]["minIn"], table[key]["maxIn"] = w["minIn"], w["maxIn"]
                 continue
             if not w or "none" in w:

@@ -825,6 +825,32 @@ function pack(items, aspect) {
   });
 }
 
+// Centrepiece (⚙ Illustrations): one bird a day, among the birds drawn, is
+// shown as its full Birds of America plate in the middle. The server marks
+// which birds have a plate ("plate"); the pick is the lowest hash of
+// (local date, scientific name), so it changes daily and holds all day while
+// that bird is on the board.
+function dayHash(str) {
+  let h = 2166136261;
+  for (const ch of str) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function pickCentre(birds) {
+  for (const o of birds) {
+    if (o._img === undefined) { o._img = o.img; o._pose = o.pose; }
+    o.img = o._img; o.pose = o._pose; o.centre = false;
+  }
+  const d = new Date();
+  const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  let best = null;
+  for (const o of birds) {
+    if (!o.plate) continue;
+    const h = dayHash(day + "|" + (o.sciName || ""));
+    if (!best || h < best.h) best = { h, o };
+  }
+  if (best) { best.o.centre = true; best.o.img = best.o.plate; best.o.pose = "perched"; }
+}
+
 async function layout() {
   const collage = document.getElementById("collage");
   const emptyEl = document.getElementById("empty");
@@ -849,6 +875,8 @@ async function layout() {
     if (whose === "both") return needsAny(o);
     return needsFor(o, whose);
   });
+
+  pickCentre(kept);
 
   const people = peopleOf(cfg);
   const labels = people.map((p) => p.label);
@@ -885,6 +913,10 @@ async function layout() {
     let s = BASE * Math.max(o.lengthIn / maxLen, MIN / BASE);
     if (isRare(o)) s = Math.max(s, RARE_MIN);
     if (o.pose === "flight") s *= FLIGHT_SCALE;
+    // The Centrepiece plate (⚙ Illustrations) is a whole scene, flowers and
+    // branches too: drawn at least as large as the largest bird, and a little
+    // more, so it anchors the middle whatever the bird's size.
+    if (o.centre) s = Math.max(s, BASE * 1.2);
     return { o, s };
   });
 
@@ -903,7 +935,7 @@ async function layout() {
   }));
   // Biggest first so the spiral grows from the centre — except that marked
   // ABA rarities go first of all, so they sit at the heart of the flock.
-  items.sort((a, b) => (isRare(b.o) - isRare(a.o)) || (b.s - a.s));
+  items.sort((a, b) => (!!b.o.centre - !!a.o.centre) || (isRare(b.o) - isRare(a.o)) || (b.s - a.s));
 
   // Shape the flock to the screen: an oval that uses more width on a
   // landscape/panorama monitor, a circle when square, and a tall oval on a

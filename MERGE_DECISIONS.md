@@ -169,5 +169,15 @@ The app is for Kathryn and her parents, so it starts set up for them.
 - **Photos folder:** the default is `photos/` inside the app folder, so the photos travel with the app to another computer or a Pi. It holds a copy of `~/Pictures/Carlton Sheely Bird Photos` (553 birds; the original stays) and is kept out of git. The ⚙ page replaces the typed path with **Choose folder…** (a picker that browses the home folder and the app folder on the computer running the app, and only takes a folder with a `photos.json`) and **Use default**.
 - Checked on the test server: Treasure Cove appears with no station saved; rename and back; the picker browsing Home, Pictures and the app folder, refusing a folder with no photos.json and staying inside home and the app folder; Use default. This install's settings now hold the station, its name and `photos`.
 
+### Centrepiece (after phase 8)
+From a happy accident: woodblock had no Fish Crow, so its full Birds of America plate filled in, landed in the middle, and made the collage.
+- **Centrepiece** is a choice in the ⚙ Illustrations row, next to the libraries (saved as `centrepiece` with the library set to Japanese Woodblock). With it on:
+  - One bird a day, among the birds the collage draws, is shown as its full Birds of America plate (flowers, branches and all) in the middle. The pick is the lowest hash of (local date, scientific name), so it changes daily and holds all day while that bird is on the board.
+  - The plate is drawn large: at least as big as the largest bird, and a little more.
+  - Only that bird is a plate. Every other bird is Japanese Woodblock; woodblock's gaps are filled from the other Japanese Woodblock packs (biggest first), then a silhouette. "Fill gaps from" is hidden while Centrepiece is on.
+  - Both collages, Heard and eBird, each pick their own centre bird.
+- **Fish Crow's size** was 36 in (Wikipedia's wingspan, read as its length); it's now 15 in, curated in `build_species_data.py`. Curated sizes now drop a Wikipedia range that is far off (11 such ranges, e.g. Great Blue Heron "4.8–6 in"); 14 other crows' estimates moved from 17.7 to 17.5 in.
+- Checked on the test server: one plate on each collage (24 h, 7 days, eBird) and on a phone width, the Fish Crow drawn from the Florida woodblock pack, sizes compared before picking "large". No console errors. This install's settings were put back (Centrepiece off) for the household to choose.
+
 ### After the merge
 - Simple mode (what it hides), then hosting.
