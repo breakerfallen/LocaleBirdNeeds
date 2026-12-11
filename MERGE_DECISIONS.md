@@ -162,5 +162,12 @@ Each phase ends with the app running and checked in the browser, then a commit. 
 - **Done:** `ipad-display/` renamed to `app/` and its `app/` web folder to `web/` (`server.py` serves `web/`; `build_silhouettes.py`, READMEs, docs, CLAUDE.md and both launch configs updated). Checked from the new folder on a test server: every page, script and API answered, collage, Atlas and ⚙ rendered with no console errors. The app on 8080 was stopped and left off.
 - **AvianVisitorsPUC archived:** its server (8090) had been restarted by another Claude session, so it was stopped again and left off; the folder was zipped to `eBirdStatus/archive/AvianVisitorsPUC.zip` (1.6 GB, all 1,593 files unpacked and compared byte for byte, its git history included) and moved to the Trash.
 
+### Defaults for the household (after phase 8)
+The app is for Kathryn and her parents, so it starts set up for them.
+- **Station:** a new install starts with Heard on and BirdWeather station 18183 saved, named **Treasure Cove**. It comes back whenever no station is left, so while it's the only one it can't be removed (no × shown); removing it is possible once another station is saved.
+- **Station names:** any saved station can be renamed on the ⚙ page (✎ beside it); blank goes back to BirdWeather's name, which is shown beside the household's. Saved in `station_names` in ⚙ settings.
+- **Photos folder:** the default is `photos/` inside the app folder, so the photos travel with the app to another computer or a Pi. It holds a copy of `~/Pictures/Carlton Sheely Bird Photos` (553 birds; the original stays) and is kept out of git. The ⚙ page replaces the typed path with **Choose folder…** (a picker that browses the home folder and the app folder on the computer running the app, and only takes a folder with a `photos.json`) and **Use default**.
+- Checked on the test server: Treasure Cove appears with no station saved; rename and back; the picker browsing Home, Pictures and the app folder, refusing a folder with no photos.json and staying inside home and the app folder; Use default. This install's settings now hold the station, its name and `photos`.
+
 ### After the merge
 - Simple mode (what it hides), then hosting.

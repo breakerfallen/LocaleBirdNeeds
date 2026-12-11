@@ -84,6 +84,24 @@
   .addrow { display: flex; gap: 8px; align-items: center; }
   .addrow input[type=text] { flex: 1; padding: 8px 12px; font-size: 15px; }
   #stationId { max-width: 180px; }
+  .stationlist .ren { border: none; background: none; color: var(--ink-soft); font-size: 14px; padding: 2px 6px; cursor: pointer; }
+  .stationlist .nameedit { font: inherit; font-size: 14px; padding: 4px 8px; width: 13em; max-width: 100%; }
+  /* Photos folder picker */
+  .photopath { font-size: 14px; padding: 8px 12px; border: 1px solid var(--paper-edge); border-radius: 10px; background: var(--paper); overflow-wrap: anywhere; }
+  .photopath .st { color: var(--ink-soft); font-size: 12px; }
+  .btnrow { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .picker { border: 1px solid var(--paper-edge); border-radius: 10px; background: var(--paper); display: flex; flex-direction: column; }
+  .picker[hidden] { display: none; }
+  .picker .bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 12px; border-bottom: 1px solid var(--paper-edge); }
+  .picker .where { flex: 1; min-width: 8em; font-size: 13px; overflow-wrap: anywhere; }
+  .picker .folders { list-style: none; margin: 0; padding: 0; max-height: 300px; overflow-y: auto; }
+  .picker .folders li { display: flex; justify-content: space-between; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--paper-edge); cursor: pointer; font-size: 14px; }
+  .picker .folders li:hover { background: var(--paper-edge); }
+  .picker .folders li.empty { color: var(--ink-soft); cursor: default; font-size: 13px; }
+  .picker .folders .n { color: var(--ink-soft); font-size: 12px; white-space: nowrap; }
+  .picker .folders .n.ok { color: var(--ink); font-weight: 600; }
+  .picker .foot { display: flex; gap: 8px; justify-content: flex-end; align-items: center; flex-wrap: wrap; padding: 8px 12px; border-top: 1px solid var(--paper-edge); }
+  .picker .foot .st { flex: 1; color: var(--ink-soft); font-size: 12px; }
 </style>
 </head>
 <body>
@@ -118,10 +136,27 @@
     </div>
   </div>
   <div class="setrow col-row">
-    <div class="lab">Photos folder<div class="sub" id="photosSub">Your own bird photographs: a folder with a <code>photos.json</code> (the PUC build's layout). They become the Atlas polaroids and each bird's Photos tab. Blank: none.</div></div>
-    <div class="addrow">
-      <input type="text" id="photosDir" placeholder="e.g. ~/Pictures/Bird Photos" autocomplete="off" spellcheck="false">
-      <button class="mini" id="photosSave">Save</button>
+    <div class="lab">Photos folder<div class="sub" id="photosSub">Your own bird photographs: a folder with a <code>photos.json</code> and a folder per bird. They become the Atlas polaroids and each bird's Photos tab. The default is the <code>photos</code> folder inside the app, which moves with it to another computer.</div></div>
+    <div class="stations">
+      <div class="photopath" id="photosPath">—</div>
+      <div class="btnrow">
+        <button class="mini" id="photosChoose">Choose folder…</button>
+        <button class="mini" id="photosDefault">Use default</button>
+      </div>
+      <div class="picker" id="photosPicker" hidden>
+        <div class="bar">
+          <button class="mini" id="pickUp">↑ Up</button>
+          <div class="where" id="pickWhere">—</div>
+          <button class="mini" data-place="~">Home</button>
+          <button class="mini" data-place=".">App folder</button>
+        </div>
+        <ul class="folders" id="pickList"></ul>
+        <div class="foot">
+          <span class="st" id="pickNote"></span>
+          <button class="mini" id="pickCancel">Cancel</button>
+          <button class="mini" id="pickUse" disabled>Use this folder</button>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -351,18 +386,25 @@ function showSourcesUI(cfg) {
   const conf = Math.round((cfg.min_confidence || 0) * 100);
   document.getElementById("minConf").value = conf;
   showConf(conf);
-  document.getElementById("photosDir").value = cfg.photos_dir || "";
+
   showPhotos(cfg);
   renderStations(cfg.stations || [], cfg.stations_max || 5);
 }
 function showConf(pct) {
   document.getElementById("minConfVal").textContent = pct ? pct + "%" : "0% (all)";
 }
+function folderLabel(p) {
+  if (!p) return "None";
+  if (p === "." ) return "The app folder";
+  if (!p.startsWith("~") && !p.startsWith("/")) return "In the app folder: " + p;
+  return p;
+}
 function showPhotos(cfg) {
-  const sub = document.getElementById("photosSub");
-  sub.dataset.base = sub.dataset.base || sub.innerHTML;
-  sub.innerHTML = sub.dataset.base + (cfg.photos_dir
-    ? ` <b>${cfg.photos_species || 0} bird${cfg.photos_species === 1 ? "" : "s"} in its photos.json.</b>` : "");
+  const n = cfg.photos_species || 0;
+  const isDefault = cfg.photos_dir === cfg.photos_default;
+  document.getElementById("photosPath").innerHTML = escapeHTML(folderLabel(cfg.photos_dir)) +
+    `<div class="st">${cfg.photos_dir ? (n ? `${n.toLocaleString()} bird${n === 1 ? "" : "s"} in its photos.json` : "no photos.json there yet") : "no photos"}${isDefault ? " · the default" : ""}</div>`;
+  document.getElementById("photosDefault").disabled = isDefault;
 }
 function stationState(st) {
   if (st.last_error) return "can't sync: " + st.last_error;
@@ -378,9 +420,12 @@ function renderStations(list, max) {
     li.className = "row";
     li.innerHTML = `<label><input type="checkbox" ${st.shown ? "checked" : ""}>
       <span><span class="nm">${escapeHTML(st.name || "Station " + st.id)}</span>
-      <span class="st"> · ${escapeHTML(st.id)} · ${escapeHTML(stationState(st))}</span></span></label>
+      <span class="st"> · ${st.bw_name && st.bw_name !== st.name ? escapeHTML(st.bw_name) + " · " : ""}${escapeHTML(st.id)} · ${escapeHTML(stationState(st))}</span></span></label>
+      <button class="ren" title="Rename this station" aria-label="Rename ${escapeHTML(st.name || st.id)}">✎</button>
       <button class="rm" title="Remove this station" aria-label="Remove ${escapeHTML(st.name || st.id)}">×</button>`;
     li.querySelector("input").addEventListener("change", (e) => tickStation(st.id, e.target.checked, e.target));
+    li.querySelector(".ren").addEventListener("click", () => renameStation(st, li));
+    if (st.default && list.length === 1) li.querySelector(".rm").hidden = true;   // it would only come back
     li.querySelector(".rm").addEventListener("click", () => removeStation(st));
     ul.appendChild(li);
   }
@@ -399,6 +444,32 @@ async function tickStation(id, on, box) {
     box.checked = !on;
     toast(e.message);
   }
+}
+function renameStation(st, li) {
+  const nm = li.querySelector(".nm");
+  const input = document.createElement("input");
+  input.type = "text"; input.className = "nameedit"; input.maxLength = 40;
+  input.value = st.name || ""; input.placeholder = st.bw_name || "Station " + st.id;
+  nm.replaceWith(input);
+  input.focus(); input.select();
+  let done = false;
+  const finish = async (save) => {
+    if (done) return; done = true;
+    const name = input.value.trim();
+    if (!save || name === (st.name || "")) { renderStations(STATIONS, 5); return; }
+    try {
+      const r = await getJSON("/api/stations", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rename: st.id, name }) });
+      renderStations(r.stations, 5);
+      toast(name ? `Renamed to ${name}` : `Back to BirdWeather's name, ${st.bw_name || st.id}`);
+    } catch (e) { toast(e.message); renderStations(STATIONS, 5); }
+  };
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") finish(true);
+    if (e.key === "Escape") finish(false);
+  });
+  input.addEventListener("blur", () => finish(true));
+  input.addEventListener("click", (e) => e.preventDefault());   // don't tick the box
 }
 async function removeStation(st) {
   const name = st.name || "station " + st.id;
@@ -452,14 +523,53 @@ document.getElementById("minConf").addEventListener("input", (e) => {
     } catch (err) { toast(err.message); }
   }, 350);
 });
-document.getElementById("photosSave").addEventListener("click", async () => {
-  const dir = document.getElementById("photosDir").value.trim();
+async function savePhotosDir(dir) {
   try {
     await postSettings({ photos_dir: dir });
     const cfg = await fetchConfig();
     showPhotos(cfg);
-    toast(dir ? `Photos from ${cfg.photos_species} birds` : "No photos folder");
+    document.getElementById("photosPicker").hidden = true;
+    toast(cfg.photos_species ? `Photos of ${cfg.photos_species.toLocaleString()} birds` : "Photos folder set; no photos.json there yet");
   } catch (err) { toast(err.message); }
+}
+// The picker browses folders on the computer running the app (home folder
+// and app folder); a folder with a photos.json can be picked.
+let PICK = null;
+async function openFolder(path) {
+  try {
+    PICK = await getJSON("/api/folders?path=" + encodeURIComponent(path || ""));
+  } catch (e) { toast(e.message); return; }
+  document.getElementById("pickWhere").textContent = folderLabel(PICK.path);
+  document.getElementById("pickUp").disabled = !PICK.parent;
+  const ul = document.getElementById("pickList");
+  ul.innerHTML = "";
+  for (const f of PICK.folders) {
+    const li = document.createElement("li");
+    li.innerHTML = `<span>📁 ${escapeHTML(f.name)}</span><span class="n ${f.birds ? "ok" : ""}">${f.birds ? f.birds.toLocaleString() + " birds" : ""}</span>`;
+    li.addEventListener("click", () => openFolder(f.path));
+    ul.appendChild(li);
+  }
+  if (!PICK.folders.length) ul.innerHTML = `<li class="empty">No folders in here.</li>`;
+  document.getElementById("pickUse").disabled = !PICK.birds;
+  document.getElementById("pickNote").textContent = PICK.birds
+    ? `${PICK.birds.toLocaleString()} birds in this folder's photos.json`
+    : "Open a folder that has a photos.json (shown with its bird count).";
+}
+document.getElementById("photosChoose").addEventListener("click", async () => {
+  const picker = document.getElementById("photosPicker");
+  if (!picker.hidden) { picker.hidden = true; return; }
+  const cfg = await fetchConfig();
+  picker.hidden = false;
+  openFolder(cfg.photos_dir || "~");
+});
+document.getElementById("pickUp").addEventListener("click", () => PICK && PICK.parent && openFolder(PICK.parent));
+document.querySelectorAll("#photosPicker [data-place]").forEach((b) =>
+  b.addEventListener("click", () => openFolder(b.dataset.place)));
+document.getElementById("pickCancel").addEventListener("click", () => { document.getElementById("photosPicker").hidden = true; });
+document.getElementById("pickUse").addEventListener("click", () => PICK && savePhotosDir(PICK.path));
+document.getElementById("photosDefault").addEventListener("click", async () => {
+  const cfg = await fetchConfig();
+  savePhotosDir(cfg.photos_default);
 });
 // A station that is still pulling its history updates its count as it goes.
 setInterval(async () => {

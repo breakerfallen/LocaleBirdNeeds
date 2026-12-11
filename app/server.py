@@ -67,12 +67,13 @@ DEFAULT_CONFIG = {
     # Where the birds come from; either or both. "needs": nearby eBird
     # sightings filtered by the household's life lists. "heard": detections
     # from a BirdWeather PUC station, set up in "birdweather" (see heard.py).
-    "sources": {"needs": True, "heard": False},
+    "sources": {"needs": True, "heard": True},
     "birdweather": {},
     # A folder of household photographs: photos.json plus one sub-folder per
-    # species (the PUC build's layout). Blank: no Photos tab. This is separate
-    # from data/photos, where the "+ photo" uploads go.
-    "photos_dir": "",
+    # species (the PUC build's layout). Default: photos/ in the app folder, so
+    # it moves with the app. This is separate from data/photos, where the
+    # "+ photo" uploads go.
+    "photos_dir": "photos",
     # Look-alikes: a bird with no art of its own in any library is drawn with
     # a close relative's art before falling back to a silhouette.
     # Scientific-name slug -> slug, merged over DEFAULT_ART_ALIASES.
@@ -132,7 +133,7 @@ SEED_STATIONS, SEED_MIN_CONF = heard.seed_from_config(CONFIG.get("birdweather"))
 def config_sources():
     raw = CONFIG.get("sources")
     raw = raw if isinstance(raw, dict) else {}
-    return {"needs": bool(raw.get("needs", True)), "heard": bool(raw.get("heard", False))}
+    return {"needs": bool(raw.get("needs", True)), "heard": bool(raw.get("heard", True))}
 
 
 def sources_now():
@@ -143,7 +144,8 @@ def sources_now():
 def heard_apply(st=None):
     """Hand the Heard settings to the sync and the queries."""
     st = st or load_settings()
-    heard.apply(st["sources"]["heard"], st["stations"], st["stations_on"], st["min_confidence"])
+    heard.apply(st["sources"]["heard"], st["stations"], st["stations_on"], st["min_confidence"],
+                st["station_names"])
 
 
 def read_json(path, default):
@@ -297,14 +299,24 @@ def load_settings():
     stations = list(dict.fromkeys(stations))[:heard.MAX_STATIONS]
     on = s.get("stations_on", stations)
     on = [x for x in on if x in stations] if isinstance(on, list) else []
-    if stations and not on:
+    if not stations:          # the household's station comes back when none is left
+        stations = [heard.DEFAULT_STATION]
+    if not on:
         on = stations[:1]
+    # The household's own station names ("" = BirdWeather's); a default
+    # station starts with its default name.
+    names = s.get("station_names")
+    names = {str(k): " ".join(str(v).split())[:40] for k, v in names.items()
+             if str(k) in stations} if isinstance(names, dict) else {}
+    for sid in stations:
+        if sid in heard.DEFAULT_NAMES and sid not in names:
+            names[sid] = heard.DEFAULT_NAMES[sid]
     try:
         min_conf = round(float(s.get("min_confidence", SEED_MIN_CONF)) * 20) / 20
     except (TypeError, ValueError):
         min_conf = 0.0
     min_conf = max(0.0, min(0.95, min_conf))
-    photos_dir = s.get("photos_dir", CONFIG.get("photos_dir") or "")
+    photos_dir = s.get("photos_dir", CONFIG.get("photos_dir") or DEFAULT_PHOTOS_DIR)
     photos_dir = photos_dir.strip() if isinstance(photos_dir, str) else ""
     return {"dist_miles": dist_mi, "days": days, "heard_hours": heard_hours,
             "whose": whose, "theme": theme,
@@ -312,6 +324,7 @@ def load_settings():
             "aba_highlight": aba_highlight,
             "library": library, "fallback_library": fallback,
             "sources": sources, "stations": stations, "stations_on": on,
+            "station_names": names,
             "min_confidence": min_conf, "photos_dir": photos_dir}
 
 
@@ -1163,10 +1176,79 @@ PHOTOS_DIR = os.path.join(DATA_DIR, "photos")
 _household_cache = {"path": None, "mtime": None, "data": {}}
 
 
+DEFAULT_PHOTOS_DIR = "photos"     # app/photos: travels with the app
+
+
+def photos_path(d):
+    """Disk path of a photos_dir setting: "~/…" under the home folder, a
+    relative one inside the app folder ("" = none)."""
+    if not d:
+        return ""
+    d = os.path.expanduser(d)
+    return os.path.abspath(d if os.path.isabs(d) else os.path.join(ROOT, d))
+
+
+def photos_setting(full):
+    """How a chosen folder is saved: relative inside the app folder (so it
+    moves with the app), "~/…" under the home folder, else absolute."""
+    full = os.path.abspath(full)
+    home = os.path.expanduser("~")
+    if full == ROOT or full.startswith(ROOT + os.sep):
+        return os.path.relpath(full, ROOT)
+    if full == home:
+        return "~"
+    if full.startswith(home + os.sep):
+        return "~/" + os.path.relpath(full, home)
+    return full
+
+
 def household_dir():
     """The household photos folder the ⚙ page set ("" = none)."""
-    d = load_settings()["photos_dir"]
-    return os.path.abspath(os.path.expanduser(d)) if d else ""
+    return photos_path(load_settings()["photos_dir"])
+
+
+# Folders the ⚙ page's picker may show: the home folder and the app folder.
+_BROWSE_SKIP = (".photoslibrary", ".lrlibrary", ".app", ".lrdata", ".bundle", ".pkg")
+
+
+def browse_roots():
+    return [os.path.realpath(os.path.expanduser("~")), os.path.realpath(ROOT)]
+
+
+def browse_folder(raw):
+    """One level of the photos-folder picker: the folder, its parent (inside
+    the allowed roots), and its sub-folders, each marked with how many birds
+    its photos.json lists (0 = no photos.json)."""
+    roots = browse_roots()
+    full = os.path.realpath(photos_path(raw) or roots[0])
+    if not any(full == r or full.startswith(r + os.sep) for r in roots) or not os.path.isdir(full):
+        full = roots[0]
+
+    def birds(d):
+        try:
+            with open(os.path.join(d, "photos.json"), encoding="utf-8") as f:
+                j = json.load(f)
+            return len(j) if isinstance(j, dict) else 0
+        except (OSError, ValueError):
+            return 0
+    folders = []
+    try:
+        names = sorted(os.listdir(full), key=str.lower)
+    except OSError:
+        names = []
+    for n in names:
+        p = os.path.join(full, n)
+        if n.startswith(".") or n.lower().endswith(_BROWSE_SKIP) or not os.path.isdir(p):
+            continue
+        folders.append({"name": n, "path": photos_setting(p), "birds": birds(p)})
+        if len(folders) >= 400:
+            break
+    parent = os.path.dirname(full)
+    up = parent if parent != full and any(parent == r or parent.startswith(r + os.sep) for r in roots) else None
+    return {"path": photos_setting(full), "name": os.path.basename(full) or full,
+            "birds": birds(full), "parent": photos_setting(up) if up else None,
+            "folders": folders,
+            "places": [{"name": "Home", "path": "~"}, {"name": "App folder", "path": "."}]}
 
 
 def household_index():
@@ -1451,6 +1533,9 @@ class Handler(BaseHTTPRequestHandler):
                                        "library": st["library"],
                                        "fallback_library": st["fallback_library"]})
 
+            if path == "/api/folders":
+                return self.send_json(browse_folder((qs.get("path") or [""])[0]))
+
             if path == "/api/config":
                 counts = {p: len(read_json(life_path(p), [])) for p in PEOPLE}
                 st = load_settings()
@@ -1479,6 +1564,7 @@ class Handler(BaseHTTPRequestHandler):
                     "stations_max": heard.MAX_STATIONS,
                     "min_confidence": st["min_confidence"],
                     "photos_dir": st["photos_dir"],
+                    "photos_default": DEFAULT_PHOTOS_DIR,
                     "photos_species": len(household_index()),
                 })
 
@@ -1992,10 +2078,10 @@ class Handler(BaseHTTPRequestHandler):
                         pass
                 if isinstance(payload.get("photos_dir"), str):
                     d = payload["photos_dir"].strip()
-                    full = os.path.abspath(os.path.expanduser(d)) if d else ""
-                    if full and not os.path.isfile(os.path.join(full, "photos.json")):
+                    full = photos_path(d)
+                    if full and d != DEFAULT_PHOTOS_DIR and not os.path.isfile(os.path.join(full, "photos.json")):
                         return self.send_json({"error": "No photos.json in that folder."}, 400)
-                    cur["photos_dir"] = d
+                    cur["photos_dir"] = photos_setting(full) if full else ""
                 write_json_atomic(SETTINGS_PATH, cur)
                 heard_apply(cur)
                 return self.send_json({"ok": True, "settings": cur,
@@ -2031,17 +2117,33 @@ class Handler(BaseHTTPRequestHandler):
                     heard_apply(cur)
                     return self.send_json({"ok": True, "station": {"id": sid, "name": station.get("name") or ""},
                                            "stations": heard.status()["stations"]})
+                if "rename" in payload:
+                    # The household's own name for a station; blank goes
+                    # back to BirdWeather's.
+                    sid = str(payload.get("rename") or "")
+                    if sid not in cur["stations"]:
+                        return self.send_json({"error": "No such saved station."}, 404)
+                    name = " ".join(str(payload.get("name") or "").split())[:40]
+                    cur["station_names"] = dict(cur["station_names"], **{sid: name})
+                    write_json_atomic(SETTINGS_PATH, cur)
+                    heard_apply(cur)
+                    return self.send_json({"ok": True, "stations": heard.status()["stations"]})
                 if "remove" in payload:
                     sid = str(payload.get("remove") or "")
                     if sid not in cur["stations"]:
                         return self.send_json({"error": "No such saved station."}, 404)
+                    if cur["stations"] == [sid] and sid == heard.DEFAULT_STATION:
+                        return self.send_json({"error": "%s comes back whenever no station is left, so it stays until another station is added." % (
+                            cur["station_names"].get(sid) or "This station")}, 400)
                     cur["stations"] = [x for x in cur["stations"] if x != sid]
                     cur["stations_on"] = [x for x in cur["stations_on"] if x != sid] or cur["stations"][:1]
+                    cur["station_names"].pop(sid, None)
                     write_json_atomic(SETTINGS_PATH, cur)
+                    cur = load_settings()     # the default station comes back if none is left
                     heard_apply(cur)
                     heard.remove_station(sid)
                     return self.send_json({"ok": True, "stations": heard.status()["stations"]})
-                return self.send_json({"error": "add or remove required"}, 400)
+                return self.send_json({"error": "add, rename or remove required"}, 400)
 
             person = payload.get("person")
             action = payload.get("action")

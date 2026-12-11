@@ -16,13 +16,13 @@
   "people": { "kathryn": "Kathryn", "melissa": "Melissa" },
 
   "_sources": "Where the birds come from; turn on either or both. This and station_id, min_confidence and photos_dir below only set up a new install: after the first run they live under ⚙ → Sources (data/settings.json). needs: nearby eBird sightings filtered by the household's life lists (uses the eBird key and center point above). heard: detections from a BirdWeather PUC station, set up under birdweather below.",
-  "sources": { "needs": true, "heard": false },
+  "sources": { "needs": true, "heard": true },
 
-  "_birdweather": "Only used when heard is on. station_id: the first station (more, up to 5, are added under ⚙); the number at the end of the station's page URL, https://app.birdweather.com/stations/<id>. backfill_days: history pulled on first run, all (back to the station's first detection, which the Stats page needs) or a number of days. poll_seconds: how often to check for new birds. min_confidence: hide detections below this (0..0.95; 0 shows everything; nothing is deleted). timezone: blank uses the station's own.",
+  "_birdweather": "Only used when heard is on. station_id: the first station, blank for the default, 18183 (Treasure Cove), which also comes back whenever no station is left; more, up to 5, are added and renamed under ⚙. The number at the end of the station's page URL, https://app.birdweather.com/stations/<id>. backfill_days: history pulled on first run, all (back to the station's first detection, which the Stats page needs) or a number of days. poll_seconds: how often to check for new birds. min_confidence: hide detections below this (0..0.95; 0 shows everything; nothing is deleted). timezone: blank uses the station's own.",
   "birdweather": { "station_id": "", "backfill_days": "all", "poll_seconds": 120, "min_confidence": 0.0, "timezone": "" },
 
-  "_photos_dir": "A folder of household photographs: photos.json ({slug: {sci, common, dir, photos: [{file, title, date, place, gallery, camera, link, by}]}}, slug = the scientific name lowercased with dashes) plus one sub-folder per species. Each bird with photos there gets a Photos tab. Blank: no Photos tab. Separate from the + photo uploads, which go in data/photos.",
-  "photos_dir": "",
+  "_photos_dir": "A folder of household photographs: photos.json ({slug: {sci, common, dir, photos: [{file, title, date, place, gallery, camera, link, by}]}}, slug = the scientific name lowercased with dashes) plus one sub-folder per species. Each bird with photos there gets a Photos tab. Default: photos, the photos folder inside this app folder, so it moves with the app (kept out of git). A relative path is inside the app folder; pick another under ⚙ → Sources. Separate from the + photo uploads, which go in data/photos.",
+  "photos_dir": "photos",
 
   "_art_aliases": "Look-alikes: a bird with no art of its own in any library is drawn with a similar bird's art before falling back to a silhouette. Scientific-name slug -> slug (lowercase, hyphenated). Built in: poecile-carolinensis -> poecile-atricapillus, sitta-pusilla -> sitta-pygmaea, corvus-ossifragus -> corvus-brachyrhynchos; entries here add to or override those.",
   "art_aliases": {},

@@ -73,16 +73,23 @@ def configure(raw, data_dir):
     return None
 
 
+# The household's own station: a new install starts with it, and it comes back
+# whenever no station is left (MERGE_DECISIONS, "Defaults").
+DEFAULT_STATION = "18183"
+DEFAULT_NAMES = {DEFAULT_STATION: "Treasure Cove"}
+
+
 def seed_from_config(raw):
     """(station ids, min confidence) that config.json's "birdweather" block
-    asks for, for a new install's first settings."""
+    asks for, for a new install's first settings (the default station when
+    it names none)."""
     raw = raw if isinstance(raw, dict) else {}
     sid = str(os.environ.get("BIRDWEATHER_STATION_ID") or raw.get("station_id") or "").strip()
     try:
         conf = max(0.0, min(0.95, float(raw.get("min_confidence", 0.0))))
     except (TypeError, ValueError):
         conf = 0.0
-    return ([sid] if STATION_ID_RE.fullmatch(sid) else []), conf
+    return ([sid] if STATION_ID_RE.fullmatch(sid) else [DEFAULT_STATION]), conf
 
 
 # --------------------------------------------------------------------------
@@ -95,14 +102,16 @@ class Choice:
     stations = []          # every saved station id, synced whether shown or not
     shown = []             # the ticked ones: what every query sees
     min_conf = 0.0         # detections below this are hidden (all are kept)
+    names = {}             # station id -> the household's own name for it
 
 
 _wake = threading.Event()
 
 
-def apply(enabled, stations, shown, min_conf):
+def apply(enabled, stations, shown, min_conf, names=None):
     """Take the ⚙ settings; the sync loop picks up a change at once."""
     with Choice.lock:
+        Choice.names = dict(names or {})
         Choice.enabled = bool(enabled)
         Choice.stations = [s for s in stations if STATION_ID_RE.fullmatch(s)][:MAX_STATIONS]
         Choice.shown = [s for s in shown if s in Choice.stations]
@@ -201,13 +210,22 @@ def shown_connect():
     return conn
 
 
+def bw_names(conn, stations):
+    """{id: the name BirdWeather gives the station}."""
+    return {s: smeta(conn, s, "name") or "" for s in stations}
+
+
 def station_names(conn=None):
-    """{id: BirdWeather name} for every saved station."""
+    """{id: shown name} for every saved station: the household's own name
+    from the ⚙ page, else BirdWeather's."""
     _, stations, _, _ = choice()
+    with Choice.lock:
+        own_names = dict(Choice.names)
     own = conn is None
     conn = conn or db_connect()
     try:
-        return {s: smeta(conn, s, "name") or ("Station %s" % s) for s in stations}
+        bw = bw_names(conn, stations)
+        return {s: own_names.get(s) or bw[s] or ("Station %s" % s) for s in stations}
     finally:
         if own:
             conn.close()
@@ -451,12 +469,13 @@ def status():
     conn = db_connect()
     try:
         names = station_names(conn)
+        bw = bw_names(conn, stations)
         counts = {r["Station"]: r["n"] for r in conn.execute(
             "SELECT Station, COUNT(*) AS n FROM detections GROUP BY Station")}
     finally:
         conn.close()
     with SyncState.lock:
-        rows = [{"id": s, "name": names.get(s), "shown": s in shown,
+        rows = [{"id": s, "name": names.get(s), "bw_name": bw.get(s, ""), "default": s == DEFAULT_STATION, "shown": s in shown,
                  "detections": counts.get(s, 0),
                  "last_sync": SyncState.last_sync.get(s),
                  "last_error": SyncState.errors.get(s, ""),
