@@ -869,25 +869,22 @@ async function layout() {
   emptyEl.classList.remove("show");
 
   const windowDays = (cfg && cfg.days) || 30;
-  const whose = (cfg && cfg.whose) || "both";
+  // Whose needs: birds any ticked person needs; none ticked = every bird seen.
+  const whose = Array.isArray(cfg && cfg.whose) ? cfg.whose : [];
   const kept = SOURCE === "heard" ? ALL : ALL.filter((o) => {
     if (daysAgo(o.obsDt) > windowDays + 0.999) return false;
-    if (whose === "both") return needsAny(o);
-    return needsFor(o, whose);
+    return !whose.length || whose.some((p) => needsFor(o, p));
   });
 
   pickCentre(kept);
 
-  const people = peopleOf(cfg);
-  const labels = people.map((p) => p.label);
-  const whoLabel = whose === "both"
-    ? (labels.length > 2 ? labels.slice(0, -1).join(", ") + " or " + labels[labels.length - 1]
-                         : labels.join(" or ") || "anyone")
-    : ((people.find((p) => p.id === whose) || {}).label || whose);
-  const whoVerb = whose === "both" && people.length > 1 ? "need" : "needs";
+  const labels = peopleOf(cfg).filter((p) => whose.includes(p.id)).map((p) => p.label);
+  const whoText = !labels.length ? "seen"
+    : (labels.length > 1 ? labels.slice(0, -1).join(", ") + " or " + labels[labels.length - 1] + " need"
+                         : labels[0] + " needs");
   const fetchedStr = fetchedAt ? new Date(fetchedAt * 1000).toLocaleString() : "—";
   let status = cfg
-    ? `${kept.length} species ${whoLabel} ${whoVerb} · within ${cfg.dist_miles} mi of ${cfg.place_label} · last ${windowDays} day${windowDays === 1 ? "" : "s"} · sightings as of ${fetchedStr}`
+    ? `${kept.length} species ${whoText} · within ${cfg.dist_miles} mi of ${cfg.place_label} · last ${windowDays} day${windowDays === 1 ? "" : "s"} · sightings as of ${fetchedStr}`
     : "";
   if (SOURCE === "heard") {
     const hl = HEARD_WINDOWS.find((w) => w.h === heardHours);
@@ -895,7 +892,7 @@ async function layout() {
       (heardStatus && heardStatus.last_error ? " · can't reach BirdWeather right now" : "");
   }
   if (SOURCE === "needs" && cfg && cfg.life_counts) {
-    const missing = people.filter((p) => !cfg.life_counts[p.id]).map((p) => p.label);
+    const missing = peopleOf(cfg).filter((p) => whose.includes(p.id) && !cfg.life_counts[p.id]).map((p) => p.label);
     if (missing.length) status += ` · ${missing.join(" & ")}'s life list not uploaded (tap ⚙)`;
   }
   document.getElementById("status").textContent = status;
@@ -903,7 +900,8 @@ async function layout() {
   if (!kept.length) {
     emptyEl.querySelector("p").textContent = SOURCE === "heard"
       ? "Nothing has been heard in this window."
-      : `Nothing ${whoLabel} ${whoVerb} has been reported nearby in this window.`;
+      : (labels.length ? `Nothing ${whoText} has been reported near ${cfg.place_label} in this window.`
+                       : `Nothing has been reported near ${cfg.place_label} in this window.`);
     emptyEl.classList.add("show");
     return;
   }

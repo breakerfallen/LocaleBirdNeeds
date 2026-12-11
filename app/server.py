@@ -456,9 +456,18 @@ def load_settings():
     heard_hours = s.get("heard_hours", 24)
     if heard_hours not in HEARD_HOURS:
         heard_hours = 24
+    # Whose needs the eBird collage shows: a list of people (a bird any of
+    # them needs), or [] for no filter (every bird seen). Older settings held
+    # "both" (everyone) or one person's id.
     whose = s.get("whose", "both")
-    if whose != "both" and whose not in PEOPLE:
-        whose = "both"
+    if whose == "both":
+        whose = list(PEOPLE)
+    elif isinstance(whose, str):
+        whose = [whose] if whose in PEOPLE else list(PEOPLE)
+    elif isinstance(whose, list):
+        whose = [p for p in PEOPLE if p in whose]
+    else:
+        whose = list(PEOPLE)
     theme = s.get("theme", "auto")
     if theme not in ("auto", "light", "dark"):
         theme = "auto"
@@ -1901,9 +1910,11 @@ class Handler(BaseHTTPRequestHandler):
                 atlas = read_json(ATLAS_PATH, {})
                 now_ts = _t.time()
                 out = []
+                # No one ticked under Whose needs = no filter: every bird seen.
+                whose = load_settings()["whose"]
                 for o in obs:
                     needs = need_status(o.get("sciName"), active)
-                    if not any(needs.values()):
+                    if whose and not any(needs.get(p) for p in whose):
                         continue
                     o = dict(o)
                     o["needs"] = needs
@@ -2431,8 +2442,8 @@ class Handler(BaseHTTPRequestHandler):
                     cur["days"] = payload["days"]
                 if payload.get("heard_hours") in HEARD_HOURS:
                     cur["heard_hours"] = payload["heard_hours"]
-                if payload.get("whose") == "both" or payload.get("whose") in PEOPLE:
-                    cur["whose"] = payload["whose"]
+                if isinstance(payload.get("whose"), list):
+                    cur["whose"] = [p for p in PEOPLE if p in payload["whose"]]
                 if payload.get("theme") in ("auto", "light", "dark"):
                     cur["theme"] = payload["theme"]
                 if payload.get("labels") in ("off", "below", "nested"):

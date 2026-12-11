@@ -190,7 +190,7 @@
     </div>
   </div>
   <div class="setrow" data-source="needs">
-    <div class="lab">Whose needs<div class="sub">Which person&#39;s needs the collage shows.</div></div>
+    <div class="lab">Whose needs<div class="sub">The eBird collage shows birds any ticked person still needs. Tick one, several or all; <b>No filter</b> shows every bird seen near the place.</div></div>
     <div class="pills" id="whosePills"></div>
   </div>
   <div class="setrow">
@@ -319,6 +319,15 @@ async function postLife(payload) {
 const distEl = document.getElementById("dist");
 const distValEl = document.getElementById("distval");
 let distTimer = null;
+let WHOSE = [];
+function markWhose(list) {
+  WHOSE = list.slice();
+  document.querySelectorAll("#whosePills button").forEach((b) => {
+    const on = b.dataset.whose ? WHOSE.includes(b.dataset.whose) : !WHOSE.length;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+}
 function markPills(container, attr, val) {
   container.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b.dataset[attr] == val));
 }
@@ -336,11 +345,9 @@ function buildPeopleUI(cfg) {
     b.dataset.whose = p.id; b.textContent = p.label;
     pills.appendChild(b);
   }
-  if (people.length !== 1) {
-    const b = document.createElement("button");
-    b.dataset.whose = "both"; b.textContent = people.length > 2 ? "Everyone" : "Both";
-    pills.appendChild(b);
-  }
+  const none = document.createElement("button");
+  none.dataset.whose = ""; none.textContent = "No filter";
+  pills.appendChild(none);
 
   const cols = document.getElementById("cols");
   cols.innerHTML = "";
@@ -381,7 +388,7 @@ async function loadSettings() {
   distEl.max = cfg.max_dist_miles || 31;
   distValEl.textContent = `${cfg.dist_miles} mi`;
   markPills(document.getElementById("daysPills"), "days", cfg.days);
-  markPills(document.getElementById("whosePills"), "whose", cfg.whose);
+  markWhose(cfg.whose || []);
   markPills(document.getElementById("themePills"), "theme", cfg.theme);
   markPills(document.getElementById("labelPills"), "labels", cfg.labels || "off");
   markPills(document.getElementById("flightPills"), "flight", String(cfg.flight_days));
@@ -776,9 +783,17 @@ document.getElementById("daysPills").addEventListener("click", async (e) => {
 });
 document.getElementById("whosePills").addEventListener("click", async (e) => {
   const b = e.target.closest("button"); if (!b) return;
-  markPills(e.currentTarget, "whose", b.dataset.whose);
-  await postSettings({ whose: b.dataset.whose });
-  toast(`Showing ${b.dataset.whose === "both" ? (Object.keys(LABEL).length > 2 ? "everyone's lists" : "both lists") : LABEL[b.dataset.whose] + "'s needs"}`);
+  const id = b.dataset.whose;
+  const was = WHOSE.slice();
+  const next = !id ? [] : (WHOSE.includes(id) ? WHOSE.filter((x) => x !== id) : WHOSE.concat(id));
+  markWhose(next);
+  try {
+    await postSettings({ whose: next });
+    const names = PEOPLE.filter((p) => next.includes(p)).map((p) => LABEL[p]);
+    toast(!names.length ? "No filter: every bird seen"
+      : "Birds " + (names.length > 1 ? names.slice(0, -1).join(", ") + " or " + names[names.length - 1] + " need"
+                                      : names[0] + " needs"));
+  } catch (err) { markWhose(was); toast(err.message); }
 });
 const LABEL_TOAST = { off: "Names off", below: "Names below each bird", nested: "Names set along each bird" };
 document.getElementById("labelPills").addEventListener("click", async (e) => {

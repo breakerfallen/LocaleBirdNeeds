@@ -211,7 +211,11 @@ Asked for by the household: compare a bird's woodblock pictures, keep one perche
 - Only the install's first place feeds the Atlas's "seen here" record, so looking at another place doesn't make its birds look local.
 
 ### People
-- A third person, **Carl**, is in this install's `config.json` (`people`). Each person gets a life-list column on the ⚙ page and *still needs* / *has seen* in the Atlas Show menu. Until a person's life list is uploaded, the collage counts no needs for them. "Whose needs" on the ⚙ page reads *Everyone* with more than two people.
+- A third person, **Carl**, is in this install's `config.json` (`people`). Each person gets a life-list column on the ⚙ page and *still needs* / *has seen* in the Atlas Show menu. Until a person's life list is uploaded, the collage counts no needs for them. 
+
+### Whose needs (eBird collage)
+- On the ⚙ page only, **Whose needs** is a row of tick buttons, one per person, plus **No filter**. The eBird collage shows birds that any ticked person still needs; one, several or all can be ticked. **No filter** (nobody ticked) shows every bird seen near the place, and the caption reads "227 species seen". The old Both/Everyone choice is gone; a saved "both" means everyone ticked.
+- The "life list not uploaded" warning on the collage names only ticked people.
 
 ### After the merge
 - Simple mode (what it hides), then hosting.
