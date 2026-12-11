@@ -875,8 +875,13 @@ const subgroupOf = (r) => GENUS_GROUP[(r.familySciName || "") + " " + String(r.s
 const curOrder = () => (S.oi != null ? ORDERS[S.oi] : null);
 const curFam = () => FAMS.find(f => f.key === S.famKey) || null;
 const curSp = () => FLAT.find(s => s.speciesCode === S.spId) || null;
-const orderRep = (o) => (o.repName && o.fams.flatMap(f => f.sps).find(s => s.comName === o.repName))
-  || o.fams.flatMap(f => f.sps).find(s => s.hasArt) || o.fams[0].sps[0];
+// An order's cover bird: its named bird if that has a drawing, else the
+// first bird in the order that has one, else the named bird (its stamp).
+const orderRep = (o) => {
+  const sps = o.fams.flatMap(f => f.sps);
+  const named = o.repName && sps.find(s => s.comName === o.repName);
+  return (named && named.hasArt && named) || sps.find(s => s.hasArt) || named || sps[0];
+};
 const famRep = (f) => f.sps.find(s => s.hasArt) || f.sps[0];
 // An order's cover bird: its drawing, else its stamp, never the made-up
 // typed silhouette (no library draws the Greater Roadrunner, the Cuckoos'
