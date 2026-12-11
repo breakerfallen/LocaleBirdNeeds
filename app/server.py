@@ -26,6 +26,7 @@ import re
 import socket
 import sys
 import threading
+import time
 import urllib.parse
 import urllib.request
 import urllib.error
@@ -1333,15 +1334,53 @@ def my_sightings_rows(person, code):
     return out
 
 
-def taxonomy_code_for(sci):
-    global _tax_by_sci
+# BirdNET (the Heard stations) still uses some names eBird has since changed.
+# Old name -> eBird's current one. A rename the common name already catches
+# needs no entry; a lump, where the common name changed too, does.
+_OLD_SCI_NAMES = {
+    "dryobates villosus": "leuconotopicus villosus",          # Hairy Woodpecker
+    "accipiter cooperii": "astur cooperii",                   # Cooper's Hawk
+    "coccothraustes vespertinus": "hesperiphona vespertina",  # Evening Grosbeak
+    "empidonax occidentalis": "empidonax difficilis",         # Cordilleran -> Western Flycatcher
+}
+_tax_by_com = None
+
+
+def taxonomy_code_for(sci, com=None):
+    """eBird species code for a scientific name; with com, a common name to
+    fall back on when the scientific name is one eBird no longer uses."""
+    global _tax_by_sci, _tax_by_com
     if _tax_by_sci is None:
-        _tax_by_sci = {
-            (t.get("sciName") or "").lower(): t["speciesCode"]
-            for t in taxonomy_by_code().values()
-            if t.get("category") == "species"
-        }
-    return _tax_by_sci.get(binomial((sci or "").lower()))
+        species = [t for t in taxonomy_by_code().values() if t.get("category") == "species"]
+        _tax_by_sci = {(t.get("sciName") or "").lower(): t["speciesCode"] for t in species}
+        _tax_by_com = {(t.get("comName") or "").lower(): t["speciesCode"] for t in species}
+    bino = binomial((sci or "").lower())
+    code = _tax_by_sci.get(bino) or _tax_by_sci.get(_OLD_SCI_NAMES.get(bino, ""))
+    if not code and com:
+        code = _tax_by_com.get(com.strip().lower())
+    return code
+
+
+_heard_names_cache = {"at": 0, "data": []}
+
+
+def heard_sci_for(sci):
+    """The name the Heard stations file a bird under, given eBird's name for
+    it (the Atlas asks with eBird's). Unchanged when they agree."""
+    code = taxonomy_code_for(sci)
+    if not code:
+        return sci
+    if time.time() - _heard_names_cache["at"] > 300:
+        status, ll = heard.run_action("lifelist", {})
+        _heard_names_cache.update(at=time.time(),
+                                  data=ll.get("species", []) if status == 200 else [])
+    names = _heard_names_cache["data"]
+    if any((r.get("sci") or "").lower() == sci.lower() for r in names):
+        return sci
+    for r in names:
+        if taxonomy_code_for(r.get("sci"), r.get("com")) == code:
+            return r["sci"]
+    return sci
 
 
 # The polling registry only holds species that have shown up near home since
@@ -2030,7 +2069,7 @@ class Handler(BaseHTTPRequestHandler):
         table = load_species_table()
         out = []
         for h in heard.collage(st["heard_hours"]):
-            o = {"speciesCode": taxonomy_code_for(h["sci"]) or "", "sciName": h["sci"],
+            o = {"speciesCode": taxonomy_code_for(h["sci"], h["com"]) or "", "sciName": h["sci"],
                  "comName": h["com"], "lastHeardS": h["last_heard_s"],
                  "heardToday": h["heard_today"], "bestConf": h["best_conf"],
                  "lastStation": h["last_station"]}
@@ -2079,7 +2118,7 @@ class Handler(BaseHTTPRequestHandler):
                 if pl["id"] == st["place"]:
                     out["nearby"] = sorted(codes)
         if sources_now()["heard"]:
-            out["heard"] = [[taxonomy_code_for(h["sci"]) or "", h["sci"]]
+            out["heard"] = [[taxonomy_code_for(h["sci"], h["com"]) or "", h["sci"]]
                             for h in heard.collage(st["heard_hours"])]
         for slug, entry in household_index().items():
             if not isinstance(entry, dict) or not entry.get("sci"):
@@ -2118,6 +2157,8 @@ class Handler(BaseHTTPRequestHandler):
             except (BrokenPipeError, ConnectionResetError):
                 pass
             return
+        if params.get("sci"):
+            params["sci"] = heard_sci_for(params["sci"])
         status, payload = heard.run_action(action, params)
         return self.send_json(payload, status)
 
