@@ -2260,12 +2260,11 @@ class Handler(BaseHTTPRequestHandler):
                 atlas = read_json(ATLAS_PATH, {})
                 now_ts = _t.time()
                 out = []
-                # No one ticked under Whose needs = no filter: every bird seen.
-                whose = load_settings()["whose"]
+                # Every bird seen goes out: the collage applies Whose needs
+                # itself (index.html), because a device with a person on it
+                # keeps its own choice, which the server never sees.
                 for o in obs:
                     needs = need_status(o.get("sciName"), active)
-                    if whose and not any(needs.get(p) for p in whose):
-                        continue
                     o = dict(o)
                     o["needs"] = needs
                     o.update(enrich(o, table))
