@@ -321,6 +321,8 @@
   .srow .more .txt { font-size: 13.5px; color: var(--ink-soft); }
   .srow .entryact { margin-top: 4px; }
   .srow .minibtn { min-height: 24px; padding: 0 10px; font-size: 12px; }
+  /* The upkeep buttons' .whopill (above) sets a 34px min-height; not for the Sightings pill. */
+  .srow .whopill { min-height: 0; border: 0; }
   .whopill { align-self: center; display: block; font-family: var(--mono); font-size: 10px; line-height: 1.6;
              letter-spacing: .05em; text-transform: uppercase; padding: 0 6px; border-radius: 10px;
              color: var(--paper); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
