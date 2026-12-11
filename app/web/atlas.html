@@ -148,17 +148,14 @@
                padding: 15px 15px 16px; background: var(--card);
                border: 1px solid var(--paper-edge); border-radius: 8px; text-align: left;
                position: relative; }
-  /* An inked rubber stamp marks a finished chapter — the card stays at full
-     strength and stays tappable. */
-  .donestamp { position: absolute; top: 52px; left: 18px; transform: rotate(-12deg);
-               font-family: var(--mono); font-size: 10.5px; letter-spacing: .18em;
-               text-transform: uppercase; color: var(--accent);
-               border: 2px double var(--accent); border-radius: 4px;
-               padding: 4px 9px 3px; opacity: .8; pointer-events: none;
-               mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='4' height='4'><circle cx='1' cy='1' r='1.2' fill='black'/><circle cx='3' cy='3' r='1.2' fill='black'/></svg>");
-               mask-size: 3px 3px;
-               -webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='4' height='4'><circle cx='1' cy='1' r='1.2' fill='black'/><circle cx='3' cy='3' r='1.2' fill='black'/></svg>");
-               -webkit-mask-size: 3px 3px; }
+  /* An inked rubber stamp under the plate marks a finished chapter — the
+     card stays at full strength and stays tappable. */
+  .donestamp { display: block; margin-top: 8px; transform: rotate(-6deg);
+               font-family: var(--mono); font-size: 13px; font-weight: 700;
+               letter-spacing: .16em; text-transform: uppercase; color: var(--accent);
+               background: color-mix(in srgb, var(--accent) 10%, transparent);
+               border: 3px double var(--accent); border-radius: 5px;
+               padding: 5px 10px 4px; pointer-events: none; }
   .ordercard .plate { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; }
   .ordercard .plate img { width: 96px; height: 96px; object-fit: contain; border-radius: 4px; }
   .repname { font-family: var(--hand); font-size: 14px; color: var(--ink-soft);
@@ -166,7 +163,6 @@
   .ordercard .body { flex: 1; min-width: 0; }
   .ordercard .titlerow { display: flex; align-items: baseline; gap: 8px; }
   .ordercard .nm { flex: 1; min-width: 0; font-size: 19px; line-height: 1.15; text-wrap: pretty; }
-  .pageno { flex: none; font-family: var(--mono); font-size: 9.5px; color: var(--ink-soft); letter-spacing: .06em; }
   .sci { display: block; font-style: italic; font-size: 12px; color: var(--ink-soft); margin-top: 1px; }
   .ordercard .blurb { display: block; font-size: 13.5px; line-height: 1.55;
                       color: var(--ink-soft); margin-top: 8px; text-wrap: pretty; }
@@ -1040,6 +1036,16 @@ const showPerson = () => {
   const p = m && peopleOf(CFG).find(x => x.id === m[2]);
   return p ? { kind: m[1], p } : null;
 };
+// What the "x of y" count is counting, in the Show menu's words.
+function showWord() {
+  const k = curShow();
+  if (k.startsWith("need:")) return "needed";
+  if (k.startsWith("seen:")) return "seen";
+  if (k.startsWith("near:")) return "seen nearby";
+  if (k === "heard") return "heard";
+  if (k === "photo") return "photographed";
+  return "species";
+}
 function passes(s) {
   const k = curShow();
   if (k === "all") return true;
@@ -1309,20 +1315,20 @@ function renderContentsBody(body) {
     const done = sp && sp.kind === "need" && match === 0;
     const famN = anyFilter() ? o.fams.filter(f => f.sps.some(passes)).length : o.fams.length;
     const card = btn("ordercard", "", () => openOrder(o));
-    if (done) card.appendChild(el("span", "donestamp", "complete"));
     const rep = orderRep(o);
     const plate = el("span", "plate");
     plate.append(repPicture(rep, 96), el("span", "repname", rep.comName));
+    if (done) plate.appendChild(el("span", "donestamp", "complete"));
     const cb = el("span", "body");
     const tr = el("span", "titlerow");
-    tr.append(el("span", "nm", o.name), el("span", "pageno", "№ " + D2(i + 1)));
+    tr.append(el("span", "nm", o.name));
     cb.append(tr, el("span", "sci", o.sci));
     if (o.blurb) cb.appendChild(el("span", "blurb", o.blurb));
     const stats = el("span", "statline");
     stats.appendChild(el("span", "", famN + (famN === 1 ? " family" : " families")));
-    stats.appendChild(el("span", "", anyFilter() ? match + " of " + sps.length + " species" : sps.length + " species"));
-    stats.appendChild(el("span", "need",
-      done ? "complete" : (sp && sp.kind === "need" ? "still needed" : (need ? need + " needed" : "complete"))));
+    stats.appendChild(el("span", "", anyFilter() ? match + " of " + sps.length + " " + showWord() : sps.length + " species"));
+    // Unfiltered, the household's need count; a filtered card's count already says it.
+    if (!anyFilter() && need) stats.appendChild(el("span", "need", need + " needed"));
     cb.appendChild(stats);
     card.append(plate, cb);
     grid.appendChild(card);
@@ -1586,9 +1592,14 @@ function renderOrder(root) {
   if (o.blurb) mb.appendChild(el("div", "blurb", o.blurb));
   const sps = o.fams.flatMap(f => f.sps);
   const need = sps.filter(needsAny).length;
+  // Same wording and stamp as the contents card.
+  const match = sps.filter(passes).length;
+  const osp = showPerson();
+  if (osp && osp.kind === "need" && match === 0) plate.appendChild(el("span", "donestamp", "complete"));
   mb.appendChild(el("div", "stats",
     o.fams.length + (o.fams.length === 1 ? " family" : " families") + " · " +
-    sps.length + " species · " + (need ? need + " still needed" : "complete")));
+    (anyFilter() ? match + " of " + sps.length + " " + showWord() : sps.length + " species") +
+    (!anyFilter() && need ? " · " + need + " needed" : "")));
   mast.append(plate, mb);
   wrap.appendChild(mast);
 
